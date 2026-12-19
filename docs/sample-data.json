@@ -1,0 +1,5838 @@
+{
+  "appointments": [
+    {
+      "id": "session--32-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-11-17",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--32-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-11-17",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--31-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-11-18",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session--30-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-11-19",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--30-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-11-19",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--28-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-11-21",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--28-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-11-21",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--28-2",
+      "patientId": "p3",
+      "clinicId": "private",
+      "date": "2026-11-21",
+      "time": "13:30",
+      "duration": 45,
+      "visit": "منزل مراجع",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "تهران، یوسف‌آباد"
+    },
+    {
+      "id": "session--28-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-11-21",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--28-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-11-21",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--28-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-11-21",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session--27-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-11-22",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--27-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-11-22",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--26-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-11-23",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--26-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-11-23",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--25-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-11-24",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session--24-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-11-25",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--24-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-11-25",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--23-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-11-26",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--23-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-11-26",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--21-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-11-28",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--21-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-11-28",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--21-2",
+      "patientId": "p3",
+      "clinicId": "private",
+      "date": "2026-11-28",
+      "time": "13:30",
+      "duration": 45,
+      "visit": "منزل مراجع",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "تهران، یوسف‌آباد"
+    },
+    {
+      "id": "session--21-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-11-28",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "عدم حضور",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--21-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-11-28",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--21-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-11-28",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session--20-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-11-29",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--20-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-11-29",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--19-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-11-30",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session--18-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-12-01",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--18-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-12-01",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--17-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-12-02",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--17-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-12-02",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--16-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-12-03",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session--14-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-12-05",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--14-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-12-05",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--14-2",
+      "patientId": "p3",
+      "clinicId": "private",
+      "date": "2026-12-05",
+      "time": "13:30",
+      "duration": 45,
+      "visit": "منزل مراجع",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "تهران، یوسف‌آباد"
+    },
+    {
+      "id": "session--14-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-12-05",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--14-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-12-05",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--14-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-12-05",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "لغو شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session--13-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-12-06",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session--12-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-12-07",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--12-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-12-07",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--11-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-12-08",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--11-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-12-08",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--10-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-12-09",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session--9-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-12-10",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--9-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-12-10",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--7-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-12-12",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--7-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-12-12",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "عدم حضور",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--7-2",
+      "patientId": "p3",
+      "clinicId": "private",
+      "date": "2026-12-12",
+      "time": "13:30",
+      "duration": 45,
+      "visit": "منزل مراجع",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "تهران، یوسف‌آباد"
+    },
+    {
+      "id": "session--7-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-12-12",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--7-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-12-12",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--7-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-12-12",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session--6-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-12-13",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--6-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-12-13",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--5-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-12-14",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--5-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-12-14",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--4-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-12-15",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session--3-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-12-16",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--3-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-12-16",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session--2-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-12-17",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session--2-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-12-17",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "انجام شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-0-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-12-19",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر",
+      "series": "weekly-0"
+    },
+    {
+      "id": "session-0-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-12-19",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-0-2",
+      "patientId": "p3",
+      "clinicId": "private",
+      "date": "2026-12-19",
+      "time": "13:30",
+      "duration": 45,
+      "visit": "منزل مراجع",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "تهران، یوسف‌آباد",
+      "series": "weekly-2"
+    },
+    {
+      "id": "session-0-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-12-19",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-0-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-12-19",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-0-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-12-19",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session-1-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-12-20",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session-2-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-12-21",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-2-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-12-21",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-3-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-12-22",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-3-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-12-22",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-4-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-12-23",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session-5-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-12-24",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-5-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-12-24",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-7-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-12-26",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر",
+      "series": "weekly-0"
+    },
+    {
+      "id": "session-7-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-12-26",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-7-2",
+      "patientId": "p3",
+      "clinicId": "private",
+      "date": "2026-12-26",
+      "time": "13:30",
+      "duration": 45,
+      "visit": "منزل مراجع",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "تهران، یوسف‌آباد",
+      "series": "weekly-2"
+    },
+    {
+      "id": "session-7-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-12-26",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-7-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-12-26",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-7-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-12-26",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session-8-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-12-27",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-8-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-12-27",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-9-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-12-28",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-9-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-12-28",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-10-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2026-12-29",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session-11-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2026-12-30",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-11-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2026-12-30",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-12-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2026-12-31",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-12-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2026-12-31",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-14-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2027-01-02",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر",
+      "series": "weekly-0"
+    },
+    {
+      "id": "session-14-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2027-01-02",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-14-2",
+      "patientId": "p3",
+      "clinicId": "private",
+      "date": "2027-01-02",
+      "time": "13:30",
+      "duration": 45,
+      "visit": "منزل مراجع",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "تهران، یوسف‌آباد",
+      "series": "weekly-2"
+    },
+    {
+      "id": "session-14-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2027-01-02",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-14-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2027-01-02",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-14-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2027-01-02",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session-15-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2027-01-03",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-15-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2027-01-03",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-16-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2027-01-04",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session-17-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2027-01-05",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-17-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2027-01-05",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-18-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2027-01-06",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-18-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2027-01-06",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-19-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2027-01-07",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session-21-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2027-01-09",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر",
+      "series": "weekly-0"
+    },
+    {
+      "id": "session-21-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2027-01-09",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-21-2",
+      "patientId": "p3",
+      "clinicId": "private",
+      "date": "2027-01-09",
+      "time": "13:30",
+      "duration": 45,
+      "visit": "منزل مراجع",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "تهران، یوسف‌آباد",
+      "series": "weekly-2"
+    },
+    {
+      "id": "session-21-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2027-01-09",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-21-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2027-01-09",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-21-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2027-01-09",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session-22-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2027-01-10",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session-23-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2027-01-11",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-23-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2027-01-11",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-24-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2027-01-12",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-24-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2027-01-12",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-25-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2027-01-13",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session-26-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2027-01-14",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-26-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2027-01-14",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-28-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2027-01-16",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر",
+      "series": "weekly-0"
+    },
+    {
+      "id": "session-28-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2027-01-16",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-28-2",
+      "patientId": "p3",
+      "clinicId": "private",
+      "date": "2027-01-16",
+      "time": "13:30",
+      "duration": 45,
+      "visit": "منزل مراجع",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "تهران، یوسف‌آباد",
+      "series": "weekly-2"
+    },
+    {
+      "id": "session-28-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2027-01-16",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-28-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2027-01-16",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-28-5",
+      "patientId": "p5",
+      "clinicId": "private",
+      "date": "2027-01-16",
+      "time": "18:00",
+      "duration": 30,
+      "visit": "آنلاین",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "تماس تصویری"
+    },
+    {
+      "id": "session-29-1",
+      "patientId": "p2",
+      "clinicId": "mehr",
+      "date": "2027-01-17",
+      "time": "11:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-29-4",
+      "patientId": "p6",
+      "clinicId": "omid",
+      "date": "2027-01-17",
+      "time": "16:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    },
+    {
+      "id": "session-30-0",
+      "patientId": "p1",
+      "clinicId": "mehr",
+      "date": "2027-01-18",
+      "time": "10:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "تأیید شده",
+      "reminder": 15,
+      "location": "کلینیک توان‌بخشی مهر"
+    },
+    {
+      "id": "session-30-3",
+      "patientId": "p4",
+      "clinicId": "omid",
+      "date": "2027-01-18",
+      "time": "15:00",
+      "duration": 45,
+      "visit": "حضوری",
+      "status": "زمان‌بندی شده",
+      "reminder": 15,
+      "location": "کلینیک امید"
+    }
+  ],
+  "clinics": [
+    {
+      "id": "private",
+      "name": "مراجعان شخصی",
+      "color": "#167467",
+      "shifts": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "start": "08:00",
+      "end": "20:00",
+      "travel": 20,
+      "canEdit": true
+    },
+    {
+      "id": "mehr",
+      "name": "کلینیک توان‌بخشی مهر",
+      "color": "#366DA6",
+      "shifts": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "start": "08:00",
+      "end": "13:00",
+      "travel": 20,
+      "canEdit": false,
+      "canRequest": true
+    },
+    {
+      "id": "omid",
+      "name": "کلینیک امید",
+      "color": "#8061A5",
+      "shifts": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "start": "14:00",
+      "end": "18:00",
+      "travel": 20,
+      "canEdit": false,
+      "canRequest": false
+    }
+  ],
+  "blocks": [
+    {
+      "id": "break1",
+      "date": "2026-12-20",
+      "time": "12:00",
+      "duration": 60,
+      "reason": "استراحت"
+    }
+  ],
+  "inviteStatus": "pending",
+  "bookingRequests": [],
+  "patients": [
+    {
+      "id": "p1",
+      "name": "آراد محمدی",
+      "age": 7,
+      "unit": "سال",
+      "gender": "مرد",
+      "clinicId": "mehr",
+      "avatar": 1,
+      "category": "مهارت‌های حرکتی ظریف",
+      "phone": "09000000001",
+      "caregiver": "الهام محمدی، مادر",
+      "caregiverPhone": "09000000001",
+      "assessment": "بستن دکمه‌های کوچک با کمک انجام می‌شود. آراد از بازی‌های ساختنی لذت می‌برد.",
+      "goals": "بستن مستقل دکمه‌های پیراهن\nگرفتن راحت مداد در زمان نقاشی"
+    },
+    {
+      "id": "p2",
+      "name": "نازنین احمدی",
+      "age": 32,
+      "unit": "سال",
+      "gender": "زن",
+      "clinicId": "mehr",
+      "avatar": 2,
+      "category": "مهارت‌های روزمره زندگی",
+      "phone": "09000000002",
+      "assessment": "برای انجام چند کار پشت سر هم از فهرست یادآوری استفاده می‌کند.",
+      "goals": "آماده کردن صبحانه بدون یادآوری\nبرنامه‌ریزی برای خرید هفتگی"
+    },
+    {
+      "id": "p3",
+      "name": "امیرعلی رضایی",
+      "age": 9,
+      "unit": "سال",
+      "gender": "مرد",
+      "clinicId": "private",
+      "avatar": 3,
+      "category": "توجه و تمرکز",
+      "phone": "09000000003",
+      "caregiver": "آرمان رضایی، پدر",
+      "assessment": "در محیط آرام مراحل بازی را به ترتیب دنبال می‌کند.",
+      "goals": "ادامه دادن یک بازی تا پایان\nانجام تکلیف بدون یادآوری مکرر"
+    },
+    {
+      "id": "p4",
+      "name": "مریم کریمی",
+      "age": 64,
+      "unit": "سال",
+      "gender": "زن",
+      "clinicId": "omid",
+      "avatar": 4,
+      "category": "توان‌بخشی عصبی",
+      "phone": "09000000004",
+      "caregiver": "نگار کریمی، دختر",
+      "caregiverPhone": "09000000040",
+      "assessment": "برخی کارهای شخصی صبحگاهی را با همراهی خانواده انجام می‌دهد.",
+      "goals": "پوشیدن مستقل لباس\nاستفاده از فنجان با کمک کمتر"
+    },
+    {
+      "id": "p5",
+      "name": "علی حسینی",
+      "age": 45,
+      "unit": "سال",
+      "gender": "مرد",
+      "clinicId": "private",
+      "avatar": 5,
+      "category": "هماهنگی چشم و دست",
+      "phone": "09000000005",
+      "goals": "بازگشت به فعالیت‌های کارگاهی"
+    },
+    {
+      "id": "p6",
+      "name": "رها مرادی",
+      "age": 18,
+      "unit": "ماه",
+      "gender": "زن",
+      "clinicId": "omid",
+      "avatar": 6,
+      "category": "مهارت‌های حرکتی درشت",
+      "phone": "09000000006",
+      "caregiver": "لیلا مرادی، مادر",
+      "goals": "مشارکت بیشتر در بازی‌های حرکتی"
+    },
+    {
+      "id": "p7",
+      "name": "پرهام زمانی",
+      "age": 15,
+      "unit": "سال",
+      "gender": "مرد",
+      "clinicId": "private",
+      "category": "استقلال فردی",
+      "phone": "09000000007",
+      "caregiver": "مجید زمانی، پدر",
+      "goals": "برنامه‌ریزی مسیر رفت و برگشت به مدرسه"
+    },
+    {
+      "id": "p8",
+      "name": "ندا قاسمی",
+      "age": 8,
+      "unit": "ماه",
+      "gender": "زن",
+      "clinicId": "mehr",
+      "category": "یکپارچگی حسی",
+      "phone": "09000000008",
+      "caregiver": "شبنم قاسمی، مادر",
+      "goals": "همراهی بیشتر در بازی‌های حسی"
+    },
+    {
+      "id": "p9",
+      "name": "حسن رستمی",
+      "age": 73,
+      "unit": "سال",
+      "gender": "مرد",
+      "clinicId": "private",
+      "avatar": 8,
+      "category": "حافظه",
+      "phone": "09000000009",
+      "archived": true,
+      "goals": "یادآوری برنامه‌های روزانه"
+    }
+  ],
+  "notes": [
+    {
+      "id": "pn1",
+      "patientId": "p1",
+      "body": "آراد امروز با یک اشاره دکمهٔ بزرگ را بست. مادرش در جلسه حضور داشت.",
+      "date": "2026-12-17",
+      "shared": false,
+      "goal": "بستن مستقل دکمه‌های پیراهن",
+      "stage": "در حال پیشرفت"
+    },
+    {
+      "id": "pn2",
+      "patientId": "p1",
+      "body": "لطفاً در جلسهٔ بعد پیراهن مورد علاقهٔ آراد را همراه داشته باشید.",
+      "date": "2026-12-15",
+      "shared": true
+    },
+    {
+      "id": "pn3",
+      "patientId": "p2",
+      "body": "فهرست خرید را با دو بار یادآوری آماده کرد.",
+      "date": "2026-12-18",
+      "shared": false,
+      "goal": "برنامه‌ریزی برای خرید هفتگی",
+      "stage": "در حال پیشرفت"
+    },
+    {
+      "id": "pn4",
+      "patientId": "p3",
+      "body": "امیرعلی بازی مورد علاقه‌اش را تا پایان دنبال کرد.",
+      "date": "2026-12-16",
+      "shared": false
+    },
+    {
+      "id": "pn5",
+      "patientId": "p4",
+      "body": "دختر مریم در جلسه حضور داشت و روند فعالیت‌های روزانه را شرح داد.",
+      "date": "2026-12-17",
+      "shared": false
+    }
+  ],
+  "reports": [
+    {
+      "id": "plan-p1:beads:2026-12-19",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-19",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-12-19",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-19",
+      "exerciseId": "basket",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-12-19",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-19",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-19",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-19",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-12-19",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-19",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:cards:2026-12-19",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-19",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:talk:2026-12-19",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-19",
+      "exerciseId": "talk",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p4:towel:2026-12-19",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-19",
+      "exerciseId": "towel",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p4:buttons:2026-12-19",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-19",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-12-18",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-18",
+      "exerciseId": "beads",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p1:star:2026-12-18",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-18",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-18",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-18",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-12-18",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-18",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-12-18",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-18",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-12-18",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-18",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-12-17",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-17",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:star:2026-12-17",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-17",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-17",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-17",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-12-17",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-17",
+      "exerciseId": "table",
+      "outcome": 3
+    },
+    {
+      "id": "plan-p3:star:2026-12-17",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-17",
+      "exerciseId": "star",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p3:cards:2026-12-17",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-17",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-12-17",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-17",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-12-16",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-16",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-12-16",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-16",
+      "exerciseId": "basket",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-12-16",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-16",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-16",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-16",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-12-16",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-16",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-12-16",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-16",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:talk:2026-12-16",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-16",
+      "exerciseId": "talk",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-12-16",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-16",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-12-16",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-16",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-12-15",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-15",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-15",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-15",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-12-15",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-15",
+      "exerciseId": "table",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-12-15",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-15",
+      "exerciseId": "star",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p3:cards:2026-12-15",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-15",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-12-15",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-15",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-12-14",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-14",
+      "exerciseId": "beads",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p1:basket:2026-12-14",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-14",
+      "exerciseId": "basket",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:star:2026-12-14",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-14",
+      "exerciseId": "star",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-14",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-14",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-12-14",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-14",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-12-14",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-14",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:talk:2026-12-14",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-14",
+      "exerciseId": "talk",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-12-14",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-14",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-12-14",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-14",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-12-13",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-13",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-12-13",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-13",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-13",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-13",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-12-13",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-13",
+      "exerciseId": "star",
+      "outcome": 3
+    },
+    {
+      "id": "plan-p3:cards:2026-12-13",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-13",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-12-13",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-13",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-12-12",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-12",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:basket:2026-12-12",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-12",
+      "exerciseId": "basket",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:star:2026-12-12",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-12",
+      "exerciseId": "star",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-12",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-12",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-12-12",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-12",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-12-12",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-12",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:talk:2026-12-12",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-12",
+      "exerciseId": "talk",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-12-12",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-12",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-12-12",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-12",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-12-11",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-11",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-12-11",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-11",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-12-11",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-11",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-12-11",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-11",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-12-11",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-11",
+      "exerciseId": "towel",
+      "outcome": 3
+    },
+    {
+      "id": "plan-p1:beads:2026-12-10",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-10",
+      "exerciseId": "beads",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p1:star:2026-12-10",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-10",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-10",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-10",
+      "exerciseId": "buttons",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p2:table:2026-12-10",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-10",
+      "exerciseId": "table",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-12-10",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-10",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-12-10",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-10",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-12-10",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-10",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-12-09",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-09",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-12-09",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-09",
+      "exerciseId": "basket",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-12-09",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-09",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-12-09",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-09",
+      "exerciseId": "star",
+      "outcome": 3
+    },
+    {
+      "id": "plan-p3:cards:2026-12-09",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-09",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:talk:2026-12-09",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-09",
+      "exerciseId": "talk",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-12-09",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-09",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-12-09",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-09",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-12-08",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-08",
+      "exerciseId": "beads",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p1:star:2026-12-08",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-08",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-08",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-08",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:table:2026-12-08",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-08",
+      "exerciseId": "table",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-12-08",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-08",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-12-08",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-08",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-12-08",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-08",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-12-07",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-07",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-12-07",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-07",
+      "exerciseId": "basket",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-12-07",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-07",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-07",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-07",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-12-07",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-07",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-12-07",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-07",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-12-07",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-07",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-12-06",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-06",
+      "exerciseId": "beads",
+      "outcome": 3
+    },
+    {
+      "id": "plan-p1:star:2026-12-06",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-06",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-06",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-06",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:table:2026-12-06",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-06",
+      "exerciseId": "table",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-12-06",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-06",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:cards:2026-12-06",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-06",
+      "exerciseId": "cards",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p4:towel:2026-12-06",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-06",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-12-05",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-05",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-12-05",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-05",
+      "exerciseId": "basket",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-12-05",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-05",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-05",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-05",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-12-05",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-05",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:talk:2026-12-05",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-05",
+      "exerciseId": "talk",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-12-05",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-05",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-12-04",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-04",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-12-04",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-04",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-04",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-04",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-12-04",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-04",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:cards:2026-12-04",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-04",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-12-04",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-04",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-12-03",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-03",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-12-03",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-03",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-03",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-03",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-12-03",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-03",
+      "exerciseId": "table",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-12-03",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-03",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-12-02",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-02",
+      "exerciseId": "beads",
+      "outcome": 3
+    },
+    {
+      "id": "plan-p1:basket:2026-12-02",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-02",
+      "exerciseId": "basket",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:star:2026-12-02",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-02",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-02",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-02",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-12-02",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-02",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:cards:2026-12-02",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-02",
+      "exerciseId": "cards",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p3:talk:2026-12-02",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-02",
+      "exerciseId": "talk",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-12-02",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-02",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:buttons:2026-12-02",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-02",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-12-01",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-01",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-12-01",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-12-01",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-12-01",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-01",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-12-01",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-12-01",
+      "exerciseId": "table",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-12-01",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-01",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-12-01",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-12-01",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-12-01",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-12-01",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-30",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-30",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-11-30",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-30",
+      "exerciseId": "basket",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-30",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-30",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-11-30",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-30",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:cards:2026-11-30",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-30",
+      "exerciseId": "cards",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p3:talk:2026-11-30",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-30",
+      "exerciseId": "talk",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-11-30",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-30",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:buttons:2026-11-30",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-30",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-29",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-29",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:star:2026-11-29",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-29",
+      "exerciseId": "star",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-29",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-29",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-11-29",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-29",
+      "exerciseId": "table",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p3:star:2026-11-29",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-29",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-29",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-29",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-11-29",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-29",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-11-28",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-28",
+      "exerciseId": "basket",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-11-28",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-28",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-28",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-28",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-11-28",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-28",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-28",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-28",
+      "exerciseId": "cards",
+      "outcome": 3
+    },
+    {
+      "id": "plan-p3:talk:2026-11-28",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-28",
+      "exerciseId": "talk",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-11-28",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-28",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:buttons:2026-11-28",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-28",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-27",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-27",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:star:2026-11-27",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-27",
+      "exerciseId": "star",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-27",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-27",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-11-27",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-27",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-27",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-27",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-11-27",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-27",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-11-26",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-26",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-26",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-26",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-11-26",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-26",
+      "exerciseId": "table",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-11-26",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-26",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:cards:2026-11-26",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-26",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-11-26",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-26",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-25",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-25",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:basket:2026-11-25",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-25",
+      "exerciseId": "basket",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p1:star:2026-11-25",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-25",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-25",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-25",
+      "exerciseId": "buttons",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p3:star:2026-11-25",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-25",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-25",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-25",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:talk:2026-11-25",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-25",
+      "exerciseId": "talk",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-11-25",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-25",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-11-25",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-25",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-24",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-24",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-11-24",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-24",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-11-24",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-24",
+      "exerciseId": "table",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-11-24",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-24",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:cards:2026-11-24",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-24",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-11-24",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-24",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-23",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-23",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:basket:2026-11-23",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-23",
+      "exerciseId": "basket",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p1:star:2026-11-23",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-23",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-23",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-23",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-11-23",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-23",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-23",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-23",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:talk:2026-11-23",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-23",
+      "exerciseId": "talk",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-11-23",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-23",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-11-23",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-23",
+      "exerciseId": "buttons",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p1:beads:2026-11-22",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-22",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-11-22",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-22",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-22",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-22",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-11-22",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-22",
+      "exerciseId": "table",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-11-22",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-22",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-11-22",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-22",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-11-21",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-21",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-11-21",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-21",
+      "exerciseId": "basket",
+      "outcome": 3
+    },
+    {
+      "id": "plan-p1:star:2026-11-21",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-21",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-21",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-21",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-11-21",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-21",
+      "exerciseId": "star",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p3:cards:2026-11-21",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-21",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:talk:2026-11-21",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-21",
+      "exerciseId": "talk",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p4:towel:2026-11-21",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-21",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-11-21",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-21",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-11-20",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-20",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-11-20",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-20",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-20",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-20",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-20",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-20",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-11-20",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-20",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-11-19",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-19",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:star:2026-11-19",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-19",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-19",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-19",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:table:2026-11-19",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-19",
+      "exerciseId": "table",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p3:star:2026-11-19",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-19",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-19",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-19",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-11-19",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-19",
+      "exerciseId": "towel",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p1:beads:2026-11-18",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-18",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-11-18",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-18",
+      "exerciseId": "basket",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-11-18",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-18",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-18",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-18",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-11-18",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-18",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:talk:2026-11-18",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-18",
+      "exerciseId": "talk",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-11-18",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-18",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-17",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-17",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:star:2026-11-17",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-17",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-17",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-17",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-11-17",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-17",
+      "exerciseId": "table",
+      "outcome": 3
+    },
+    {
+      "id": "plan-p3:star:2026-11-17",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-17",
+      "exerciseId": "star",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p3:cards:2026-11-17",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-17",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-11-17",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-17",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-11-16",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-16",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-11-16",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-16",
+      "exerciseId": "basket",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-11-16",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-16",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-16",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-16",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-11-16",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-16",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-16",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-16",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:talk:2026-11-16",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-16",
+      "exerciseId": "talk",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-11-16",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-16",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-11-16",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-16",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-15",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-15",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-15",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-15",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-11-15",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-15",
+      "exerciseId": "table",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-11-15",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-15",
+      "exerciseId": "star",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p3:cards:2026-11-15",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-15",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-11-15",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-15",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-11-14",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-14",
+      "exerciseId": "beads",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p1:basket:2026-11-14",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-14",
+      "exerciseId": "basket",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:star:2026-11-14",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-14",
+      "exerciseId": "star",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-14",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-14",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-11-14",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-14",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-14",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-14",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:talk:2026-11-14",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-14",
+      "exerciseId": "talk",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-11-14",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-14",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-11-14",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-14",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-13",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-13",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-11-13",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-13",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-13",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-13",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-11-13",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-13",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-13",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-13",
+      "exerciseId": "cards",
+      "outcome": 3
+    },
+    {
+      "id": "plan-p4:towel:2026-11-13",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-13",
+      "exerciseId": "towel",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p1:beads:2026-11-12",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-12",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-11-12",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-12",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-12",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-12",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-11-12",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-12",
+      "exerciseId": "table",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-11-12",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-12",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-12",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-12",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-11-12",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-12",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-11",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-11",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:star:2026-11-11",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-11",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-11",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-11",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-11-11",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-11",
+      "exerciseId": "star",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p3:cards:2026-11-11",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-11",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:talk:2026-11-11",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-11",
+      "exerciseId": "talk",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-11-11",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-11",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-11-11",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-11",
+      "exerciseId": "buttons",
+      "outcome": 3
+    },
+    {
+      "id": "plan-p1:beads:2026-11-10",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-10",
+      "exerciseId": "beads",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p1:star:2026-11-10",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-10",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-10",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-10",
+      "exerciseId": "buttons",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p2:table:2026-11-10",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-10",
+      "exerciseId": "table",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-11-10",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-10",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-10",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-10",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-11-10",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-10",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-09",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-09",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-11-09",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-09",
+      "exerciseId": "basket",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-11-09",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-09",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-11-09",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-09",
+      "exerciseId": "star",
+      "outcome": 3
+    },
+    {
+      "id": "plan-p3:cards:2026-11-09",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-09",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:talk:2026-11-09",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-09",
+      "exerciseId": "talk",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-11-09",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-09",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-11-09",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-09",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-08",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-08",
+      "exerciseId": "beads",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p1:star:2026-11-08",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-08",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-08",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-08",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:table:2026-11-08",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-08",
+      "exerciseId": "table",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-11-08",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-08",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-08",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-08",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-11-08",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-08",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-07",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-07",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-11-07",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-07",
+      "exerciseId": "basket",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-11-07",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-07",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-07",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-07",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-11-07",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-07",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-07",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-07",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-11-07",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-07",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-11-06",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-06",
+      "exerciseId": "beads",
+      "outcome": 3
+    },
+    {
+      "id": "plan-p1:star:2026-11-06",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-06",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-06",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-06",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-11-06",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-06",
+      "exerciseId": "star",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p3:cards:2026-11-06",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-06",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-11-06",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-06",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-05",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-05",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-11-05",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-05",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-05",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-05",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-11-05",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-05",
+      "exerciseId": "table",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-11-05",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-05",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-11-05",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-05",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-04",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-04",
+      "exerciseId": "beads",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p1:basket:2026-11-04",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-04",
+      "exerciseId": "basket",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:star:2026-11-04",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-04",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-04",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-04",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-11-04",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-04",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-04",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-04",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:talk:2026-11-04",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-04",
+      "exerciseId": "talk",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-11-04",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-04",
+      "exerciseId": "towel",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p4:buttons:2026-11-04",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-04",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-11-03",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-03",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-11-03",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-03",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-03",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-03",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-11-03",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-03",
+      "exerciseId": "table",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-03",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-03",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-11-02",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-02",
+      "exerciseId": "beads",
+      "outcome": 3
+    },
+    {
+      "id": "plan-p1:basket:2026-11-02",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-02",
+      "exerciseId": "basket",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:star:2026-11-02",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-02",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-02",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-02",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-11-02",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-02",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:cards:2026-11-02",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-02",
+      "exerciseId": "cards",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p3:talk:2026-11-02",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-02",
+      "exerciseId": "talk",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-11-02",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-02",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:buttons:2026-11-02",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-02",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-11-01",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-01",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-11-01",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-11-01",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-11-01",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-01",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-11-01",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-11-01",
+      "exerciseId": "table",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-11-01",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-01",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-11-01",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-11-01",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-11-01",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-11-01",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-10-31",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-31",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-10-31",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-31",
+      "exerciseId": "basket",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-10-31",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-31",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-10-31",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-31",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:cards:2026-10-31",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-31",
+      "exerciseId": "cards",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p3:talk:2026-10-31",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-31",
+      "exerciseId": "talk",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-10-31",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-31",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:buttons:2026-10-31",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-31",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-10-30",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-30",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:star:2026-10-30",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-30",
+      "exerciseId": "star",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p2:buttons:2026-10-30",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-30",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-10-30",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-30",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-10-30",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-30",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-10-30",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-30",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-10-29",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-29",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-10-29",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-29",
+      "exerciseId": "buttons",
+      "outcome": 3
+    },
+    {
+      "id": "plan-p2:table:2026-10-29",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-29",
+      "exerciseId": "table",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-10-29",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-29",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:cards:2026-10-29",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-29",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-10-29",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-29",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-10-28",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-28",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-10-28",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-28",
+      "exerciseId": "basket",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-10-28",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-28",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-10-28",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-28",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-10-28",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-28",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-10-28",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-28",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:talk:2026-10-28",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-28",
+      "exerciseId": "talk",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-10-28",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-28",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-10-28",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-28",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-10-27",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-27",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-10-27",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-27",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-10-27",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-27",
+      "exerciseId": "table",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-10-27",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-27",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:cards:2026-10-27",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-27",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-10-27",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-27",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-10-26",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-26",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:basket:2026-10-26",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-26",
+      "exerciseId": "basket",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p1:star:2026-10-26",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-26",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-10-26",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-26",
+      "exerciseId": "buttons",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p3:star:2026-10-26",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-26",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-10-26",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-26",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:talk:2026-10-26",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-26",
+      "exerciseId": "talk",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-10-26",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-26",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-10-26",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-26",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-10-25",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-25",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-10-25",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-25",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:table:2026-10-25",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-25",
+      "exerciseId": "table",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-10-25",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-25",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:cards:2026-10-25",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-25",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-10-25",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-25",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-10-24",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-24",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:basket:2026-10-24",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-24",
+      "exerciseId": "basket",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p1:star:2026-10-24",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-24",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:buttons:2026-10-24",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-24",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:star:2026-10-24",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-24",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-10-24",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-24",
+      "exerciseId": "cards",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:talk:2026-10-24",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-24",
+      "exerciseId": "talk",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:towel:2026-10-24",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-24",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-10-24",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-24",
+      "exerciseId": "buttons",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p1:beads:2026-10-23",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-23",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-10-23",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-23",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-10-23",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-23",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-10-23",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-23",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-10-23",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-23",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-10-23",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-23",
+      "exerciseId": "towel",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-10-22",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-22",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:star:2026-10-22",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-22",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-10-22",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-22",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:table:2026-10-22",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-22",
+      "exerciseId": "table",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p3:star:2026-10-22",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-22",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-10-22",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-22",
+      "exerciseId": "cards",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p4:towel:2026-10-22",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-22",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:beads:2026-10-21",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-21",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-10-21",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-21",
+      "exerciseId": "basket",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-10-21",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-21",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-10-21",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-21",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-10-21",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-21",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:cards:2026-10-21",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-21",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-10-21",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-21",
+      "exerciseId": "towel",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-10-21",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-21",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:beads:2026-10-20",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-20",
+      "exerciseId": "beads",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p1:star:2026-10-20",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-20",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-10-20",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-20",
+      "exerciseId": "buttons",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p2:table:2026-10-20",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-20",
+      "exerciseId": "table",
+      "outcome": 4
+    },
+    {
+      "id": "plan-p3:star:2026-10-20",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-20",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:cards:2026-10-20",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-20",
+      "exerciseId": "cards",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p4:towel:2026-10-20",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-20",
+      "exerciseId": "towel",
+      "outcome": 2
+    },
+    {
+      "id": "plan-p1:beads:2026-10-19",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-19",
+      "exerciseId": "beads",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:basket:2026-10-19",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-19",
+      "exerciseId": "basket",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p1:star:2026-10-19",
+      "patientId": "p1",
+      "planId": "plan-p1",
+      "date": "2026-10-19",
+      "exerciseId": "star",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p2:buttons:2026-10-19",
+      "patientId": "p2",
+      "planId": "plan-p2",
+      "date": "2026-10-19",
+      "exerciseId": "buttons",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p3:star:2026-10-19",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-19",
+      "exerciseId": "star",
+      "outcome": 1
+    },
+    {
+      "id": "plan-p3:talk:2026-10-19",
+      "patientId": "p3",
+      "planId": "plan-p3",
+      "date": "2026-10-19",
+      "exerciseId": "talk",
+      "outcome": 0
+    },
+    {
+      "id": "plan-p4:buttons:2026-10-19",
+      "patientId": "p4",
+      "planId": "plan-p4",
+      "date": "2026-10-19",
+      "exerciseId": "buttons",
+      "outcome": 0
+    }
+  ],
+  "files": [],
+  "exercises": [
+    {
+      "id": "beads",
+      "title": "الگوی مهره‌ها",
+      "category": "مهارت‌های حرکتی ظریف",
+      "duration": 5,
+      "level": "آسان",
+      "minMonths": 60,
+      "maxMonths": 1440,
+      "favorite": true,
+      "recent": 4,
+      "instructions": "یک ردیف کوتاه از مهره‌های درشت بچینید. از مراجع بخواهید با نگاه به نمونه، رنگ‌ها را به همان ترتیب کنار هم بگذارد."
+    },
+    {
+      "id": "star",
+      "title": "پیدا کردن ستاره",
+      "category": "توجه و تمرکز",
+      "duration": 4,
+      "level": "آسان",
+      "minMonths": 36,
+      "maxMonths": 1440,
+      "recent": 2,
+      "instructions": "چند شکل ساده روی کاغذ بکشید. مراجع در هر ردیف ستاره را پیدا کند و دور آن خط بکشد."
+    },
+    {
+      "id": "cards",
+      "title": "کارت‌های جفت",
+      "category": "حافظه",
+      "duration": 8,
+      "level": "متوسط",
+      "minMonths": 48,
+      "maxMonths": 1440,
+      "recent": 3,
+      "instructions": "سه جفت کارت تصویری را نشان دهید و سپس برگردانید. مراجع در هر نوبت دو کارت را رو کند و جفت‌های همسان را جدا بگذارد."
+    },
+    {
+      "id": "basket",
+      "title": "توپ و سبد",
+      "category": "هماهنگی چشم و دست",
+      "duration": 6,
+      "level": "متوسط",
+      "minMonths": 36,
+      "maxMonths": 1440,
+      "favorite": true,
+      "instructions": "سبد را در فاصلهٔ مشخص قرار دهید. مراجع توپ پارچه‌ای را به سمت سبد پرتاب کند و تعداد پرتاب‌های داخل سبد را بشمارد."
+    },
+    {
+      "id": "buttons",
+      "title": "بستن دکمه‌ها",
+      "category": "مهارت‌های روزمره زندگی",
+      "duration": 5,
+      "level": "متوسط",
+      "minMonths": 48,
+      "maxMonths": 1440,
+      "recent": 1,
+      "instructions": "پیراهن را روی میز پهن کنید. مراجع ابتدا دکمه و جادکمهٔ روبه‌رو را پیدا کند و سپس دکمه‌ها را از بالا به پایین ببندد."
+    },
+    {
+      "id": "steps",
+      "title": "مسیر ردپا",
+      "category": "مهارت‌های حرکتی درشت",
+      "duration": 5,
+      "level": "پیشرفته",
+      "minMonths": 48,
+      "maxMonths": 1440,
+      "instructions": "با برچسب ردپا یک مسیر کوتاه مشخص کنید. مراجع به ترتیب و با همراهی درمانگر هر پا را روی ردپای هم‌جهت بگذارد."
+    },
+    {
+      "id": "towel",
+      "title": "لوله کردن حوله",
+      "category": "توان‌بخشی عصبی",
+      "duration": 4,
+      "level": "آسان",
+      "minMonths": 144,
+      "maxMonths": 1440,
+      "favorite": true,
+      "instructions": "حوله را روی سطح میز باز کنید. مراجع دو گوشهٔ نزدیک به خود را هم‌زمان بگیرد و حوله را تا انتها لوله کند."
+    },
+    {
+      "id": "table",
+      "title": "چیدن میز",
+      "category": "استقلال فردی",
+      "duration": 10,
+      "level": "متوسط",
+      "minMonths": 72,
+      "maxMonths": 1440,
+      "instructions": "نمونه‌ای از چیدمان بشقاب و قاشق نشان دهید. مراجع یک جای دیگر میز را با همان ترتیب آماده کند."
+    },
+    {
+      "id": "talk",
+      "title": "گفت‌وگوی نوبتی",
+      "category": "مهارت‌های اجتماعی",
+      "duration": 10,
+      "level": "متوسط",
+      "minMonths": 60,
+      "maxMonths": 1440,
+      "instructions": "یک موضوع آشنا انتخاب کنید. هر نفر یک سؤال بپرسد و تا پایان پاسخ نفر مقابل منتظر بماند. در نوبت بعد جای سؤال‌کننده عوض شود."
+    },
+    {
+      "id": "shapes",
+      "title": "جورچین شکل‌ها",
+      "category": "مهارت‌های شناختی",
+      "duration": 8,
+      "level": "آسان",
+      "minMonths": 18,
+      "maxMonths": 144,
+      "instructions": "سه شکل درشت و صفحهٔ جورچین را نشان دهید. مراجع هر قطعه را با جای مناسب آن روی صفحه تطبیق دهد."
+    },
+    {
+      "id": "texture",
+      "title": "بافت‌های آشنا",
+      "category": "یکپارچگی حسی",
+      "duration": 3,
+      "level": "آسان",
+      "minMonths": 6,
+      "maxMonths": 1440,
+      "instructions": "چند پارچه با بافت‌های متفاوت معرفی کنید. مراجع پارچه‌های مورد علاقه را لمس کند و در صورت تمایل آن‌ها را با هم مقایسه کند."
+    },
+    {
+      "id": "mobile",
+      "title": "دنبال کردن آویز",
+      "category": "توجه و تمرکز",
+      "duration": 2,
+      "level": "آسان",
+      "minMonths": 0,
+      "maxMonths": 24,
+      "instructions": "همراه کودک توجه او را به یک آویز رنگی جلب کند و جهت نگاه کودک را هنگام حرکت آویز ثبت کند."
+    }
+  ],
+  "plans": [
+    {
+      "id": "plan-p1",
+      "status": "active",
+      "patientId": "p1",
+      "title": "هماهنگی دست و چشم",
+      "goal": "چیدن الگوی سه‌رنگ و گرفتن توپ با دو دست",
+      "start": "2026-10-17",
+      "end": "2026-12-21",
+      "items": [
+        {
+          "exerciseId": "beads",
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "duration": 5,
+          "reps": 1,
+          "level": "آسان",
+          "instructions": ""
+        },
+        {
+          "exerciseId": "basket",
+          "days": [
+            0,
+            2,
+            4
+          ],
+          "duration": 6,
+          "reps": 1,
+          "level": "متوسط",
+          "instructions": ""
+        },
+        {
+          "exerciseId": "star",
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "duration": 4,
+          "reps": 1,
+          "level": "آسان",
+          "instructions": ""
+        }
+      ]
+    },
+    {
+      "id": "plan-p2",
+      "status": "active",
+      "patientId": "p2",
+      "title": "مهارت‌های روزمره",
+      "goal": "بستن دکمه‌ها و چیدن میز بدون کمک دیگران",
+      "start": "2026-10-17",
+      "end": "2026-12-26",
+      "items": [
+        {
+          "exerciseId": "buttons",
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "duration": 5,
+          "reps": 1,
+          "level": "متوسط",
+          "instructions": ""
+        },
+        {
+          "exerciseId": "table",
+          "days": [
+            1,
+            3,
+            5
+          ],
+          "duration": 10,
+          "reps": 1,
+          "level": "متوسط",
+          "instructions": ""
+        }
+      ]
+    },
+    {
+      "id": "plan-p3",
+      "status": "active",
+      "patientId": "p3",
+      "title": "توجه و حافظه",
+      "goal": "پیدا کردن کارت‌های جفت در دو نوبت متوالی",
+      "start": "2026-10-17",
+      "end": "2027-01-06",
+      "items": [
+        {
+          "exerciseId": "star",
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "duration": 4,
+          "reps": 1,
+          "level": "آسان",
+          "instructions": ""
+        },
+        {
+          "exerciseId": "cards",
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "duration": 8,
+          "reps": 1,
+          "level": "متوسط",
+          "instructions": ""
+        },
+        {
+          "exerciseId": "talk",
+          "days": [
+            0,
+            2,
+            4
+          ],
+          "duration": 10,
+          "reps": 1,
+          "level": "متوسط",
+          "instructions": ""
+        }
+      ]
+    },
+    {
+      "id": "plan-p4",
+      "status": "active",
+      "patientId": "p4",
+      "title": "هماهنگی دو دست",
+      "goal": "استفاده هم‌زمان از دو دست در کارهای خانه",
+      "start": "2026-10-17",
+      "end": "2027-01-02",
+      "items": [
+        {
+          "exerciseId": "towel",
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "duration": 4,
+          "reps": 1,
+          "level": "آسان",
+          "instructions": ""
+        },
+        {
+          "exerciseId": "buttons",
+          "days": [
+            0,
+            2,
+            4
+          ],
+          "duration": 5,
+          "reps": 1,
+          "level": "متوسط",
+          "instructions": ""
+        }
+      ]
+    },
+    {
+      "id": "template-focus",
+      "status": "template",
+      "patientId": "",
+      "title": "تمرکز و حافظه",
+      "goal": "دنبال کردن ترتیب تصاویر و تشخیص شباهت‌ها",
+      "start": "2026-12-19",
+      "end": "2027-01-15",
+      "items": [
+        {
+          "exerciseId": "star",
+          "days": [
+            0,
+            2,
+            4
+          ],
+          "duration": 4,
+          "reps": 1,
+          "level": "آسان",
+          "instructions": ""
+        },
+        {
+          "exerciseId": "cards",
+          "days": [
+            0,
+            2,
+            4
+          ],
+          "duration": 8,
+          "reps": 1,
+          "level": "متوسط",
+          "instructions": ""
+        }
+      ]
+    }
+  ],
+  "feedback": [
+    {
+      "id": "f2",
+      "patientId": "p2",
+      "kind": "feedback",
+      "sender": "مراجع",
+      "title": "بازخورد تمرین بستن دکمه‌ها",
+      "body": "امروز دو دکمهٔ اول را خودم بستم. برای دکمه‌های کوچک‌تر هنوز به کمک نیاز دارم. عکس تمرین را هم فرستادم.",
+      "date": "2026-12-19",
+      "time": "09:16",
+      "read": false,
+      "media": "photo"
+    },
+    {
+      "id": "f3",
+      "patientId": "p3",
+      "kind": "message",
+      "sender": "پدر مراجع",
+      "title": "پیام پدر مراجع",
+      "body": "سلام، ویدئوی بازی با کارت‌ها را فرستادم. این بار هر دو کارت را پیدا کرد. دفعهٔ بعد هم با همین تعداد شروع کنیم؟",
+      "date": "2026-12-19",
+      "time": "08:53",
+      "read": false,
+      "media": "video"
+    },
+    {
+      "id": "f1",
+      "patientId": "p1",
+      "kind": "renew",
+      "sender": "آراما",
+      "title": "نزدیک شدن به پایان برنامه",
+      "body": "برنامهٔ «هماهنگی دست و چشم» تا ۳۰ آذر اعتبار دارد. پیش از تمدید، گزارش‌های تمرین و هدف‌ها را مرور کنید.",
+      "date": "2026-12-19",
+      "time": "08:00",
+      "read": false
+    },
+    {
+      "id": "f4",
+      "patientId": "p4",
+      "kind": "missed",
+      "sender": "دختر مراجع",
+      "title": "تمرین انجام‌نشده",
+      "body": "دیروز فرصت نشد تمرین حوله را انجام دهیم. می‌شود در جلسهٔ بعد دربارهٔ زمان مناسب تمرین‌ها صحبت کنیم؟",
+      "date": "2026-12-18",
+      "time": "17:20",
+      "read": false
+    },
+    {
+      "id": "f5",
+      "patientId": "p1",
+      "kind": "feedback",
+      "sender": "مادر مراجع",
+      "title": "بازخورد تمرین الگوی مهره‌ها",
+      "body": "الگوی دو رنگ را به‌تنهایی و الگوی سه رنگ را با یک یادآوری چید.",
+      "date": "2026-12-17",
+      "time": "18:15",
+      "read": true,
+      "reply": "ممنونم که توضیح دادید. جلسهٔ آینده الگوها را با هم بررسی می‌کنیم."
+    },
+    {
+      "id": "f6",
+      "patientId": "p2",
+      "kind": "message",
+      "sender": "مراجع",
+      "title": "پیام مراجع",
+      "body": "برای جلسهٔ آینده پیراهنی را که با آن تمرین می‌کنم همراه می‌آورم.",
+      "date": "2026-12-16",
+      "time": "14:25",
+      "read": true
+    }
+  ],
+  "workspace": "all",
+  "profile": {
+    "name": "سارا نادری",
+    "phone": "09000000000",
+    "specialties": [
+      "کاردرمانی جسمی",
+      "کاردرمانی کودکان"
+    ],
+    "categories": [
+      "مهارت‌های حرکتی ظریف",
+      "هماهنگی چشم و دست"
+    ],
+    "minAge": 0,
+    "maxAge": 90,
+    "ageUnit": "سال",
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "start": "08:00",
+    "end": "20:00"
+  },
+  "settings": {
+    "hidden": false,
+    "offline": false,
+    "view": "day",
+    "biometric": false,
+    "notifications": true,
+    "messages": true,
+    "reminders": true,
+    "subscription": false
+  }
+}

@@ -1,0 +1,157 @@
+.ac-splash {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 20px;
+  background: #e8f4ec;
+  color: var(--teal);
+  font-size: 14px;
+  min-height: 100%;
+}
+.ac-splash img {
+  width: 44%;
+  animation: fade 0.65s ease-out;
+}
+.ac-welcome {
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+  gap: 18px;
+  padding-top: 34px;
+}
+.ac-logo {
+  width: 116px;
+  margin-block: 10px;
+}
+.ac-illustration {
+  width: 100%;
+  border-radius: 34px;
+  aspect-ratio: 1.85;
+  object-fit: cover;
+  margin: 8px 0;
+}
+.ac-welcome h1,
+.ac-auth h1 {
+  font-size: 26px;
+  letter-spacing: -0.4px;
+}
+.ac-welcome p {
+  font-size: 16px;
+  max-width: 290px;
+}
+.ac-welcome-actions {
+  width: 100%;
+  margin-top: 24px;
+  gap: 10px;
+}
+.ac-auth {
+  padding-top: 40px;
+}
+.ac-auth .tile {
+  width: 60px;
+  height: 60px;
+  border-radius: 20px;
+}
+.ac-auth .field {
+  margin-top: 24px;
+}
+.ac-code.control {
+  text-align: center;
+  font-size: 23px;
+  letter-spacing: 15px;
+  height: 64px;
+  font-weight: 650;
+}
+.ac-hint {
+  border-radius: 16px;
+  background: var(--mint);
+  color: #245e55;
+  padding: 13px 15px;
+  font-size: 13px;
+  line-height: 1.95;
+}
+.ac-step {
+  display: flex;
+  gap: 6px;
+  margin-block: 6px 16px;
+}
+.ac-step i {
+  flex: 1;
+  height: 5px;
+  border-radius: 5px;
+  background: #dfe8e4;
+}
+.ac-step i.done {
+  background: var(--teal);
+}
+.ac-portrait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.ac-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ac-choices button {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 550;
+  padding: 8px 13px;
+  border-radius: 30px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ac-choices button[aria-pressed='true'] {
+  background: var(--mint);
+  color: var(--teal);
+  border-color: #b3d6c6;
+}
+.ac-actions.form-footer {
+  flex-direction: column;
+  align-items: stretch;
+}
+.ac-error,
+.btn.ac-logout {
+  color: var(--red);
+}
+.ac-radio {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid #b2c4bf;
+  display: grid;
+  place-items: center;
+}
+.ac-radio.on {
+  background: var(--teal);
+  border-color: transparent;
+  color: white;
+}
+.ac-faq summary {
+  font-weight: 600;
+  min-height: 44px;
+  cursor: pointer;
+  padding-block: 10px;
+}
+.ac-faq {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.ac-step {
+  align-items: center;
+  margin-block: 0 12px;
+  color: var(--teal);
+  font-weight: 650;
+}
+.ac-step small {
+  margin-inline-end: 6px;
+}

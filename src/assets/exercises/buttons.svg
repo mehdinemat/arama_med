@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150">
+ <path fill="#E0EAF3" d="M0 0h200v150H0z"/>
+ <g transform="rotate(14 100 75)">
+  <path d="M47-20h106v190H47Z" fill="#8FB3CF"/>
+  <path d="M75-20h44v190H75Z" fill="#79A2C2"/>
+  <path d="M75-20h38v190H75Z" fill="#6796BB"/>
+  <path d="M82-18v190M106-18v190M135-18v190" fill="none" stroke="#C1DAEB" stroke-dasharray="4 6" stroke-width="2"/>
+  <circle cx="94" cy="42" r="24" fill="#5584A5"/>
+  <circle cx="94" cy="39" r="24" fill="#FFF6E2"/>
+  <circle cx="94" cy="39" r="18" fill="#ECD8BF"/>
+  <path d="M87 32l14 14M101 32 87 46" stroke="#5285A2" stroke-width="5" stroke-linecap="round"/>
+  <rect x="88" y="89" width="12" height="36" rx="6" fill="#3C6689"/>
+  <circle cx="136" cy="107" r="24" fill="#5584A5"/>
+  <circle cx="136" cy="104" r="24" fill="#FFF6E2"/>
+  <circle cx="136" cy="104" r="18" fill="#ECD8BF"/>
+  <path d="M129 97l14 14M143 97l-14 14" stroke="#5285A2" stroke-width="5" stroke-linecap="round"/>
+ </g>
+</svg>
