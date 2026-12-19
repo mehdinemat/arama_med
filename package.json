@@ -10,7 +10,11 @@
     "test": "node tests/demo.mjs && node tests/workflow.mjs",
     "export:assets": "node scripts/export-assets.mjs && node scripts/design-sheet.mjs",
     "format": "prettier --write src tests scripts design-tokens.json package.json tsconfig.json vite.config.ts",
-    "build:mobile": "npm run build && node scripts/package-mobile.mjs"
+    "build:mobile": "npm run build && node scripts/package-mobile.mjs",
+    "build:patient": "tsc --noEmit && vite build --config vite.patient.ts && node scripts/package-mobile.mjs patient",
+    "test:patient": "node tests/patient.mjs",
+    "test:motion": "node tests/motion.mjs",
+    "export:motion": "node scripts/animate.mjs"
   },
   "dependencies": {
     "@fontsource-variable/vazirmatn": "^5.2.0",

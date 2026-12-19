@@ -61,7 +61,8 @@ export function planSeed(): { plans: Plan[]; exercises: Exercise[] } {
       ]),
       active('p2', 'مهارت‌های روزمره', 'بستن دکمه‌ها و چیدن میز بدون کمک دیگران', 7, [
         item('buttons'),
-        item('table', [1, 3, 5]),
+        item('table'),
+        { ...item('towel'), reps: 3 },
       ]),
       active('p3', 'توجه و حافظه', 'پیدا کردن کارت‌های جفت در دو نوبت متوالی', 18, [
         item('star'),

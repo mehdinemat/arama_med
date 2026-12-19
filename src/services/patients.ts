@@ -168,7 +168,7 @@ export function patientSeed() {
   const pattern = [
     0, 0, 1, 0, 5, 0, 2, 0, 0, 1, 0, 0, 3, 1, 0, 1, 4, 0, 0, 1, 2, 0, 5, 1, 0, 0, 1, 1, 0,
   ]
-  const reports = reportRows(plans, [], addDays(today, -61), today)
+  const reports = reportRows(plans, [], addDays(today, -61), addDays(today, -1))
     .map((row, i) => ({
       ...row,
       outcome: pattern[(i * 7 + (Number(row.patientId.slice(1)) % 4)) % pattern.length] ?? 5,

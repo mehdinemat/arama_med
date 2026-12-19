@@ -19,6 +19,13 @@ type Prompt = { title: string; body: string; action: () => void; danger?: boolea
 
 function App() {
   const [db, setDB] = useState(load)
+  useEffect(() => {
+    function refresh(event: StorageEvent) {
+      if (event.key === 'arama-v1' && event.newValue) setDB(load())
+    }
+    window.addEventListener('storage', refresh)
+    return () => window.removeEventListener('storage', refresh)
+  }, [])
   const [stack, setStack] = useState(() => [entry(db.loggedOut ? 'welcome' : 'home')])
   const [cached, cache] = useState<ReturnType<typeof entry>[]>([])
   const [prompt, ask] = useState<Prompt>()

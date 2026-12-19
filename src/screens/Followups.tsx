@@ -1,3 +1,4 @@
+import { Attachment } from '../components/Attachment'
 import { useEffect, useRef, useState } from 'react'
 import {
   AlarmClock,
@@ -387,23 +388,27 @@ function Detail() {
             <>
               <h2>{f.title}</h2>
               {f.body && <p className="fu-body">{f.body}</p>}
-              {f.media && (
-                <button className="fu-attachment" onClick={() => setMedia(true)}>
-                  {f.media === 'video' ? (
-                    <>
-                      <span className="tile tone-purple">
-                        <Play size={19} />
-                      </span>
-                      <b>ویدئوی بازی با کارت‌ها</b>
-                    </>
-                  ) : (
-                    <>
-                      <img src={buttons} alt="" />
-                      <b>تصویر تمرین دکمه‌ها</b>
-                    </>
-                  )}
-                  <ChevronLeft size={18} />
-                </button>
+              {f.media && !['photo', 'video'].includes(f.media) ? (
+                <Attachment id={f.media} />
+              ) : (
+                f.media && (
+                  <button className="fu-attachment" onClick={() => setMedia(true)}>
+                    {f.media === 'video' ? (
+                      <>
+                        <span className="tile tone-purple">
+                          <Play size={19} />
+                        </span>
+                        <b>ویدئوی بازی با کارت‌ها</b>
+                      </>
+                    ) : (
+                      <>
+                        <img src={buttons} alt="" />
+                        <b>تصویر تمرین دکمه‌ها</b>
+                      </>
+                    )}
+                    <ChevronLeft size={18} />
+                  </button>
+                )
               )}
             </>
           )}
