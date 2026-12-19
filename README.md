@@ -1,12 +1,58 @@
-# آراما | نسخهٔ بیمار و همراه
+# آراما | کاردرمانگر و بیمار
 
-[راهنمای اجرای اپ بیمار، اتصال آزمایشی و تست‌ها](docs/PATIENT.md)
+دو وب‌اپ فارسی و قابل‌نصب با React، TypeScript و Vite در یک مخزن با pnpm و Turborepo قرار دارند. هر اپ ورودی، خروجی و سرویس‌ورکر مستقل دارد.
 
-# آراما | دستیار کاردرمانگر · نسخهٔ ۲
+**فقط از داده‌های ساختگی استفاده کنید.** برنامه‌ها برای نمایش ارتباط بین بیمار و کاردرمانگر از حافظهٔ یک مرورگر استفاده می‌کنند. این نسخه بک‌اند، احراز هویت واقعی یا همگام‌سازی بین دستگاه‌ها ندارد.
 
-[تصاویر صفحه‌ها](screenshots/index.html) · [اجزای رابط کاربری](design/components.svg)
+## شروع سریع
 
-برای ساخت نسخهٔ مستقل، دستورهای بخش «اجرای نسخهٔ موبایل» را اجرا کنید و فایل `dist/Arama.html` را در مرورگر باز کنید. این فایل بدون اینترنت و نصب ابزار توسعه اجرا می‌شود. در رایانه، اپ در یک قاب موبایل نمایش داده می‌شود. برای برگشت در اپ از پیکان بالای صفحه استفاده کنید.
+با Node.js نسخهٔ ۲۲٫۱۲ یا بالاتر و pnpm نسخهٔ ثبت‌شده در `package.json` از ریشهٔ مخزن اجرا کنید. اگر pnpm نصب نیست، می‌توانید از `npm install -g pnpm@10.32.1` استفاده کنید.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+روی پورت پیش‌فرض Vite، [کاردرمانگر](http://localhost:5173/therapist/) و [بیمار](http://localhost:5173/patient/) را در دو تب یک مرورگر باز کنید. در پروندهٔ نمونهٔ نازنین یک نتیجه با یادداشت ثبت کنید. در بخش پیگیری‌های درمانگر به آن پاسخ دهید و در تب بیمار «پیام‌ها» را ببینید.
+
+[راهنمای بیمار و همراه](docs/PATIENT.md) · [انیمیشن بستن دکمه‌ها](http://localhost:5173/patient/#motion/buttons) · [انیمیشن چیدن میز](http://localhost:5173/patient/#motion/table)
+
+## ساخت و اجرای مستقل
+
+| اپ | کد | توسعهٔ جداگانه | ساخت | خروجی |
+| --- | --- | --- | --- | --- |
+| کاردرمانگر | [therapist](apps/therapist/) | `pnpm dev:therapist` | `pnpm build:therapist` | `apps/therapist/dist/` |
+| بیمار | [patient](apps/patient/) | `pnpm dev:patient` | `pnpm build:patient` | `apps/patient/dist/` |
+
+در حالت اجرای جداگانه روی دو پورت، اطلاعات نمونه مشترک نیست. برای ساخت هم‌زمان و آزمایش نصب و اجرای آفلاین دستورهای زیر را اجرا کنید.
+
+```sh
+pnpm build
+pnpm preview
+```
+
+خروجی ترکیبی در `dist/arama/` و `dist/patient/` قرار می‌گیرد. در پیش‌نمایش محلی [درمانگر](http://localhost:4173/arama/) و [بیمار](http://localhost:4173/patient/) را باز کنید. می‌توانید هر خروجی را جداگانه روی HTTPS میزبانی کنید. پس از اولین بارگیری و فعال شدن سرویس‌ورکر، برنامه از طریق مرورگر یا گزینهٔ Add to Home Screen قابل اجراست. برای باز کردن تک‌فایلی، از `Arama.html` و `Arama-Patient.html` در خروجی مربوطه استفاده کنید.
+
+## پکیج‌ها
+
+| مسیر | کاربرد |
+| --- | --- |
+| [types](packages/types/) | مدل‌های برنامه، بیمار، جلسه و گزارش |
+| [services](packages/services/) | داده‌های نمونه، ذخیره‌سازی محلی، فایل‌ها و قواعد برنامه‌ریزی |
+| [utils](packages/utils/) | تقویم شمسی، اعداد فارسی و ابزارهای عمومی |
+| [theme](packages/theme/) | رنگ، تایپوگرافی، آیکون برنامه و تصویر تمرین‌ها |
+| [ui](packages/ui/) | نمایش پیوست‌های عکس، ویدئو و صدا |
+| [animations](packages/animations/) | پخش‌کننده، صحنه‌های SVG، صدا و زمان‌بندی تمرین‌ها |
+
+## آزمون‌ها
+
+```sh
+pnpm exec playwright install chromium
+pnpm test
+```
+
+با تنظیم `PW_EXECUTABLE_PATH` می‌توان از Chromium نصب‌شده استفاده کرد. آزمون‌ها روی یک سرور موقت محلی اجرا می‌شوند. برای اجرای جداگانه از `pnpm test:patient`، `pnpm test:therapist` یا `pnpm test:motion` استفاده کنید. خروجی آزمون‌ها در `test-results/` ذخیره می‌شود.
+
 
 از کارت جلسه در خانه، پرونده یا یادداشت همان جلسه را باز کنید. دکمهٔ چشم برای پنهان‌کردن مشخصات است. با لمس «تمرین‌های خانه» در انتهای صفحه، آمار هفتگی و گزارش هر مراجع را می‌بینید. [شرح بازبینی تجربهٔ کاربری](docs/UX_AUDIT.md)
 
@@ -22,40 +68,14 @@
 
 **فقط دادهٔ ساختگی وارد کنید.** برنامه اطلاعات را در همین مرورگر نگه می‌دارد. پیام، پیامک، اعلان سیستمی، پرداخت، تأیید پذیرش یا احراز هویت واقعی انجام نمی‌شود. نسخهٔ نمایشی برای نگهداری اطلاعات سلامت مناسب نیست.
 
-## Developer quick start
-
-The standalone build embeds the font, artwork, application and mock data. Open it in a full browser. Some phone file previews disable JavaScript. For development, run these commands from the extracted `arama` folder with Node 22.12+ and npm.
-
-```sh
-npm ci
-npm run dev
-npm run build
-npm test
-npm run export:assets
-node scripts/gallery.mjs
-```
-
-The build produces a portable single HTML file in `dist/`. The two Playwright scripts use a separate headless Google Chrome profile and run against that file. Tests regenerate screenshots and a synthetic DB snapshot. No backend, environment variables, API keys, production identities or external services are required. The initial localStorage key is `arama-v1`. A fresh browser profile starts with new sample data. Local edits stay in their original browser and file location. Copying this bundle does not copy an edited browser database.
+## مستندات پروژه
 
 | Handoff | Files |
 | --- | --- |
 | Product scope and research | [Product spec](docs/PRODUCT_SPEC.md) |
 | Route inventory, navigation and tasks | [Screens](docs/SCREENS.md) · [Flows](docs/USER_FLOWS.md) |
-| Visual and component specifications | [Design system](docs/DESIGN_SYSTEM.md) · [Tokens](design-tokens.json) · [Vector sheet](design/components.svg) |
-| Source artwork | [Brand, landscape, portraits and exercises](src/assets/) · [Lucide exports](design/icons/) · [Licenses](design/licenses/) · [Provenance](docs/ASSETS.md) |
+| Visual and component specifications | [Design system](docs/DESIGN_SYSTEM.md) · [Tokens](packages/theme/design-tokens.json) · [Vector sheet](design/components.svg) |
+| Source artwork | [Brand, landscape, portraits and exercises](packages/theme/assets/) · [Lucide exports](design/icons/) · [Licenses](design/licenses/) · [Provenance](docs/ASSETS.md) |
 | Domain rules and form behavior | [Business rules](docs/BUSINESS_RULES.md) · [Account](docs/ACCOUNT.md) · [Calendar](docs/CALENDAR.md) · [Patients](docs/PATIENTS.md) · [Plans](docs/PLANS.md) · [Follow-ups](docs/FOLLOWUPS.md) |
 | Data and services | [Models](docs/DATA_MODELS.md) · [Example DB](docs/sample-data.json) · [Proposed API](docs/API_SPEC.md) |
 | Implementation and verification | [Developer handoff](docs/DEVELOPER_HANDOFF.md) · [Test notes](docs/QA.md) · [Screenshots](screenshots/index.html) |
-
-## اجرای نسخهٔ موبایل
-
-نسخهٔ تحت وب رابط «آراما v2» را با همان تقویم، فیلتر مراکز، پرونده مراجع، برنامه‌ساز و گزارش‌ها اجرا می‌کند. بعد از بازشدن روی HTTPS، در اندروید از منوی Chrome گزینه «نصب برنامه» یا «افزودن به صفحه اصلی» را بزنید. در آیفون از منوی اشتراک‌گذاری Safari گزینه Add to Home Screen را انتخاب کنید. در برخی مرورگرهای درون‌برنامه‌ای ابتدا لینک را در مرورگر اصلی باز کنید.
-
-یک بار آنلاین بازش کنید تا فایل‌های برنامه برای اجرای آفلاین ذخیره شوند. داده آزمایشی در مرورگر همان دستگاه می‌ماند. برای نسخه مستقل، فایل Arama.html را از dist در یک مرورگر دارای جاوااسکریپت باز کنید.
-
-```sh
-npm ci
-npm run build:mobile
-```
-
-پوشه dist آماده سرو کردن در یک میزبان HTTPS است. خروجی شامل نسخهٔ قابل‌نصب وب، فایل آفلاین مستقل، آیکون‌ها و service worker است. رابط کاردرمانگر در این بسته اجرا می‌شود. اطلاعات نمونه همچنان محلی است و قابلیت‌های پیامک، ورود و ارسال پیام مطابق توضیحات بالا شبیه‌سازی می‌شوند.

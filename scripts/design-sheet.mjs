@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-const tokens = JSON.parse(readFileSync('design-tokens.json', 'utf8')),
+const tokens = JSON.parse(readFileSync('packages/theme/design-tokens.json', 'utf8')),
   c = tokens.color
 const rect = (x, y, w, h, r, fill, stroke = 'none') =>
   '<rect x="' +
@@ -35,7 +35,10 @@ const label = (v, x, y, s = 15, w = 600, color = c.ink, anchor = 'middle') =>
   '</text>'
 function vector(name, x, y, width = 24, color = c.ink) {
   const isBrand = name === 'brand'
-  const body = readFileSync(isBrand ? 'src/assets/brand.svg' : 'design/icons/' + name + '.svg', 'utf8')
+  const body = readFileSync(
+    isBrand ? 'packages/theme/assets/brand.svg' : 'design/icons/' + name + '.svg',
+    'utf8',
+  )
     .replace(/^<svg[^>]*>/, '')
     .replace(/<\/svg>\s*$/, '')
     .replaceAll(c.ink, color)

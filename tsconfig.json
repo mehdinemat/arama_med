@@ -12,5 +12,5 @@
     "types": ["vite/client"],
     "allowSyntheticDefaultImports": true
   },
-  "include": ["src"]
+  "include": ["packages"]
 }

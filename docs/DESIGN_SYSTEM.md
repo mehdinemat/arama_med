@@ -1,10 +1,10 @@
 # Arama design system
 
-[Source tokens](../design-tokens.json) · [Component specimens](../design/components.svg) · [React primitives](../src/components/index.tsx) · [Styles](../src/theme/base.css)
+[Source tokens](../packages/theme/design-tokens.json) · [Component specimens](../design/components.svg) · [React primitives](../apps/therapist/src/components/index.tsx) · [Styles](../apps/therapist/src/theme/base.css)
 
 ## Identity
 
-The mark combines an amber sun with a central leaf and two supporting pairs. Keep the mark and outlined Persian lettering together in the [wordmark](../src/assets/brand.svg). The [standalone mark](../src/assets/mark.svg) works at square sizes. Leave at least one sun diameter of clear space. The illustrated lake uses quiet negative space on its right for the appointment label. Keep white copy in the dark region. The [exercise illustrations](../src/assets/exercises/) use consistent simple objects for recognition and support age-neutral browsing. They are illustrative content, without validated clinical instructions.
+The mark combines an amber sun with a central leaf and two supporting pairs. Keep the mark and outlined Persian lettering together in the [wordmark](../packages/theme/assets/brand.svg). The [standalone mark](../packages/theme/assets/mark.svg) works at square sizes. Leave at least one sun diameter of clear space. The illustrated lake uses quiet negative space on its right for the appointment label. Keep white copy in the dark region. The [exercise illustrations](../packages/theme/assets/exercises/) use consistent simple objects for recognition and support age-neutral browsing. They are illustrative content, without validated clinical instructions.
 
 ## Foundations
 

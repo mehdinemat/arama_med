@@ -1,18 +1,22 @@
 # Developer handoff
 
-The reference build is [dist/index.html](../dist/index.html). Run the [walkthrough](USER_FLOWS.md) before changing the implementation. All appointments, therapy content, report history and people are fictional. This package is a local UX prototype. Clinical use requires a different storage and service environment.
+Run `pnpm build` to produce the therapist PWA under `dist/arama/` and the patient PWA under `dist/patient/`. Run the [walkthrough](USER_FLOWS.md) before changing the implementation. All appointments, therapy content, report history and people are fictional. This package is a local UX prototype. Clinical use requires a different storage and service environment.
 
 ## Ownership in the source tree
 
 | Layer | Responsibility |
 | --- | --- |
-| [main.tsx](../src/main.tsx) | App context, persisted mutations, screen stack, loading state, confirmation host, notices and feedback |
-| [navigation](../src/navigation/) | Route-to-screen registry, bottom navigation, central action sheet |
-| [components](../src/components/) | Reusable form controls, rows, surfaces, avatar, sheets, feedback states and Jalali picker |
-| [screens](../src/screens/) | Home and More plus account, patients, care plans, scheduling, follow-ups and feature-specific CSS |
-| [services](../src/services/) | Fixture factories, schedule checks, recurrence staging, report generation, local state and file storage |
-| [types](../src/types/) and [utils](../src/utils/) | Models, route parameters, numeral conversion, calendar dates and formatting |
-| [theme](../src/theme/) | Token application, layout, motion, themes for controls and mobile shell |
+| [Patient app](../apps/patient/) | Home exercises, modes, caregiver reporting and shared messages |
+| [Animations](../packages/animations/) | Narrated exercise player and SVG scenes |
+| [Shared theme](../packages/theme/) | Tokens, exercise art and PWA icons |
+| [Shared UI](../packages/ui/) | Media attachments |
+| [main.tsx](../apps/therapist/src/main.tsx) | App context, persisted mutations, screen stack, loading state, confirmation host, notices and feedback |
+| [navigation](../apps/therapist/src/navigation/) | Route-to-screen registry, bottom navigation, central action sheet |
+| [components](../apps/therapist/src/components/) | Reusable form controls, rows, surfaces, avatar, sheets, feedback states and Jalali picker |
+| [screens](../apps/therapist/src/screens/) | Home and More plus account, patients, care plans, scheduling, follow-ups and feature-specific CSS |
+| [services](../packages/services/src/) | Fixture factories, schedule checks, recurrence staging, report generation, local state and file storage |
+| [types](../packages/types/) and [utils](../packages/utils/) | Models, route parameters, numeral conversion, calendar dates and formatting |
+| [theme](../apps/therapist/src/theme/) | Token application, layout, motion, themes for controls and mobile shell |
 | [design](../design/) | SVG component specimens, standalone icons, font subsets and third-party notices |
 | [tests](../tests/) | Browser scenarios, mobile-width assertions, screenshot production and fixture snapshot |
 
@@ -28,7 +32,7 @@ Read [UX changes](UX_AUDIT.md) before changing interactions. The data format rem
 
 ### Rebuild and extend
 
-Run `npm ci`, `npm run build` and `npm test`. Run `npm run export:assets` to regenerate icon files, the font and license copies and the component SVG. Run `node scripts/gallery.mjs` after regenerating screenshots. Source files are formatted with `npm run format`. To add an exercise fixture, use a unique ID, place an identically named SVG in `src/assets/exercises` and extend `src/data/exercises.json`. To extend a route family, register it in the route map and its owning screen switch, describe parameters and add a real navigation test. Introduce schema migration before changing the persisted DB shape. Keep sample and production environments isolated.
+Run `pnpm install --frozen-lockfile`, `pnpm build` and `pnpm test`. Run `pnpm export:assets` to regenerate icon files, the font and license copies and the component SVG. Review captures in `test-results/therapist/` before copying approved images to `screenshots/` and running `node scripts/gallery.mjs`. Source files are formatted with `pnpm format`. To add an exercise fixture, use a unique ID, place an identically named SVG in `packages/theme/assets/exercises` and extend `packages/services/data/exercises.json`. To extend a route family, register it in the route map and its owning screen switch, describe parameters and add a real navigation test. Introduce schema migration before changing the persisted DB shape. Keep sample and production environments isolated.
 
 ### React Native and Expo migration
 

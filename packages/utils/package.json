@@ -1,0 +1,11 @@
+{
+  "name": "@arama/utils",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "exports": "./index.ts",
+  "dependencies": {
+    "@arama/types": "workspace:*",
+    "jalaali-js": "1.2.8"
+  }
+}

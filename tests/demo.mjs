@@ -1,15 +1,8 @@
 import { chromium } from 'playwright'
-import { pathToFileURL } from 'node:url'
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const browser = await chromium.launch(
-  process.env.PW_EXECUTABLE_PATH
-    ? { executablePath: process.env.PW_EXECUTABLE_PATH, headless: true }
-    : process.env.PW_CHROMIUM
-      ? { headless: true }
-      : { channel: 'chrome', headless: true },
-)
-const url = process.env.ARAMA_TEST_URL || pathToFileURL(process.cwd() + '/dist/index.html').href
+const browser = await chromium.launch({ executablePath: process.env.PW_EXECUTABLE_PATH })
+const url = process.env.ARAMA_TEST_URL || 'http://localhost:4173/arama/'
 const errors = []
 async function check(width) {
   const page = await browser.newPage({
@@ -61,7 +54,7 @@ async function check(width) {
     ) {
       await page.screenshot({
         style: '.toast{visibility:hidden}',
-        path: 'screenshots/' + name + (width === 390 ? '' : '-' + width) + '.png',
+        path: 'test-results/therapist/' + name + (width === 390 ? '' : '-' + width) + '.png',
       })
     }
     console.log(width, name, result.join('/'))
@@ -74,7 +67,8 @@ async function check(width) {
   }
   try {
     await load()
-    if (width === 390) writeFileSync('docs/sample-data.json', JSON.stringify(await db(), null, 2))
+    if (width === 390)
+      writeFileSync('test-results/sample-data.json', JSON.stringify(await db(), null, 2))
     await snap('home', 'home')
     await click('پنهان کردن نام مراجعان')
     assert.equal(await screen.locator('.visit-tools').count(), 0)

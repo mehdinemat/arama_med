@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 
-const patient = process.argv[2] === 'patient'
-const dist = new URL(patient ? '../patient/dist/' : '../dist/', import.meta.url)
+const app = process.argv[2]
+if (!['patient', 'therapist'].includes(app)) throw Error('Specify patient or therapist')
+const patient = app === 'patient'
+const dist = new URL('../apps/' + app + '/dist/', import.meta.url)
 if (patient) {
   const path = new URL('manifest.webmanifest', dist)
   const json = JSON.parse(await readFile(path, 'utf8'))

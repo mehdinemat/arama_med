@@ -1,6 +1,6 @@
 # Screen inventory and navigation
 
-The route registry is [routes.tsx](../src/navigation/routes.tsx). All labels are Persian in the prototype. The navigation shell renders a single mobile column. The route stack is internal to the app. A screen behind a detail stays mounted and hidden to preserve filters, input and scroll position. Switching primary tabs retains mounted roots and their local state. Explicitly opening today from Home resets the agenda. A repeated tab tap scrolls to the top. A drill-down pushes a route. A completed create action replaces the form or returns to its caller. The central plus is an action, with no tab history of its own.
+The route registry is [routes.tsx](../apps/therapist/src/navigation/routes.tsx). All labels are Persian in the prototype. The navigation shell renders a single mobile column. The route stack is internal to the app. A screen behind a detail stays mounted and hidden to preserve filters, input and scroll position. Switching primary tabs retains mounted roots and their local state. Explicitly opening today from Home resets the agenda. A repeated tab tap scrolls to the top. A drill-down pushes a route. A completed create action replaces the form or returns to its caller. The central plus is an action, with no tab history of its own.
 
 | Family and route keys | Entry and variants | Reference |
 | --- | --- | --- |

@@ -1,0 +1,11 @@
+{
+  "name": "@arama/theme",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./assets/*": "./assets/*",
+    "./art": "./art.ts"
+  }
+}

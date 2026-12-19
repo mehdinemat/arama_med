@@ -1,0 +1,13 @@
+{
+  "name": "@arama/services",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@arama/utils": "workspace:*",
+    "@arama/types": "workspace:*"
+  }
+}

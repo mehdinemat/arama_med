@@ -1,0 +1,13 @@
+{
+  "name": "@arama/ui",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "exports": {
+    "./Attachment": "./Attachment.tsx"
+  },
+  "dependencies": {
+    "@arama/services": "workspace:*",
+    "react": "19.3.1"
+  }
+}

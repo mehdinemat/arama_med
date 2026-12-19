@@ -1,11 +1,11 @@
 # Arama data models
 
-The interactive prototype uses an in-memory `DB` with local persistence. Its authoritative definitions are in [src/types/index.ts](../src/types/index.ts), [patient services](../src/services/patients.ts) and [scheduling services](../src/services/calendar.ts). Components read through [useApp](../src/hooks/useApp.ts) and replace changed top-level collections. Keep the service functions separate from platform-specific storage and controls when moving to Expo.
+The interactive prototype uses an in-memory `DB` with local persistence. Its authoritative definitions are in [packages/types/index.ts](../packages/types/index.ts), [patient services](../packages/services/src/patients.ts) and [scheduling services](../packages/services/src/calendar.ts). Components read through [useApp](../apps/therapist/src/hooks/useApp.ts) and replace changed top-level collections. Keep the service functions separate from platform-specific storage and controls when moving to Expo.
 
 ## Conventions
 
 - IDs and references are strings. Reference equality is exact. IDs generated on the device serve the demo only. A production service should assign stable server IDs and reconcile offline client IDs.
-- Date-only values use Gregorian `YYYY-MM-DD` strings internally. Time strings use local `HH:mm` on a 24-hour clock. UI conversion to Solar Hijri dates and Persian numerals lives in [utils](../src/utils/index.ts). Weekday arrays use Saturday 0 through Friday 6. Durations, reminders and transfer intervals use minutes.
+- Date-only values use Gregorian `YYYY-MM-DD` strings internally. Time strings use local `HH:mm` on a 24-hour clock. UI conversion to Solar Hijri dates and Persian numerals lives in [utils](../packages/utils/index.ts). Weekday arrays use Saturday 0 through Friday 6. Durations, reminders and transfer intervals use minutes.
 - Contact numbers use strings with the leading zero preserved. Ages carry units. Exercise bounds use months. Optional values can be absent, and a form may save an empty string. Avoid interpreting missing data as a zero, failed outcome or false clinical finding.
 - The demo uses a device-local date and sample schedule time. Production should retain the clinic time zone and use server-authoritative instants for scheduling, notifications and audit events. Default proposed zone is `Asia/Tehran`.
 
@@ -41,9 +41,9 @@ Appointment status values are زمان‌بندی شده, تأیید شده, د�
 
 ## Fixtures and persistence
 
-- [Fictional patient fixtures](../src/data/patients.json) include infants, school-age children, a teenager, adults and older people. [Exercise fixtures](../src/data/exercises.json) provide reusable examples.
+- [Fictional patient fixtures](../packages/services/data/patients.json) include infants, school-age children, a teenager, adults and older people. [Exercise fixtures](../packages/services/data/exercises.json) provide reusable examples.
 - `calendarSeed()` generates example schedules relative to the device date. `planSeed()` creates programs and a reusable template. `patientSeed()` generates deterministic fictional reports for those seed programs. Newly created records do not receive sample outcomes.
-- The structured DB can be serialized as JSON. Uploaded blobs are separate. [Attachment helpers](../src/services/plans.ts) use IndexedDB database `arama-attachments`, object store `media`. Copying JSON alone cannot transport local files. Browser storage may vary by origin, file path and privacy settings.
+- The structured DB can be serialized as JSON. Uploaded blobs are separate. [Attachment helpers](../packages/services/src/plans.ts) use IndexedDB database `arama-attachments`, object store `media`. Copying JSON alone cannot transport local files. Browser storage may vary by origin, file path and privacy settings.
 - Route and Params describe UI navigation. Values such as tab, mode, patientId, date, exerciseId and planId are navigation context and should stay out of persisted clinical records.
 
 ## Production migration

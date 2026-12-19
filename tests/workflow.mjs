@@ -1,12 +1,7 @@
 import { chromium } from 'playwright'
-import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
-const app = process.env.ARAMA_TEST_URL || new URL('../dist/index.html', import.meta.url).href
-const browser = await chromium.launch(
-  process.env.PW_EXECUTABLE_PATH
-    ? { executablePath: process.env.PW_EXECUTABLE_PATH, headless: true }
-    : { channel: 'chrome', headless: true },
-)
+const app = process.env.ARAMA_TEST_URL || 'http://localhost:4173/arama/'
+const browser = await chromium.launch({ executablePath: process.env.PW_EXECUTABLE_PATH })
 async function test(width, height) {
   const page = await browser.newPage({
     viewport: { width, height },
@@ -41,7 +36,7 @@ async function test(width, height) {
     await page.waitForTimeout(120)
     await page.screenshot({
       style: '.toast{visibility:hidden}',
-      path: fileURLToPath(new URL('../screenshots/' + stage + '.png', import.meta.url)),
+      path: 'test-results/therapist/' + stage + '.png',
     })
   }
   try {

@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
-const url = process.env.ARAMA_TEST_URL || 'http://localhost:4173/'
-const executablePath = process.env.PW_EXECUTABLE_PATH
-const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' })
+const url = process.env.ARAMA_TEST_URL || 'http://localhost:4173/arama/'
+const browser = await chromium.launch({ executablePath: process.env.PW_EXECUTABLE_PATH })
 
 try {
   const context = await browser.newContext({

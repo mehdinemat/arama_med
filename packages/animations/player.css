@@ -1,0 +1,135 @@
+.motion {
+  width: 100%;
+  min-width: 0;
+  text-align: right;
+}
+.motion .stage {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: 17px;
+  width: 100%;
+  background: #f8efe2;
+  line-height: 0;
+}
+.stage svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.cliptime {
+  position: absolute;
+  bottom: 8px;
+  left: 9px;
+  font-size: 12px;
+  font-weight: 580;
+  line-height: 1.7;
+  letter-spacing: 0.3px;
+  color: white;
+  background: #1b342ecd;
+  padding: 2px 10px;
+  border-radius: 13px;
+  pointer-events: none;
+}
+.timeline {
+  display: flex;
+  gap: 5px;
+  margin-top: 2px;
+}
+.timeline button {
+  height: 33px;
+  flex: 1;
+  min-width: 0;
+}
+.timeline span {
+  height: 6px;
+  width: 100%;
+  background: #e1ebe6;
+  border-radius: 5px;
+}
+.timeline i {
+  display: block;
+  background: #118069;
+  height: 100%;
+  border-radius: 5px;
+}
+.timeline [aria-current] span {
+  background: #badccb;
+}
+.caption {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-weight: 610;
+  line-height: 1.8;
+  min-height: 3.8em;
+}
+.caption span {
+  border-radius: 11px;
+  color: var(--teal);
+  background: #e4f2e9;
+  width: 30px;
+  line-height: 30px;
+  text-align: center;
+  font-weight: 730;
+  flex: none;
+}
+.transport,
+.cliptools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.transport {
+  margin: 10px 0 5px;
+}
+.transport button {
+  width: 48px;
+  height: 48px;
+  color: var(--teal);
+  background: #e9f2ed;
+  border-radius: 15px;
+}
+.transport button:disabled {
+  opacity: 0.45;
+}
+.transport .watch {
+  flex: 1;
+  color: #fff;
+  background: var(--teal);
+  font-size: 1em;
+}
+.cliptools {
+  gap: 3px;
+  justify-content: space-evenly;
+}
+.cliptools button {
+  flex: auto;
+  color: #46645e;
+  gap: 5px;
+  font-size: 0.9em;
+  min-height: 44px;
+  border-radius: 14px;
+  white-space: nowrap;
+}
+.cliptools button[aria-pressed='true'] {
+  color: var(--teal);
+}
+.cliptools button[aria-pressed='true']:not(:last-child) {
+  background: var(--mint);
+}
+.cliptools span {
+  font-size: 0.93em;
+}
+@media (max-width: 365px) {
+  .cliptools button {
+    font-size: 0.82em;
+  }
+  .transport button {
+    width: 44px;
+  }
+  .transport .watch {
+    font-size: 0.92em;
+  }
+}

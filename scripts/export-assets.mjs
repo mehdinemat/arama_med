@@ -4,17 +4,21 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import * as Lucide from 'lucide-react'
 const paths = ['design/icons', 'design/licenses', 'design/fonts']
 paths.forEach((p) => mkdirSync(p, { recursive: true }))
-const ink = JSON.parse(readFileSync('design-tokens.json', 'utf8')).color.ink
+const ink = JSON.parse(readFileSync('packages/theme/design-tokens.json', 'utf8')).color.ink
 const used = new Set()
-for (const path of readdirSync('src', { recursive: true }).filter((file) => file.endsWith('.tsx'))) {
-  const source = readFileSync('src/' + path, 'utf8')
-  for (const [, names] of source.matchAll(/import\s*\{([^}]+)\}\s*from\s*['"]lucide-react['"]/g)) {
-    for (const name of names.split(',')) {
-      const key = name.trim().split(/\s/)[0]
-      if (key && Lucide[key]) used.add(key)
+const roots = ['apps/patient/src', 'apps/therapist/src', 'packages/ui', 'packages/animations']
+for (const root of roots)
+  for (const path of readdirSync(root, { recursive: true }).filter(
+    (file) => file.endsWith('.tsx') && !file.includes('node_modules'),
+  )) {
+    const source = readFileSync(root + '/' + path, 'utf8')
+    for (const [, names] of source.matchAll(/import\s*\{([^}]+)\}\s*from\s*['"]lucide-react['"]/g)) {
+      for (const name of names.split(',')) {
+        const key = name.trim().split(/\s/)[0]
+        if (key && Lucide[key]) used.add(key)
+      }
     }
   }
-}
 for (const name of used) {
   const svg = renderToStaticMarkup(
     createElement(Lucide[name], { size: 24, color: ink, strokeWidth: 1.8 }),

@@ -7,15 +7,15 @@ import { once } from 'node:events'
 import { spawn } from 'node:child_process'
 import { chromium } from 'playwright'
 
-const source = 'src/patient/motion/'
-const out = process.env.MOVIE_DIR || 'patient/dist'
+const source = 'packages/animations/'
+const out = process.env.MOVIE_DIR || 'apps/patient/dist'
 await mkdir(out, { recursive: true })
 const steps = JSON.parse(await readFile(source + 'steps.json'))
 const durations = JSON.parse(await readFile(source + 'timing.json'))
 const family = (
   await readFile('node_modules/@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2')
 ).toString('base64')
-const mark = (await readFile('src/assets/mark.svg')).toString('base64')
+const mark = (await readFile('packages/theme/assets/mark.svg')).toString('base64')
 const browser = await chromium.launch({ executablePath: process.env.PW_EXECUTABLE_PATH })
 const page = await browser.newPage()
 await page.setContent('<canvas width="960" height="960"></canvas>')

@@ -27,7 +27,8 @@ This build uses the UI and business logic in Arama-v2.zip from mehdinemat/hesab 
 
 The TypeScript build and both original Playwright suites completed in Chromium against the hosted package path at widths 320, 390 and 430 CSS pixels. The package smoke test also verified the install manifest, active service worker, and navigation across a simulated offline reload. Physical iOS and Android installation was not exercised.
 
-Run the hosted tests with the following environment variables set for your HTTP server and browser if needed.
+## Workspace tests
 
-    ARAMA_TEST_URL=http://localhost:4173/ PW_EXECUTABLE_PATH=/usr/bin/chromium npm test
-    ARAMA_TEST_URL=http://localhost:4173/ PW_EXECUTABLE_PATH=/usr/bin/chromium node tests/mobile-install.mjs
+Run `pnpm test` from the repository root. It builds both apps, serves them on a local port and runs the therapist workflow, installation, motion, patient and demo suites. Set `PW_EXECUTABLE_PATH` to use a system Chromium. Test captures and fixture snapshots go to `test-results/`.
+
+The [patient workflow](../tests/patient.mjs) checks reports and replies across tabs, voice attachments with simulated audio input, role changes and offline use. The [motion tests](../tests/motion.mjs) exercise pause, repeat, playback speed, stage selection, switching between animations and offline reloads.
