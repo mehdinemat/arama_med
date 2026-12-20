@@ -70,7 +70,11 @@ press 190 714
 sleep 2
 capture timer
 press 190 703
+ready 'چطور پیش رفت'
+press 190 258
 capture result
+press 190 690
+capture saved
 adb shell am force-stop org.arama.patient
 adb shell am start -W -n org.arama.patient/.MainActivity
 ready 'تمرین بعدی'

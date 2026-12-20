@@ -133,6 +133,7 @@ export function Training({ entry: a, care, child, garden, close, home, message, 
   const [seconds, time] = useState(drafts.get(a.id)?.seconds ?? total),
     [paused, pause] = useState(true),
     [reps, count] = useState(drafts.get(a.id)?.reps ?? 0)
+  const diameter = Math.min(215, Math.floor((useWindowDimensions().width - 74) * 0.9))
   const deadline = useRef(0)
   const guide = voice[e.id as keyof typeof voice] || e.instructions
   const demo = hasDemo(e.id)
@@ -319,7 +320,7 @@ export function Training({ entry: a, care, child, garden, close, home, message, 
             <View
               style={[
                 s.center,
-                { width: '90%', maxWidth: 215, aspectRatio: 1, alignSelf: 'center', marginVertical: 5 },
+                { width: diameter, height: diameter, alignSelf: 'center', marginVertical: 5 },
               ]}
             >
               <Ring fraction={seconds / total} style={StyleSheet.absoluteFill} />
