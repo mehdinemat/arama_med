@@ -26,7 +26,7 @@ import {
 } from './model'
 import { Avatar, Button, Display, Header, Icon, Small, Tap, Txt, Visit, c, s, silence } from './ui'
 import { Home, GardenView } from './Home'
-import { Training } from './Training'
+import { Training, restoreTimers } from './Training'
 import { Progress, Schedule, Session } from './Schedule'
 import { Lock, Messages, Profile } from './Account'
 const titles = {
@@ -69,6 +69,7 @@ export default function App() {
     async function init() {
       try {
         setError(false)
+        await restoreTimers()
         const raw = await records.read(),
           value: Saved = raw ? JSON.parse(raw) : { db: seed(), prefs: initialPreferences }
         value.prefs = { ...initialPreferences, ...value.prefs }

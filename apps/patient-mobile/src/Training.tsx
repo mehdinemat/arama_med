@@ -3,6 +3,7 @@ import {
   AppState,
   BackHandler,
   DeviceEventEmitter,
+  NativeModules,
   View,
   requireNativeComponent,
   StyleSheet,
@@ -102,6 +103,25 @@ type Params = {
 }
 type Draft = { seconds: number; reps: number }
 const drafts = new Map<string, Draft>()
+const timers = NativeModules.AramaPatientRecords as {
+  readTimers(): Promise<string>
+  writeTimers(value: string): void
+}
+export async function restoreTimers() {
+  try {
+    const rows: [string, Draft][] = JSON.parse(await timers.readTimers())
+    for (const [id, draft] of rows) {
+      if (id.endsWith(':' + today) && Number.isFinite(draft.seconds) && Number.isFinite(draft.reps))
+        drafts.set(id, draft)
+    }
+  } catch {
+    // A broken timer must not prevent access to the patient's schedule.
+    drafts.clear()
+  }
+}
+function saveTimers() {
+  timers.writeTimers(JSON.stringify(Array.from(drafts.entries())))
+}
 export function Training({ entry: a, care, child, garden, close, home, message, top, save }: Params) {
   const { exercise: e, item } = a,
     total = item.duration * 60
@@ -145,7 +165,8 @@ export function Training({ entry: a, care, child, garden, close, home, message, 
   useEffect(() => {
     if (stage === 'done') drafts.delete(a.id)
     if (stage === 'active') drafts.set(a.id, { seconds, reps })
-  }, [stage, seconds, reps, a.id])
+    if (stage !== 'active' || paused || seconds % 5 === 0) saveTimers()
+  }, [stage, seconds, reps, a.id, paused])
   useEffect(() => {
     if (paused) return
     const timer = setInterval(() => {

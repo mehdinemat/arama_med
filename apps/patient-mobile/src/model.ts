@@ -1,5 +1,5 @@
 import type { Appointment, DB, Patient } from '@arama/types'
-import { addDays, dayIndex, today } from '@arama/utils'
+import { dayIndex, today } from '@arama/utils'
 
 export type Mode = 'standard' | 'simple' | 'child'
 export type Garden = { plant: string; credited: string[]; watered?: string }
@@ -78,9 +78,6 @@ export const appointmentsFor = (db: DB, pid: string) =>
   db.appointments
     .filter((a) => a.patientId === pid)
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
-export function nextDate(date: string, delta: number) {
-  return addDays(date, delta)
-}
 export function report(
   db: DB,
   item: Activity,
@@ -136,11 +133,3 @@ export function requestAppointment(
   }
   return { ...db, feedback: [f, ...db.feedback] }
 }
-export const outcomeTitles = [
-  'خودم انجام دادم',
-  'با کمی کمک',
-  'بخشی را انجام دادم',
-  'نتوانستم',
-  'امروز انجام ندادم',
-  'هنوز ثبت نشده',
-]

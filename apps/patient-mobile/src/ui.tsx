@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react'
 import {
   Alert,
-  AppState,
   DeviceEventEmitter,
   Image,
   NativeModules,

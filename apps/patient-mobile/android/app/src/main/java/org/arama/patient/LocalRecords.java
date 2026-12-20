@@ -25,6 +25,14 @@ public final class LocalRecords extends ReactContextBaseJavaModule {
             else promise.reject("WRITE_FAILED","Could not persist records");
         } catch(RuntimeException e){promise.reject("WRITE_FAILED",e);}
     }
+    @ReactMethod public void readTimers(Promise promise) {
+        promise.resolve(getReactApplicationContext().getSharedPreferences("arama-timers",Context.MODE_PRIVATE)
+            .getString("timers","[]"));
+    }
+    @ReactMethod public void writeTimers(String value) {
+        getReactApplicationContext().getSharedPreferences("arama-timers",Context.MODE_PRIVATE)
+            .edit().putString("timers",value).apply();
+    }
     public static final class Package implements ReactPackage {
         @Override public List<NativeModule> createNativeModules(ReactApplicationContext context) {
             return Arrays.asList(new LocalRecords(context), new PatientMedia(context));
