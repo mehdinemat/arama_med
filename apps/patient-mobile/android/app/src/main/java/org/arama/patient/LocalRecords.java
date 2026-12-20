@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 import com.facebook.react.ReactPackage;
 import com.facebook.react.bridge.*;
 import com.facebook.react.uimanager.ViewManager;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
 
 public final class LocalRecords extends ReactContextBaseJavaModule {
@@ -27,10 +27,10 @@ public final class LocalRecords extends ReactContextBaseJavaModule {
     }
     public static final class Package implements ReactPackage {
         @Override public List<NativeModule> createNativeModules(ReactApplicationContext context) {
-            return Collections.singletonList(new LocalRecords(context));
+            return Arrays.asList(new LocalRecords(context), new PatientMedia(context));
         }
         @Override public List<ViewManager> createViewManagers(ReactApplicationContext context) {
-            return Collections.emptyList();
+            return Arrays.asList(new MotionManager(), new TimerRing());
         }
     }
 }

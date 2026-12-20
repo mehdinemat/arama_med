@@ -35,7 +35,7 @@ export function Speak({ name, custom, label }: { name: string; custom?: string; 
         setTimeout(() => fail(false), 4000)
       }
     toggle(true)
-    const url = sounds['@arama/theme/assets/voice/' + name + '.mp3']
+    const url = sounds['./assets/voice/' + name + '.mp3']
     if (url && !custom) {
       audio = new Audio(url)
       audio.onended = done

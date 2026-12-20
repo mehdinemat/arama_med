@@ -1,6 +1,7 @@
 name: Patient Android release
 
 on:
+  workflow_dispatch:
   push:
     tags:
       - 'patient-android-v*'
@@ -40,12 +41,29 @@ jobs:
       - name: Build Android APK
         run: pnpm --filter @arama/patient-mobile apk
 
+      - name: Capture Android screens with demo data
+        if: github.event_name == 'workflow_dispatch'
+        timeout-minutes: 8
+        run: bash apps/patient-mobile/scripts/preview.sh
+
+      - name: Save Android preview
+        if: always() && github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: patient-android-preview
+          path: captures/
+          retention-days: 5
+
       - name: Create GitHub release and upload APK
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            apps/patient-mobile/android/app/build/outputs/apk/debug/app-debug.apk \
-            --title "آراما بیمار Android v0.1.0" \
-            --notes "نسخهٔ نصب‌شدنی اپ بیمار React Native، با داده‌های نمایشی و ذخیرهٔ محلی. این APK برای نصب و بازبینی داخلی با کلید debug امضا شده است؛ حداقل نیاز: Android 7.0 (API 24)."
+          version="${GITHUB_REF_NAME#patient-android-v}"
+          apk="Arama-Patient-$version.apk"
+          cp apps/patient-mobile/android/app/build/outputs/apk/debug/app-debug.apk "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" \
+            --verify-tag --title "آراما بیمار Android v$version" \
+            --notes-file apps/patient-mobile/RELEASE.md
