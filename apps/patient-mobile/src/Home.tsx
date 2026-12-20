@@ -91,11 +91,13 @@ export function Home({ person, prefs, list, first, open, visit, go, plan }: Home
             gap: 1,
           }}
         >
-          <Image
-            fadeDuration={0}
-            source={art.hero}
-            style={{ position: 'absolute', left: 0, height: '100%', aspectRatio: 1.5, top: 0 }}
-          />
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            <Image
+              fadeDuration={0}
+              source={art.hero}
+              style={{ width: undefined, height: '100%', aspectRatio: 1.5, alignSelf: 'flex-start' }}
+            />
+          </View>
           <View style={[s.row, { gap: 5 }]}>
             <Icon name="Sprout" size={20} color="#2f5d41" />
             <Txt tone="#2f5d41" bold size={13}>
@@ -252,11 +254,13 @@ export function GardenView({
   return (
     <>
       <Card style={{ gap: 5, overflow: 'hidden' }}>
-        <Image
-          source={art.background}
-          style={{ ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' }}
-          resizeMode="stretch"
-        />
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Image
+            source={art.background}
+            style={{ width: '100%', height: '100%' }}
+            resizeMode="stretch"
+          />
+        </View>
         <View style={{ alignSelf: 'center', width: '100%', maxWidth: 327, aspectRatio: 300 / 243 }}>
           <Animated.Image
             source={art[('plant' + kind + stage) as keyof typeof art]}
