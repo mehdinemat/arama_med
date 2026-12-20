@@ -74,12 +74,15 @@ ready 'چطور پیش رفت'
 press 190 258
 capture result
 press 190 690
+ready 'نتیجه ثبت شد'
 capture saved
 adb shell am force-stop org.arama.patient
 adb shell am start -W -n org.arama.patient/.MainActivity
 ready 'تمرین بعدی'
-press 190 595
+# Saving the buttons report promotes table to the featured position on restart.
+press 190 455
 sleep 6
+ready 'چیدن میز'
 capture table
 press 185 235
 capture table-playing
