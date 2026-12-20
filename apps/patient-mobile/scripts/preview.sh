@@ -3,13 +3,16 @@
 set -euo pipefail
 ulimit -c 0
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-image='system-images;android-33;google_apis;x86_64'
+api="${API:-33}"
+flavor="${FLAVOR:-google_apis}"
+apk="${1:?Pass the signed universal APK path}"
+image="system-images;android-$api;$flavor;x86_64"
 sdkmanager 'emulator' "$image" >/dev/null
 export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 echo no | avdmanager create avd --name arama --package "$image" --device pixel_5 --path "$ANDROID_AVD_HOME/arama.avd"
 test -s "$ANDROID_AVD_HOME/arama.avd/config.ini"
-printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-33\n' "$ANDROID_AVD_HOME/arama.avd" > "$ANDROID_AVD_HOME/arama.ini"
+printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-%s\n' "$ANDROID_AVD_HOME/arama.avd" "$api" > "$ANDROID_AVD_HOME/arama.ini"
 emulator -list-avds | grep -Fx arama
 sudo chown "$(id -un)" /dev/kvm
 emulator -avd arama -cores 2 -memory 3072 -no-window -no-boot-anim -no-snapshot -no-audio -no-snapshot-save -gpu swangle -feature -Vulkan -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 &
@@ -27,7 +30,10 @@ adb shell input keyevent 82
 adb logcat -c
 adb logcat -s AndroidRuntime:E ReactNativeJS:E chromium:E ActivityManager:E > "$RUNNER_TEMP/runtime.log" &
 trap 'tail -50 "$RUNNER_TEMP/runtime.log"; timeout 10 adb emu kill || true; tail -5 "$RUNNER_TEMP/emulator.log"' EXIT
-adb install apps/patient-mobile/android/app/build/outputs/apk/debug/app-debug.apk
+pages=$(adb shell getconf PAGE_SIZE | tr -d '\r')
+echo "Device API $api, memory page size $pages"
+if [[ "$flavor" == google_apis_ps16k ]]; then test "$pages" = 16384; fi
+adb install "$apk"
 adb shell am start -W -n org.arama.patient/.MainActivity
 mkdir -p captures
 function ready() {
@@ -52,6 +58,16 @@ function press() { adb shell input tap "$(($1 * 2))" "$(($2 * 2 + 48))"; }
 function audio() { adb shell dumpsys audio | grep -i -E 'state:started|state: started|player.*start' | tail -6 || true; }
 ready 'تمرین بعدی'
 capture today
+if [[ "$api" != 33 ]]; then
+  press 190 455
+  sleep 6
+  ready 'راهنمای تمرین'
+  press 185 240
+  capture buttons-playing
+  audio
+  adb install -r "$apk"
+  exit 0
+fi
 press 98 48
 sleep 1
 audio

@@ -14,7 +14,6 @@ public final class MainApplication extends Application implements ReactApplicati
     private final ReactNativeHost host = new DefaultReactNativeHost(this) {
         @Override public boolean getUseDeveloperSupport() { return false; }
         @Override protected String getJSMainModuleName() { return "index"; }
-        @Override protected Boolean isHermesEnabled() { return true; }
         @Override protected List<ReactPackage> getPackages() {
             return Arrays.asList(new MainReactPackage(),new LocalRecords.Package());
         }

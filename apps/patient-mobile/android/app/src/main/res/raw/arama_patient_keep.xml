@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Metro loads these drawables via Android resource names in the JS bundle. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/assets_art_*,@drawable/assets_person*" />

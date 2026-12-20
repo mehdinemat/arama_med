@@ -1,15 +1,37 @@
 plugins { id 'com.android.application' }
 
+def rnVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).dependencies['react-native']
 android {
     namespace 'org.arama.patient'
-    compileSdk 35
-    buildToolsVersion '35.0.0'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
     defaultConfig {
         applicationId 'org.arama.patient'
         minSdk 24
-        targetSdk 35
-        versionCode 2
-        versionName '0.2.0'
+        targetSdk 36
+        versionCode 3
+        versionName '0.3.0'
+    }
+
+    // Keep the same version and application ID across universal and per-ABI builds.
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
+            universalApk true
+        }
+    }
+
+    // Compress native libraries in the download. Android extracts only the device ABI.
+    packaging { jniLibs { useLegacyPackaging = true } }
+    buildTypes {
+        release {
+            debuggable false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
     }
     androidResources { noCompress += ['mp3'] }
     sourceSets.main.assets.srcDir('../../../patient/src/assets')
@@ -22,6 +44,6 @@ android {
 }
 
 dependencies {
-    implementation 'com.facebook.react:react-android:0.76.9'
-    implementation 'com.facebook.react:hermes-android:0.76.9'
+    implementation "com.facebook.react:react-android:$rnVersion"
+    implementation "com.facebook.react:hermes-android:$rnVersion"
 }

@@ -2,68 +2,110 @@ name: Patient Android release
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - 'patient-android-v*'
+    inputs:
+      draft:
+        description: 'Optional tag of a signed draft release to verify instead of building'
+        type: string
+        default: ''
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-and-release:
+  build:
+    if: inputs.draft == ''
     runs-on: ubuntu-latest
+    timeout-minutes: 22
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v4
         with:
           version: 10.32.1
-
-      - name: Install workspace dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Check TypeScript
-        run: pnpm --filter @arama/patient-mobile typecheck
-
-      - name: Build Android APK
-        run: pnpm --filter @arama/patient-mobile apk
-
-      - name: Capture Android screens with demo data
-        if: github.event_name == 'workflow_dispatch'
-        timeout-minutes: 8
-        run: bash apps/patient-mobile/scripts/preview.sh
-
-      - name: Save Android preview
-        if: always() && github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+      - name: Install dependencies and Android SDK
+        run: |
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' >/dev/null
+          pnpm install --frozen-lockfile
+      - name: Check types and compile release variants
+        run: |
+          pnpm --filter @arama/patient-mobile typecheck
+          pnpm --filter @arama/patient-mobile release:android
+      - name: Check compatibility and collect packages for offline signing
+        run: |
+          mkdir packages-out
+          for abi in universal arm64-v8a; do
+            apk="apps/patient-mobile/android/app/build/outputs/apk/release/app-$abi-release-unsigned.apk"
+            python3 apps/patient-mobile/scripts/check-apk.py "$apk" "$abi"
+            "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "$apk"
+            cp "$apk" "packages-out/$abi.apk"
+          done
+          sha256sum packages-out/*.apk
+      - uses: actions/upload-artifact@v4
         with:
-          name: patient-android-preview
-          path: captures/
-          retention-days: 5
+          name: unsigned-universal
+          path: packages-out/universal.apk
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-arm64
+          path: packages-out/arm64-v8a.apk
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patient-r8-mapping
+          path: apps/patient-mobile/android/app/build/outputs/mapping/release/mapping.txt
+          retention-days: 30
 
-      - name: Create GitHub release and upload APK
-        if: github.event_name == 'push'
+  verify:
+    if: inputs.draft != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 28
+            flavor: google_apis
+          - api: 33
+            flavor: google_apis
+          - api: 36
+            flavor: google_apis
+          - api: 36
+            flavor: google_apis_ps16k
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify signed APK files
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.draft }}
         run: |
-          version="${GITHUB_REF_NAME#patient-android-v}"
-          apk="Arama-Patient-$version.apk"
-          cp apps/patient-mobile/android/app/build/outputs/apk/debug/app-debug.apk "$apk"
-          sha256sum "$apk" > "$apk.sha256"
-          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" \
-            --verify-tag --title "آراما بیمار Android v$version" \
-            --notes-file apps/patient-mobile/RELEASE.md
+          [[ "$TAG" =~ ^patient-android-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release download "$TAG" -D candidate
+          bash apps/patient-mobile/scripts/verify-release.sh candidate
+      - name: Install and launch the signed universal release
+        env:
+          API: ${{ matrix.api }}
+          FLAVOR: ${{ matrix.flavor }}
+        run: bash apps/patient-mobile/scripts/preview.sh candidate/*-universal.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-${{ matrix.api }}-${{ matrix.flavor }}
+          path: captures/
+          retention-days: 5
