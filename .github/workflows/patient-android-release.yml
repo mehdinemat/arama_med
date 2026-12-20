@@ -33,7 +33,7 @@ jobs:
           version: 10.32.1
       - name: Install dependencies and Android SDK
         run: |
-          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' >/dev/null
           pnpm install --frozen-lockfile
       - name: Check types and compile release variants
         run: |
