@@ -3,16 +3,16 @@
 set -euo pipefail
 ulimit -c 0
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-image='system-images;android-34;google_apis;x86_64'
+image='system-images;android-33;google_apis;x86_64'
 sdkmanager 'emulator' "$image" >/dev/null
 export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 echo no | avdmanager create avd --name arama --package "$image" --device pixel_5 --path "$ANDROID_AVD_HOME/arama.avd"
 test -s "$ANDROID_AVD_HOME/arama.avd/config.ini"
-printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$ANDROID_AVD_HOME/arama.avd" > "$ANDROID_AVD_HOME/arama.ini"
+printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-33\n' "$ANDROID_AVD_HOME/arama.avd" > "$ANDROID_AVD_HOME/arama.ini"
 emulator -list-avds | grep -Fx arama
 sudo chown "$(id -un)" /dev/kvm
-emulator -avd arama -cores 3 -memory 3072 -no-window -no-boot-anim -no-snapshot -no-audio -gpu swiftshader -feature -Vulkan -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 &
+emulator -avd arama -cores 2 -memory 3072 -no-window -no-boot-anim -no-snapshot -no-audio -no-snapshot-save -gpu swangle -feature -Vulkan -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 &
 emulator_pid=$!
 trap 'adb emu kill || true; tail -25 "$RUNNER_TEMP/emulator.log"' EXIT
 sleep 5
