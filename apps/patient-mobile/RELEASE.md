@@ -9,3 +9,14 @@
 - صفحهٔ امروز، باغ، زمان‌سنج، تقویم شمسی، پیام‌ها و حالت‌های ساده و کودک بر اساس طرح آراما بازسازی شده‌اند.
 
 این نسخه به اندروید ۷ یا بالاتر و برای نمایش انیمیشن به Android System WebView به‌روز نیاز دارد. داده‌ها نمونه‌اند و پیام‌ها، فایل‌ها و نتیجه‌ها فقط در دستگاه ثبت می‌شوند. از اطلاعات پزشکی واقعی استفاده نکنید.
+
+## انتشار نسخهٔ رسمی
+
+گردش کار `Patient Android release` فایل‌های unsigned را به‌عنوان Artifact در Actions می‌سازد؛ این فایل‌ها هنوز APK قابل‌نصب نیستند و عمداً در Release قرار نمی‌گیرند. Artifactهای `unsigned-universal` و `unsigned-arm64` را روی ماشین امضای امن دریافت کنید و فایل‌های داخلشان را در یک پوشه با نام‌های `universal.apk` و `arm64-v8a.apk` قرار دهید. سپس از ریشهٔ مخزن اجرا کنید:
+
+```bash
+bash scripts/sign-release.sh <unsigned-directory> <signed-directory>
+bash scripts/publish-release.sh patient-android-v0.3.0 <signed-directory>
+```
+
+دستور انتشار نسخهٔ تگ را با `version` داخل `package.json` تطبیق می‌دهد، امضا و یکپارچگی هر دو APK را بررسی می‌کند و آن‌ها را فقط به Release پیش‌نویس همان نسخه اضافه می‌کند. کلید امضا را در GitHub Actions یا مخزن قرار ندهید.

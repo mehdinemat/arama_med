@@ -3,7 +3,7 @@ set -euo pipefail
 sdk="${ANDROID_HOME:?}/build-tools"
 tools=$(find "$sdk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
 scripts=$(cd "$(dirname "$0")" && pwd)
-cert=24141b1e49efbb71e5431eb61ddf8cad92e53be8cbc254c72d5d03b35d7f7f63
+cert=165bf9d5825ca0ab5c0ea1797233a7659c3e3a623406b53cdaaa6c5078e7356e
 cd "${1:?Release folder required}"
 sha256sum --check SHA256SUMS
 for abi in universal arm64-v8a; do
