@@ -1,0 +1,48 @@
+name: Therapist Android release
+
+on:
+  push:
+    tags:
+      - 'therapist-android-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.32.1
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Android APK
+        run: pnpm --filter @arama/therapist-mobile apk
+
+      - name: Create GitHub release and upload APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            apps/therapist-mobile/android/app/build/outputs/apk/debug/app-debug.apk \
+            --title "آراما درمانگر Android v0.1.0" \
+            --notes "نسخهٔ نصب‌شدنی اپ React Native درمانگر. این APK برای نصب و بازبینی داخلی با کلید debug امضا شده است؛ حداقل نیاز: Android 7.0 (API 24)."
