@@ -1,0 +1,27 @@
+{
+  "name": "@arama/therapist-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "react-native start",
+    "typecheck": "tsc --noEmit",
+    "bundle:android": "node scripts/bundle.cjs",
+    "apk": "node scripts/build.cjs"
+  },
+  "dependencies": {
+    "@arama/services": "workspace:*",
+    "@arama/types": "workspace:*",
+    "@arama/utils": "workspace:*",
+    "@babel/runtime": "^7.29.20",
+    "react": "18.3.1",
+    "react-native": "0.76.9"
+  },
+  "devDependencies": {
+    "@react-native-community/cli": "15.1.3",
+    "@react-native-community/cli-platform-android": "15.1.3",
+    "@react-native/babel-preset": "0.76.9",
+    "@react-native/metro-config": "0.76.9",
+    "@types/react": "18.3.28",
+    "typescript": "5.9.3"
+  }
+}

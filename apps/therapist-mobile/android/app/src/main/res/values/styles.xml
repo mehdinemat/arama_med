@@ -1,0 +1,1 @@
+<resources><style name="AramaTheme" parent="Theme.AppCompat.Light.NoActionBar"><item name="android:fontFamily">sans</item><item name="android:windowLightStatusBar">true</item><item name="android:statusBarColor">#F5F8F6</item><item name="android:navigationBarColor">#173E36</item><item name="android:windowBackground">#F5F8F6</item></style></resources>
