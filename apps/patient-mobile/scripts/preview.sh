@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run only in an isolated GitHub-hosted runner with a new emulator and demo data.
 set -euo pipefail
+ulimit -c 0
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 image='system-images;android-34;google_apis;x86_64'
 sdkmanager 'emulator' "$image" >/dev/null
@@ -11,7 +12,7 @@ test -s "$ANDROID_AVD_HOME/arama.avd/config.ini"
 printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$ANDROID_AVD_HOME/arama.avd" > "$ANDROID_AVD_HOME/arama.ini"
 emulator -list-avds | grep -Fx arama
 sudo chown "$(id -un)" /dev/kvm
-emulator -avd arama -cores 3 -memory 3072 -no-window -no-boot-anim -no-snapshot -no-audio -gpu swiftshader_indirect -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 &
+emulator -avd arama -cores 3 -memory 3072 -no-window -no-boot-anim -no-snapshot -no-audio -gpu swiftshader -feature -Vulkan -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 &
 emulator_pid=$!
 trap 'adb emu kill || true; tail -25 "$RUNNER_TEMP/emulator.log"' EXIT
 sleep 5
@@ -55,27 +56,26 @@ press 98 48
 sleep 1
 audio
 capture guide
+press 98 48
+sleep 1
 press 190 455
-ready 'راهنمای تمرین'
-sleep 3
+sleep 7
 capture buttons
 press 185 240
 capture buttons-playing
 audio
 sleep 3
 capture buttons-next
-press 190 716
-ready 'انجام تمرین'
-capture timer
-press 190 702
-capture result
-adb shell input keyevent 4
+press 190 714
 sleep 2
-adb shell input keyevent 4
+capture timer
+press 190 703
+capture result
+adb shell am force-stop org.arama.patient
+adb shell am start -W -n org.arama.patient/.MainActivity
 ready 'تمرین بعدی'
 press 190 595
-ready 'راهنمای تمرین'
-sleep 2
+sleep 6
 capture table
 press 185 235
 capture table-playing
