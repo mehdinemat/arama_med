@@ -71,6 +71,8 @@ if [[ "$api" != 33 ]]; then
   press 185 240
   capture buttons-playing
   audio
+  adb shell input keyevent 4
+  ready 'تمرین بعدی'
   adb install -r "$apk"
   exit 0
 fi

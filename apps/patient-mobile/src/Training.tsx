@@ -43,23 +43,24 @@ function Player({ id }: { id: string }) {
     [quiet, pause] = useState(0),
     [error, fail] = useState(false)
   useEffect(() => {
+    const timer = setTimeout(() => fail(true), 8000)
     const events = DeviceEventEmitter.addListener('AramaMotionEvent', (value: number) => {
       if (value === 0) silence(false)
       else if (value < 0) fail(true)
       else {
+        clearTimeout(timer)
         resize(value)
         fail(false)
       }
     })
     const other = DeviceEventEmitter.addListener('quietClip', () => pause((n) => n + 1))
-    const timer = setTimeout(() => fail(true), 8000)
     return () => {
       events.remove()
       other.remove()
       clearTimeout(timer)
     }
   }, [])
-  if (!height && error)
+  if (error)
     return (
       <Txt style={s.notice}>پخش انیمیشن ممکن نشد. «روش انجام تمرین» را باز کن یا دکمهٔ صدا را بزن.</Txt>
     )
