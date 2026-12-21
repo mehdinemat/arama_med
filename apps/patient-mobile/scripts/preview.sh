@@ -30,7 +30,8 @@ adb shell input keyevent 82
 adb logcat -c
 adb logcat -s AndroidRuntime:E ReactNativeJS:V ReactNative:V SoLoader:V linker:E chromium:E ActivityManager:E > "$RUNNER_TEMP/runtime.log" &
 trap 'adb logcat -d -b crash; tail -220 "$RUNNER_TEMP/runtime.log"; timeout 10 adb emu kill || true; tail -5 "$RUNNER_TEMP/emulator.log"' EXIT
-pages=$(adb shell getconf PAGE_SIZE | tr -d '\r')
+pages=$(adb shell cat /proc/self/smaps | awk '$1 == "KernelPageSize:" && !seen { print $2 * 1024; seen = 1 }')
+test -n "$pages"
 echo "Device API $api, memory page size $pages"
 if [[ "$flavor" == google_apis_ps16k ]]; then test "$pages" = 16384; fi
 adb install "$apk"
