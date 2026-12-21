@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 sdk="${ANDROID_HOME:?}/build-tools"
-tools=$(find "$sdk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+tools="$sdk/${ARAMA_BUILD_TOOLS_VERSION:-36.0.0}"
 scripts=$(cd "$(dirname "$0")" && pwd)
 cert="${ARAMA_EXPECTED_SIGNER:-}"
 cd "${1:?Release folder required}"
@@ -11,7 +11,7 @@ for abi in universal arm64-v8a; do
   test "${#files[@]}" -eq 1
   file=${files[0]}
   python3 "$scripts/check-apk.py" "$file" "$abi"
-  "$tools/zipalign" -c -P 16 4 "$file"
+  "$tools/zipalign" -c -P 16 -v 4 "$file" > "$file.alignment" || { tail -25 "$file.alignment"; exit 1; }
   "$tools/apksigner" verify --verbose --print-certs "$file" > "$file.report"
   signer=$(awk -F ': ' '/^Signer #1 certificate SHA-256 digest:/ {print $2}' "$file.report")
   test -n "$signer"

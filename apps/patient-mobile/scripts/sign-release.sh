@@ -3,7 +3,7 @@
 set -euo pipefail
 scripts=$(cd "$(dirname "$0")" && pwd)
 version=$(node -p "require('$scripts/../package.json').version")
-tools=$(find "${ANDROID_HOME:?}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+tools="${ANDROID_HOME:?}/build-tools/${ARAMA_BUILD_TOOLS_VERSION:-36.0.0}"
 input=${1:?Unsigned APK directory required}
 output=${2:?Output directory required}
 keydir=${ARAMA_SIGNING_DIR:?Path to private signing directory required}

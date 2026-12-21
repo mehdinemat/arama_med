@@ -4,7 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       draft:
-        description: 'Optional tag of a signed draft release to verify instead of building'
+        description: 'Optional existing release tag to verify instead of building'
+        type: string
+        default: ''
+      signed_commit:
+        description: 'Commit containing already-signed release files to verify and publish'
         type: string
         default: ''
 
@@ -13,7 +17,7 @@ permissions:
 
 jobs:
   build:
-    if: inputs.draft == ''
+    if: inputs.draft == '' && inputs.signed_commit == ''
     runs-on: ubuntu-latest
     timeout-minutes: 22
     steps:
@@ -63,7 +67,7 @@ jobs:
           retention-days: 3
 
   verify:
-    if: inputs.draft != ''
+    if: inputs.draft != '' || inputs.signed_commit != ''
     runs-on: ubuntu-latest
     timeout-minutes: 14
     strategy:
@@ -86,14 +90,29 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Verify signed APK files
+      - name: Check out signed release files
+        if: inputs.signed_commit != ''
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.signed_commit }}
+          path: candidate
+          persist-credentials: false
+      - name: Download existing release for diagnosis
+        if: inputs.signed_commit == ''
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.draft }}
         run: |
           [[ "$TAG" =~ ^patient-android-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           gh release download "$TAG" -D candidate
-          (cd candidate && sha256sum --check SHA256SUMS)
+      - name: Validate download checksums
+        run: cd candidate && sha256sum --check SHA256SUMS
+      - name: Match the exact SDK tools used for packaging
+        if: inputs.signed_commit != ''
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" >/dev/null'
+      - name: Validate signed binaries before release
+        if: inputs.signed_commit != ''
+        run: bash apps/patient-mobile/scripts/verify-release.sh candidate
       - name: Install and launch the signed universal release
         env:
           API: ${{ matrix.api }}
@@ -105,3 +124,30 @@ jobs:
           name: android-${{ matrix.api }}-${{ matrix.flavor }}
           path: captures/
           retention-days: 5
+
+  publish:
+    if: inputs.signed_commit != '' && inputs.draft == ''
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.signed_commit }}
+          path: candidate
+          persist-credentials: false
+      - name: Publish the signed and tested files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./apps/patient-mobile/package.json').version")
+          (cd candidate && sha256sum --check SHA256SUMS)
+          gh release create "patient-android-v$version" \
+            --target "$GITHUB_SHA" --title "آراما بیمار برای اندروید $version" \
+            --notes-file apps/patient-mobile/RELEASE.md \
+            "candidate/Arama-Patient-$version-universal.apk" \
+            "candidate/Arama-Patient-$version-arm64-v8a.apk" candidate/SHA256SUMS
