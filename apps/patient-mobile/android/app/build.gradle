@@ -9,8 +9,8 @@ android {
         applicationId 'org.arama.patient'
         minSdk 24
         targetSdk 36
-        versionCode 3
-        versionName '0.3.0'
+        versionCode 4
+        versionName '0.3.1'
     }
 
     // Keep the same version and application ID across universal and per-ABI builds.
@@ -28,9 +28,9 @@ android {
     buildTypes {
         release {
             debuggable false
-            minifyEnabled true
-            shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // React Native's merged library registers classes with JNI by qualified name.
+            // R8 removed CxxInspectorPackagerConnection in 0.3.0, aborting startup.
+            minifyEnabled false
         }
     }
     androidResources { noCompress += ['mp3'] }
