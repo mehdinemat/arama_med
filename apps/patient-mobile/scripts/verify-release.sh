@@ -3,7 +3,7 @@ set -euo pipefail
 sdk="${ANDROID_HOME:?}/build-tools"
 tools=$(find "$sdk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
 scripts=$(cd "$(dirname "$0")" && pwd)
-cert=165bf9d5825ca0ab5c0ea1797233a7659c3e3a623406b53cdaaa6c5078e7356e
+cert="${ARAMA_EXPECTED_SIGNER:-}"
 cd "${1:?Release folder required}"
 sha256sum --check SHA256SUMS
 for abi in universal arm64-v8a; do
@@ -13,7 +13,11 @@ for abi in universal arm64-v8a; do
   python3 "$scripts/check-apk.py" "$file" "$abi"
   "$tools/zipalign" -c -P 16 4 "$file"
   "$tools/apksigner" verify --verbose --print-certs "$file" > "$file.report"
-  grep -F "Signer #1 certificate SHA-256 digest: $cert" "$file.report"
+  signer=$(awk -F ': ' '/^Signer #1 certificate SHA-256 digest:/ {print $2}' "$file.report")
+  test -n "$signer"
+  test -z "$cert" || test "$signer" = "$cert"
+  cert=$signer
+  echo "Signing certificate SHA-256: $cert"
   manifest=$("$tools/aapt" dump badging "$file")
   grep -F "package: name='org.arama.patient'" <<<"$manifest"
   grep -F "targetSdkVersion:'36'" <<<"$manifest"

@@ -28,8 +28,8 @@ adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb shell input keyevent 82
 adb logcat -c
-adb logcat -s AndroidRuntime:E ReactNativeJS:E chromium:E ActivityManager:E > "$RUNNER_TEMP/runtime.log" &
-trap 'tail -50 "$RUNNER_TEMP/runtime.log"; timeout 10 adb emu kill || true; tail -5 "$RUNNER_TEMP/emulator.log"' EXIT
+adb logcat -s AndroidRuntime:E ReactNativeJS:V ReactNative:V SoLoader:V linker:E chromium:E ActivityManager:E > "$RUNNER_TEMP/runtime.log" &
+trap 'adb logcat -d -b crash; tail -220 "$RUNNER_TEMP/runtime.log"; timeout 10 adb emu kill || true; tail -5 "$RUNNER_TEMP/emulator.log"' EXIT
 pages=$(adb shell getconf PAGE_SIZE | tr -d '\r')
 echo "Device API $api, memory page size $pages"
 if [[ "$flavor" == google_apis_ps16k ]]; then test "$pages" = 16384; fi
@@ -38,7 +38,8 @@ adb shell am start -W -n org.arama.patient/.MainActivity
 mkdir -p captures
 function ready() {
   local i
-  for i in {1..10}; do
+  for i in {1..8}; do
+    adb shell pidof org.arama.patient >/dev/null || return 1
     if timeout 12 adb shell uiautomator dump /sdcard/window.xml > /dev/null && adb exec-out cat /sdcard/window.xml | grep -F "$1" > /dev/null; then
       return
     fi
