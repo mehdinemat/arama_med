@@ -2,6 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes,randomUUID } from 'node:crypto'
 import pg from 'pg'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createServer } from 'node:net'
+import { request as httpsRequest } from 'node:https'
+import { execFileSync } from 'node:child_process'
 import { runMigrations } from '../dist/platform/db/migrate.js'
 import { loadConfig } from '../dist/platform/config/config.js'
 import { createApi } from '../dist/app.js'
@@ -13,10 +19,24 @@ test('IAM config is opt-in and rejects wrong-role, remote and reused credentials
   assert(loadConfig(env).iam)
   for(const patch of [{ARAMA_IDENTITY_URL:'postgresql://arama_local_admin:foo@127.0.0.1:55432/arama_test'},{ARAMA_TENANT_URL:env.ARAMA_TENANT_URL.replace('127.0.0.1','example.org')},{ARAMA_AUTH_PEPPER:'short'},{ARAMA_TENANT_URL:env.ARAMA_TENANT_URL.replace('synthetic2','synthetic1')}])assert.throws(()=>loadConfig({...env,...patch}))
 })
+test('contact keyring and web transport are independent opt-in configurations',()=>{
+  const env={ARAMA_ENV:'test',ARAMA_IDENTITY_URL:'postgresql://arama_identity_runtime:synthetic1@127.0.0.1:55432/arama_test',ARAMA_TENANT_URL:'postgresql://arama_tenant_runtime:synthetic2@127.0.0.1:55432/arama_test',ARAMA_AUTH_PEPPER:'a'.repeat(64)}
+  const keys=JSON.stringify({v1:'b'.repeat(64),v2:'c'.repeat(64)})
+  assert.equal(loadConfig({...env,ARAMA_CONTACT_KEYS:keys,ARAMA_CONTACT_ACTIVE_KEY:'v2'}).iam.contact.active,'v2')
+  for(const patch of [{ARAMA_CONTACT_KEYS:keys},{ARAMA_CONTACT_KEYS:keys,ARAMA_CONTACT_ACTIVE_KEY:'missing'},
+    {ARAMA_CONTACT_KEYS:JSON.stringify({v1:env.ARAMA_AUTH_PEPPER}),ARAMA_CONTACT_ACTIVE_KEY:'v1'},
+    {ARAMA_CONTACT_KEYS:JSON.stringify({v1:'b'.repeat(64),v2:'b'.repeat(64)}),ARAMA_CONTACT_ACTIVE_KEY:'v1'},
+    {ARAMA_WEB_ORIGIN:'http://127.0.0.1:3100',ARAMA_WEB_TLS_KEY_FILE:'key',ARAMA_WEB_TLS_CERT_FILE:'cert'},
+    {ARAMA_WEB_ORIGIN:'https://example.org',ARAMA_WEB_TLS_KEY_FILE:'key',ARAMA_WEB_TLS_CERT_FILE:'cert'},
+    {ARAMA_WEB_ORIGIN:'https://127.0.0.1:3100',ARAMA_WEB_TLS_KEY_FILE:'key'}])
+    assert.throws(()=>loadConfig({...env,...patch}),e=>e.name==='ConfigurationError')
+  assert.equal(loadConfig({...env,ARAMA_WEB_ORIGIN:'https://127.0.0.1:3100',ARAMA_WEB_TLS_KEY_FILE:'key',ARAMA_WEB_TLS_CERT_FILE:'cert'}).iam.web.origin,'https://127.0.0.1:3100')
+  assert.throws(()=>loadConfig({ARAMA_ENV:'test',ARAMA_CONTACT_KEYS:keys,ARAMA_CONTACT_ACTIVE_KEY:'v1'}))
+})
 test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and private records', {skip:!(adminUrl&&migrationUrl&&probeUrl)},async t=>{
   const admin=new pg.Client({connectionString:adminUrl})
   const owner=new pg.Client({connectionString:migrationUrl,options:'-c role=arama_migration_owner -c search_path=arama,pg_catalog'})
-  const pepper=randomBytes(32).toString('hex')
+  const pepper=randomBytes(32).toString('hex'),contactKey=randomBytes(32).toString('hex')
   const pass1=randomBytes(24).toString('hex'),pass2=randomBytes(24).toString('hex')
   const url=(username,password)=>{const u=new URL(adminUrl);u.username=username;u.password=password;return u.toString()}
   const identityUrl=url('arama_identity_runtime',pass1),tenantUrl=url('arama_tenant_runtime',pass2)
@@ -43,10 +63,13 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     const oldMember=await ins("INSERT INTO membership(workspace_id,account_id,state) VALUES($1,$2,'active')",[oldPractice,oldOwner])
     await ins("INSERT INTO membership_scope(workspace_id,membership_id) VALUES($1,$2)",[oldPractice,oldMember])
     await ins("INSERT INTO permission_grant(workspace_id,membership_id,action_id,grantor_account_id) VALUES($1,$2,'workspace.read',$3)",[oldPractice,oldMember,oldOwner])
+    const catalogResult=await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:migrationUrl},'013_catalog')
     const result=await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:migrationUrl})
     assert.equal((await q("SELECT count(*)::int n FROM permission_grant WHERE membership_id=$1 AND action_id IN ('service.read','service.manage','practitioner.profile.read','practitioner.profile.update')",[oldMember])).rows[0].n,4)
-    assert(result.some(r=>r.migrationName==='012_iam_review_team'&&r.status==='Success'))
-    assert(result.some(r=>r.migrationName==='013_catalog'&&r.status==='Success'))
+    assert(catalogResult.some(r=>r.migrationName==='012_iam_review_team'&&r.status==='Success'))
+    assert(catalogResult.some(r=>r.migrationName==='013_catalog'&&r.status==='Success'))
+    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success']])
+    assert.equal((await q("SELECT convalidated FROM pg_constraint WHERE conname='contact_envelope_v1'")).rows[0].convalidated,true)
     assert.equal((await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:migrationUrl})).length,0)
     assert.equal((await q("SELECT count(*)::int n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='arama' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].n,83)
     assert.equal((await q("SELECT rolcanlogin OR rolsuper OR rolbypassrls AS privileged FROM pg_roles WHERE rolname='arama_iam_owner'")).rows[0].privileged,false)
@@ -72,7 +95,9 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     const reception=await membership(receptionAccount,'R',actions)
     const clinician=await membership(therapistAccount,'T',actions)
     const manager=await membership(managerAccount,'M',[...actions,'membership.grant_revoke','patient.site.link','care.case.create'])
-    handle=await createApi(loadConfig({ARAMA_ENV:'test',ARAMA_HTTP_PORT:'0',ARAMA_DATABASE_URL:probeUrl,ARAMA_IDENTITY_URL:identityUrl,ARAMA_TENANT_URL:tenantUrl,ARAMA_AUTH_PEPPER:pepper}),undefined,{async send(recipient,code,id){inbox.set(id,{recipient,code})},async invitation(recipient,token,id){invitations.set(id,{recipient,token})}})
+    const env={ARAMA_ENV:'test',ARAMA_HTTP_PORT:'0',ARAMA_DATABASE_URL:probeUrl,ARAMA_IDENTITY_URL:identityUrl,ARAMA_TENANT_URL:tenantUrl,ARAMA_AUTH_PEPPER:pepper}
+    const delivery={async send(recipient,code,id){inbox.set(id,{recipient,code})},async invitation(recipient,token,id){invitations.set(id,{recipient,token})}}
+    handle=await createApi(loadConfig({...env,ARAMA_CONTACT_KEYS:JSON.stringify({v1:contactKey}),ARAMA_CONTACT_ACTIVE_KEY:'v1'}),undefined,delivery)
     const app=handle.app.getHttpAdapter().getInstance()
     async function req(method,path,{token,context,payload,key,revision}={}){
       const headers={...(token?{authorization:'Bearer '+token}:{}),...(context?{'x-context-id':context}:{}),...(key?{'idempotency-key':key}:{}),...(revision?{'if-match':'"'+revision+'"'}:{})}
@@ -272,6 +297,10 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       const pending=await submit(clinicOwnerToken,'clinic')
       assert.equal(pending.status,200,JSON.stringify(pending.body));assert.equal(pending.body.state,'pending')
       assert.equal((await req('GET','/me/contexts',{token:clinicOwnerToken})).body.items.length,0)
+      const queue=await req('GET','/onboarding/requests',{token:operatorToken,context:operatorContext})
+      assert.equal(queue.status,200,JSON.stringify(queue.body));assert(queue.body.items.some(x=>x.id===pending.body.id))
+      assert(!JSON.stringify(queue.body).includes(clinicOwner))
+      assert.equal((await req('GET','/onboarding/requests',{token:clinicOwnerToken,context:operatorContext})).status,404)
       assert.equal((await req('GET','/onboarding/requests/'+pending.body.id,{token:applicantToken})).status,404)
       assert.equal((await submit(clinicOwnerToken,'clinic')).status,409)
       const decide=async(id,evidenceRef,token=operatorToken,context=operatorContext,key=randomUUID())=>req('POST','/onboarding/requests/'+id+'/decide',{token,context,key,payload:{decision:'approve',evidenceRef,reason:'Synthetic approved fixture'}})
@@ -300,7 +329,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     })
     await t.test('membership invitation: bound account, site and role; no unauthorized clinical access',async()=>{
       const path='/workspaces/'+newClinic+'/invitations', token=clinicOwnerToken,context=ownerContext
-      const payload={recipient:'fixture-therapist-onboarding',role:'T',siteIds:[newSite],actionIds:['workspace.read','patient.identity.read','care.case.clinical.read']}
+      const payload={recipient:'fixture-therapist-onboarding',role:'T',siteIds:[newSite],actionIds:['workspace.read','patient.identity.read','care.case.clinical.read','patient.access.invite']}
       const invite=async(body,key=randomUUID())=>req('POST',path,{token,context,key,payload:body})
       assert.equal((await invite({...payload,role:'M'})).status,400)
       assert.equal((await invite({...payload,role:'R'})).status,404)
@@ -362,6 +391,12 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       const accepted=await req('POST','/invitations/'+invitation.body.id+'/accept',{token:recipientToken,key:randomUUID(),payload:{token:invitations.get(invitation.body.id).token}})
       assert.equal(accepted.status,200,JSON.stringify(accepted.body))
       const reviewId=(await q('SELECT id FROM identity_link_review WHERE invitation_id=$1',[invitation.body.id])).rows[0].id
+      const queuePath='/records/'+newRecord.id+'/identity-reviews'
+      const queue=await req('GET',queuePath,{token:reviewerToken,context:reviewerContext})
+      assert.equal(queue.status,200,JSON.stringify(queue.body));assert.deepEqual(queue.body.items.map(x=>x.id),[reviewId])
+      assert(!JSON.stringify(queue.body).includes(recipientId))
+      assert.equal((await req('GET',queuePath,{token:applicantToken,context:teamContext})).status,404)
+      assert.equal((await req('GET',queuePath,{token:clinicOwnerToken,context:ownerContext})).body.items.length,0)
       const decide=(ref,token=reviewerToken,context=reviewerContext)=>req('POST','/identity-reviews/'+reviewId+'/decide',{token,context,key:randomUUID(),payload:{decision:'approve',evidenceRef:ref,reason:'Synthetic review'}})
       const grantPayload={invitationId:invitation.body.id,reviewId,actionIds:['patient.identity.read']}
       const grantReq=(payload=grantPayload,key=randomUUID())=>req('POST','/records/'+newRecord.id+'/access-grants',{token:reviewerToken,context:reviewerContext,key,payload})
@@ -387,6 +422,18 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert.equal(revoked.status,200,JSON.stringify(revoked.body))
       assert.equal((await req('GET','/records/'+newRecord.id,{token:recipientToken,context:recipientContext})).status,404)
       assert.equal((await grantReq()).status,409)
+      const rejectedAccount=await seed('Synthetic rejected reviewer recipient','fixture-rejected-review')
+      const rejectedToken=(await login('fixture-rejected-review')).accessToken
+      const rejectedInvite=await req('POST','/records/'+newRecord.id+'/access-invitations',{token:clinicOwnerToken,context:ownerContext,key:randomUUID(),payload:{recipient:'fixture-rejected-review',kind:'caregiver',actionIds:['patient.identity.read']}})
+      assert.equal(rejectedInvite.status,200,JSON.stringify(rejectedInvite.body))
+      assert.equal((await req('POST','/invitations/'+rejectedInvite.body.id+'/accept',{token:rejectedToken,key:randomUUID(),payload:{token:invitations.get(rejectedInvite.body.id).token}})).status,200)
+      const rejectedReview=(await q('SELECT id FROM identity_link_review WHERE invitation_id=$1',[rejectedInvite.body.id])).rows[0].id
+      const deniedProof=await approveFixture('identity_review',rejectedReview,rejectedAccount,reviewerId,false)
+      const rejectedDecision=await req('POST','/identity-reviews/'+rejectedReview+'/decide',{token:reviewerToken,context:reviewerContext,key:randomUUID(),payload:{decision:'reject',evidenceRef:deniedProof,reason:'Synthetic rejected'}})
+      assert.equal(rejectedDecision.status,200,JSON.stringify(rejectedDecision.body))
+      assert.equal((await q('SELECT state FROM identity_link_review WHERE id=$1',[rejectedReview])).rows[0].state,'rejected')
+      assert.equal((await grantReq({invitationId:rejectedInvite.body.id,reviewId:rejectedReview,actionIds:['patient.identity.read']})).status,422)
+      assert.equal((await req('GET','/me/contexts',{token:rejectedToken})).body.items.length,0)
     })
     await t.test('B06-03b approval table, raw mutations and cross-RPC calls inaccessible to runtime',async()=>{
       for (const client of [identity,tenant]){
@@ -444,6 +491,232 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert.equal((await req('GET','/sites/'+privateSite+'/services',clinicManager)).status,404)
       for (const client of [identity,tenant])for (const table of ['site_service','service_offering','service_provider_assignment','practitioner_profile'])
         await assert.rejects(()=>client.query('SELECT * FROM arama.'+table),e=>e.code==='42501')
+    })
+    await t.test('encrypted record contacts: retry, record binding, rotation, projections and fail-closed tamper',async()=>{
+      const actor={token:therapist.accessToken,context:privateContext},path='/sites/'+privateSite+'/records'
+      const payload={displayName:'Synthetic contact record',contact:'fixture-contact-one'},key=randomUUID()
+      const created=await req('POST',path,{...actor,key,payload})
+      assert.equal(created.status,200,JSON.stringify(created.body));assert.equal(created.body.contact,payload.contact)
+      assert(!('contactEnvelope' in created.body))
+      const id=created.body.id,detail='/records/'+id
+      const getEnvelope=async()=>(await q('SELECT contact_ciphertext FROM patient_record WHERE id=$1',[id])).rows[0].contact_ciphertext
+      const stored=await getEnvelope()
+      assert.equal(stored.subarray(0,5).toString('hex'),'4152435401')
+      assert(!stored.includes(Buffer.from(payload.contact)))
+      assert.deepEqual((await req('POST',path,{...actor,key,payload})).body,created.body)
+      assert.deepEqual(await getEnvelope(),stored)
+      assert.equal((await req('POST',path,{...actor,key,payload:{...payload,contact:'fixture-other-value'}})).status,409)
+      assert.equal((await req('POST',path,{...actor,key:randomUUID(),payload:{...payload,contact:'+0000000000'}})).status,422)
+      assert.equal((await req('GET',detail,actor)).body.contact,payload.contact)
+      assert.equal((await req('GET',detail,{token:therapist.accessToken,context:clinician.context})).status,404)
+      const directory=(await req('GET',path,actor)).body.items.find(r=>r.id===id)
+      assert(directory);assert(!('contact' in directory));assert(!('contactEnvelope' in directory))
+      const subject=(await q('SELECT subject_id FROM patient_record WHERE id=$1',[id])).rows[0].subject_id
+      const gr=await ins("INSERT INTO patient_access_grant(account_id,subject_id,kind,evidence_ref) VALUES($1,$2,'caregiver','synthetic contact projection')",[caregiverAccount,subject])
+      await ins("INSERT INTO patient_grant_scope(workspace_id,grant_id,subject_id,record_id,action_id) VALUES($1,$2,$3,$4,'patient.identity.read')",[practice.id,gr,subject,id])
+      const gctx=await ins("INSERT INTO actor_context(account_id,role,workspace_id,patient_grant_id,record_id) VALUES($1,'G',$2,$3,$4)",[caregiverAccount,practice.id,gr,id])
+      const gview=await req('GET',detail,{token:caregiver.accessToken,context:gctx})
+      assert.equal(gview.status,200);assert(!('contact' in gview.body));assert(!('contactEnvelope' in gview.body))
+      const corrupt=Buffer.from(stored);corrupt[corrupt.length-1]^=1
+      await q('UPDATE patient_record SET contact_ciphertext=$1 WHERE id=$2',[corrupt,id])
+      const rejected=await req('GET',detail,actor)
+      assert.equal(rejected.status,503);assert(!JSON.stringify(rejected.body).includes(payload.contact))
+      await q('UPDATE patient_record SET contact_ciphertext=$1 WHERE id=$2',[stored,record.id])
+      assert.equal((await req('GET','/records/'+record.id,actor)).status,503,'contact envelope is bound to exact record')
+      await q('UPDATE patient_record SET contact_ciphertext=NULL WHERE id=$1',[record.id])
+      await q('UPDATE patient_record SET contact_ciphertext=$1 WHERE id=$2',[stored,id])
+      const otherKey=randomBytes(32).toString('hex')
+      const rotated=await createApi(loadConfig({...env,ARAMA_CONTACT_KEYS:JSON.stringify({v1:contactKey,v2:otherKey}),ARAMA_CONTACT_ACTIVE_KEY:'v2'}),undefined,delivery)
+      const noKey=await createApi(loadConfig(env),undefined,delivery)
+      try{
+        const call=async(h,method,body,mutationKey,revision)=>{
+          const x=await h.app.getHttpAdapter().getInstance().inject({method,url:'/v1'+detail,headers:{authorization:'Bearer '+actor.token,'x-context-id':actor.context,...(mutationKey?{'idempotency-key':mutationKey,'if-match':'"'+revision+'"'}:{})},...(body?{payload:body}:{})})
+          return {status:x.statusCode,body:x.json()}
+        }
+        assert.equal((await call(rotated,'GET')).body.contact,payload.contact)
+        const updated=await call(rotated,'PATCH',{contact:'fixture-contact-rotated'},randomUUID(),'1')
+        assert.equal(updated.status,200,JSON.stringify(updated.body));assert.equal(updated.body.revision,'2')
+        assert.equal(updated.body.contact,'fixture-contact-rotated')
+        assert.equal((await getEnvelope()).subarray(6,8).toString(),'v2')
+        assert.equal((await req('GET',detail,actor)).status,503,'old keyring must not mis-decrypt a new version')
+        assert.equal((await call(rotated,'GET')).body.contact,'fixture-contact-rotated')
+        assert.equal((await call(noKey,'PATCH',{contact:'fixture-disabled'},randomUUID(),'2')).status,422)
+        assert(!('contact' in (await call(noKey,'GET')).body))
+        const patchKey=randomUUID()
+        const patch=await call(rotated,'PATCH',{contact:'fixture-contact-final'},patchKey,'2')
+        assert.equal(patch.status,200,JSON.stringify(patch.body))
+        const finalEnvelope=await getEnvelope()
+        assert.deepEqual((await call(rotated,'PATCH',{contact:'fixture-contact-final'},patchKey,'2')).body,patch.body)
+        assert.deepEqual(await getEnvelope(),finalEnvelope)
+        assert.equal((await call(rotated,'PATCH',{contact:'fixture-changed'},patchKey,'2')).status,409)
+        assert.equal((await call(rotated,'PATCH',{contact:'fixture-stale'},randomUUID(),'1')).status,412)
+      }finally{await rotated.close();await noKey.close()}
+      await assert.rejects(()=>tenant.query('SELECT contact_ciphertext FROM arama.patient_record'),e=>e.code==='42501')
+      for(const fn of ['b603_tenant','b603b_tenant','b603c_catalog'])
+        await assert.rejects(()=>tenant.query('SELECT arama.'+fn+"('record','\\x00'::bytea,$1,'{}',$2)",[privateContext,randomUUID()]),e=>e.code==='42501')
+    })
+    await t.test('issuer cancels pending invitation; acceptance rejected and no membership created',async()=>{
+      const recipient=await seed('Synthetic canceled invitation','fixture-cancelled-member')
+      const recipientToken=(await login('fixture-cancelled-member')).accessToken
+      const actor={token:clinicOwnerToken,context:ownerContext}
+      const invite=await req('POST','/workspaces/'+newClinic+'/invitations',{...actor,key:randomUUID(),payload:{recipient:'fixture-cancelled-member',role:'R',siteIds:[newSite],actionIds:['workspace.read']}})
+      assert.equal(invite.status,200,JSON.stringify(invite.body))
+      const key=randomUUID(),path='/invitations/'+invite.body.id+'/revoke',payload={reason:'issuer_cancelled'}
+      assert.equal((await req('POST',path,{token:applicantToken,context:teamContext,key:randomUUID(),payload})).status,404)
+      const canceled=await req('POST',path,{...actor,key,payload});assert.equal(canceled.status,200,JSON.stringify(canceled.body))
+      assert.deepEqual((await req('POST',path,{...actor,key,payload})).body,canceled.body)
+      assert.equal((await q("SELECT safe_reason_code FROM audit_event WHERE resource_id=$1 AND verb='invitation.revoke'",[invite.body.id])).rows[0].safe_reason_code,'issuer_cancelled')
+      assert.equal((await req('POST','/invitations/'+invite.body.id+'/accept',{token:recipientToken,key:randomUUID(),payload:{token:invitations.get(invite.body.id).token}})).status,404)
+      assert.equal((await q('SELECT count(*)::int n FROM membership WHERE account_id=$1',[recipient])).rows[0].n,0)
+    })
+    await t.test('whole membership revoke is atomic, scoped, blocks issuer reviews and preserves independent practice',async()=>{
+      const actor={token:clinicOwnerToken,context:ownerContext},staff={token:applicantToken,context:teamContext}
+      const aCase=await req('POST','/records/'+newRecord.id+'/cases',{...actor,key:randomUUID(),payload:{category:'Synthetic revoke case'}})
+      assert.equal(aCase.status,200,JSON.stringify(aCase.body))
+      await approveFixture('care_team',aCase.body.id,teamMember,clinicOwner)
+      const assign=await req('POST','/cases/'+aCase.body.id+'/team',{...actor,key:randomUUID(),revision:'1',payload:{membershipId:teamMember,practitionerId:profileId,actions:['care.case.clinical.read'],enabled:true,reason:'Synthetic revoke fixture'}})
+      assert.equal(assign.status,200,JSON.stringify(assign.body))
+      assert.equal((await req('GET','/cases/'+aCase.body.id,staff)).status,200)
+      const patientId=await seed('Synthetic review recipient','fixture-review-after-revoke')
+      const patientToken=(await login('fixture-review-after-revoke')).accessToken
+      const issue=async(recipient)=>req('POST','/records/'+newRecord.id+'/access-invitations',{...staff,key:randomUUID(),payload:{recipient,kind:'caregiver',actionIds:['patient.identity.read']}})
+      const pending=await issue('fixture-caregiver');assert.equal(pending.status,200,JSON.stringify(pending.body))
+      const invitation=await issue('fixture-review-after-revoke');assert.equal(invitation.status,200,JSON.stringify(invitation.body))
+      const accepted=await req('POST','/invitations/'+invitation.body.id+'/accept',{token:patientToken,key:randomUUID(),payload:{token:invitations.get(invitation.body.id).token}})
+      assert.equal(accepted.status,200,JSON.stringify(accepted.body))
+      const review=(await q('SELECT id FROM identity_link_review WHERE invitation_id=$1',[invitation.body.id])).rows[0].id
+      const proof=await approveFixture('identity_review',review,patientId,clinicOwner)
+      const membershipRev=(await q('SELECT revision FROM membership WHERE id=$1',[teamMember])).rows[0].revision
+      const path='/memberships/'+teamMember+'/revoke',payload={reason:'relationship_ended'},key=randomUUID()
+      assert.equal((await req('POST',path,{...staff,key:randomUUID(),revision:membershipRev,payload})).status,404)
+      assert.equal((await req('POST',path,{token:managerToken.accessToken,context:manager.context,key:randomUUID(),revision:membershipRev,payload})).status,404)
+      const branchManager=await seed('Synthetic branch manager','fixture-branch-revoke-manager')
+      const branchToken=(await login('fixture-branch-revoke-manager')).accessToken
+      const branchMembership=await ins("INSERT INTO membership(workspace_id,account_id,state) VALUES($1,$2,'active')",[newClinic,branchManager])
+      await ins("INSERT INTO membership_scope(workspace_id,membership_id,site_id) VALUES($1,$2,$3)",[newClinic,branchMembership,newSite])
+      await ins("INSERT INTO permission_grant(workspace_id,membership_id,site_id,action_id,grantor_account_id) VALUES($1,$2,$3,'membership.grant_revoke',$4)",[newClinic,branchMembership,newSite,clinicOwner])
+      const branchContext=await ins("INSERT INTO actor_context(account_id,role,workspace_id,membership_id,site_id) VALUES($1,'M',$2,$3,$4)",[branchManager,newClinic,branchMembership,newSite])
+      assert.equal((await req('POST',path,{token:branchToken,context:branchContext,key:randomUUID(),revision:membershipRev,payload})).status,404)
+      const ownerMembership=(await q('SELECT membership_id FROM actor_context WHERE id=$1',[ownerContext])).rows[0].membership_id
+      assert.equal((await req('POST','/memberships/'+ownerMembership+'/revoke',{...actor,key:randomUUID(),revision:'1',payload})).status,404)
+      assert.equal((await req('POST',path,{...actor,key:randomUUID(),revision:membershipRev,payload:{reason:'unsafe free text'}})).status,400)
+      const stale=await req('POST',path,{...actor,key:randomUUID(),revision:'999',payload});assert.equal(stale.status,412)
+      assert.equal((await req('GET','/cases/'+aCase.body.id,staff)).status,200)
+      const results=await Promise.all([1,2].map(()=>req('POST',path,{...actor,key,revision:membershipRev,payload})))
+      assert.deepEqual(results.map(x=>x.status),[200,200],JSON.stringify(results));assert.deepEqual(results[0].body,results[1].body)
+      assert.equal((await q('SELECT state FROM membership WHERE id=$1',[teamMember])).rows[0].state,'revoked')
+      assert.deepEqual((await q("SELECT safe_reason_code FROM audit_event WHERE resource_id=$1 AND verb='membership.revoke'",[teamMember])).rows.map(x=>x.safe_reason_code),['relationship_ended'])
+      for (const table of ['actor_context','membership_scope','permission_grant','care_team_assignment','service_provider_assignment'])
+        assert.equal((await q('SELECT count(*)::int n FROM '+table+' WHERE membership_id=$1 AND revoked_at IS NULL',[teamMember])).rows[0].n,0,table)
+      assert.equal((await q('SELECT revision FROM care_case WHERE id=$1',[aCase.body.id])).rows[0].revision,'3')
+      assert.equal((await q('SELECT state FROM invitation WHERE id=$1',[pending.body.id])).rows[0].state,'revoked')
+      assert.equal((await req('GET','/cases/'+aCase.body.id,staff)).status,404)
+      assert.equal((await req('GET','/practitioners/'+profileId,staff)).status,404)
+      const blocked=await req('POST','/identity-reviews/'+review+'/decide',{...actor,key:randomUUID(),payload:{decision:'approve',evidenceRef:proof,reason:'Synthetic proof'}})
+      assert.equal(blocked.status,404,JSON.stringify(blocked.body))
+      const contexts=await req('GET','/me/contexts',{token:applicantToken})
+      assert.equal(contexts.status,200);assert(contexts.body.items.every(x=>x.workspaceId!==newClinic))
+      const own=contexts.body.items.find(x=>x.role==='T')
+      assert(own);assert.equal((await req('GET','/workspaces/'+own.workspaceId,{token:applicantToken,context:own.id})).status,200)
+      const reInvite=await req('POST','/workspaces/'+newClinic+'/invitations',{...actor,key:randomUUID(),payload:{recipient:'fixture-therapist-onboarding',role:'T',siteIds:[newSite],actionIds:['workspace.read','patient.identity.read','care.case.clinical.read']}})
+      assert.equal(reInvite.status,200,JSON.stringify(reInvite.body))
+      const reAccept=await req('POST','/invitations/'+reInvite.body.id+'/accept',{token:applicantToken,key:randomUUID(),payload:{token:invitations.get(reInvite.body.id).token}})
+      assert.equal(reAccept.status,200,JSON.stringify(reAccept.body))
+      const newCtx=(await req('GET','/me/contexts',{token:applicantToken})).body.items.find(x=>x.workspaceId===newClinic)
+      assert(newCtx);assert.notEqual(newCtx.id,teamContext)
+      assert.equal((await req('GET','/cases/'+aCase.body.id,{token:applicantToken,context:newCtx.id})).status,404,'old assignment cannot revive')
+      assert.equal((await req('GET','/workspaces/'+newClinic,staff)).status,404,'old selector cannot revive')
+    })
+    await t.test('real HTTPS web sessions: cookie-only, origin/CSRF, reload, rotation replay, logout',async t=>{
+      const temp=await mkdtemp(join(tmpdir(),'arama-test-tls-'))
+      let webHandle
+      const port=await new Promise((resolve,reject)=>{const s=createServer();s.once('error',reject);s.listen(0,'127.0.0.1',()=>{const port=s.address().port;s.close(()=>resolve(port))})})
+      const origin='https://127.0.0.1:'+port,keyFile=join(temp,'local.key'),certFile=join(temp,'local.crt')
+      try{
+        execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=127.0.0.1','-addext','subjectAltName=IP:127.0.0.1','-keyout',keyFile,'-out',certFile],{stdio:'ignore'})
+        const cert=await readFile(certFile)
+        webHandle=await createApi(loadConfig({...env,ARAMA_HTTP_PORT:String(port),ARAMA_WEB_ORIGIN:origin,ARAMA_WEB_TLS_KEY_FILE:keyFile,ARAMA_WEB_TLS_CERT_FILE:certFile}),undefined,delivery)
+        await webHandle.app.listen(port,'127.0.0.1')
+        const webReq=(method,path,headers={},payload)=>new Promise((resolve,reject)=>{
+          const data=payload===undefined?undefined:JSON.stringify(payload)
+          const r=httpsRequest(origin+'/v1'+path,{method,ca:cert,headers:{...headers,...(data?{'content-type':'application/json','content-length':Buffer.byteLength(data)}:{})}},response=>{
+            const parts=[];response.on('data',part=>parts.push(part));response.on('end',()=>resolve({status:response.statusCode,body:JSON.parse(Buffer.concat(parts).toString()),headers:response.headers}))
+          });r.on('error',reject);r.end(data)
+        })
+        const jar=r=>r.headers['set-cookie'].map(x=>x.split(';')[0]).join('; ')
+        const raw=(j,name)=>j.split('; ').find(x=>x.startsWith('__Host-arama-'+name+'=')).split('=')[1]
+        const webLogin=async recipient=>{
+          const ch=await webReq('POST','/auth/challenges',{origin},{recipient,purpose:'login'})
+          assert.equal(ch.status,200,JSON.stringify(ch.body))
+          const path='/auth/web/challenges/'+ch.body.challengeId+'/verify',payload={code:inbox.get(ch.body.challengeId).code,deviceLabel:'Synthetic web'}
+          assert.equal((await webReq('POST',path,{origin:'https://localhost:9443'},payload)).status,403)
+          assert.equal((await webReq('POST','/auth/challenges/'+ch.body.challengeId+'/verify',{origin},payload)).status,403)
+          const v=await webReq('POST',path,{origin},payload)
+          assert.equal(v.status,200,JSON.stringify(v.body))
+          assert.deepEqual(Object.keys(v.body).sort(),['csrfToken','expiresAt'])
+          assert.equal(v.headers['set-cookie'].length,2)
+          for(const c of v.headers['set-cookie']){assert(c.startsWith('__Host-arama-'));assert(c.includes('Secure'));assert(c.includes('HttpOnly'));assert(c.includes('SameSite=Strict'));assert(c.includes('Path=/'));assert(!c.includes('Domain='))}
+          return v
+        }
+        const webAccount=await seed('Synthetic web user','fixture-web-session')
+        const initial=await webLogin('fixture-web-session'),j=jar(initial),csrf=initial.body.csrfToken
+        const read=await webReq('GET','/me',{cookie:j});assert.equal(read.status,200);assert.equal(read.body.id,webAccount)
+        assert.equal((await webReq('GET','/me',{authorization:'Bearer '+raw(j,'access')})).status,401,'web secret is not native bearer')
+        assert.equal((await webReq('POST','/auth/refresh',{}, {refreshToken:raw(j,'refresh')})).status,401,'web refresh not native')
+        assert.equal((await webReq('GET','/me',{cookie:j,authorization:'Bearer '+therapist.accessToken})).status,400)
+        assert.equal((await webReq('GET','/me',{cookie:j+'; '+j.split('; ')[0]})).status,400)
+        const patch={'displayName':'Synthetic web updated'},pheaders={'idempotency-key':randomUUID(),'if-match':'"1"',cookie:j}
+        assert.equal((await webReq('PATCH','/me',{...pheaders,'x-csrf-token':csrf},patch)).status,403)
+        assert.equal((await webReq('PATCH','/me',{...pheaders,origin,'x-csrf-token':'0'.repeat(64)},patch)).status,403)
+        assert.equal((await webReq('PATCH','/me',{...pheaders,origin:'https://localhost:9443','x-csrf-token':csrf},patch)).status,403)
+        assert.equal((await webReq('PATCH','/me',{...pheaders,origin,'x-csrf-token':csrf},patch)).status,200)
+        assert.equal((await webReq('GET','/auth/web/csrf',{cookie:j})).status,403)
+        const csrfHeaders={cookie:j,'x-arama-csrf-request':'1','sec-fetch-site':'same-origin'}
+        assert.equal((await webReq('GET','/auth/web/csrf',{...csrfHeaders,'sec-fetch-site':'cross-site'})).status,403)
+        assert.equal((await webReq('GET','/auth/web/csrf',csrfHeaders)).body.csrfToken,csrf)
+        // Access expiration must not prevent CSRF bootstrap or refresh.
+        await q('UPDATE session SET expires_at=now()-interval \'1 second\' WHERE access_digest=$1',[Buffer.from(digest(pepper,'web-access',raw(j,'access')),'hex')])
+        assert.equal((await webReq('GET','/me',{cookie:j})).status,401)
+        const rCookie='__Host-arama-refresh='+raw(j,'refresh')
+        assert.equal((await webReq('GET','/auth/web/csrf',{...csrfHeaders,cookie:rCookie})).body.csrfToken,csrf)
+        assert.equal((await webReq('POST','/auth/web/refresh',{origin,cookie:rCookie})).status,403)
+        const fresh=await webReq('POST','/auth/web/refresh',{origin,cookie:rCookie,'x-csrf-token':csrf})
+        assert.equal(fresh.status,200,JSON.stringify(fresh.body));assert.notEqual(fresh.body.csrfToken,csrf)
+        const next=jar(fresh);assert.equal((await webReq('GET','/me',{cookie:next})).status,200)
+        assert.equal((await webReq('POST','/auth/web/refresh',{origin,cookie:rCookie,'x-csrf-token':csrf})).status,401)
+        assert.equal((await webReq('GET','/me',{cookie:next})).status,401,'replay revokes family')
+        await seed('Synthetic logout user','fixture-web-logout')
+        const second=await webLogin('fixture-web-logout'),secondJar=jar(second)
+        assert.equal((await webReq('POST','/auth/web/logout',{origin,cookie:secondJar})).status,403)
+        const logout=await webReq('POST','/auth/web/logout',{origin,cookie:secondJar,'x-csrf-token':second.body.csrfToken})
+        assert.equal(logout.status,200,JSON.stringify(logout.body))
+        assert(logout.headers['set-cookie'].every(x=>x.includes('Max-Age=0')))
+        assert.equal((await webReq('GET','/me',{cookie:secondJar})).status,401)
+        assert.equal((await webReq('POST','/auth/web/refresh',{origin,cookie:secondJar,'x-csrf-token':second.body.csrfToken})).status,401)
+        assert.equal((await req('GET','/me',{token:therapist.accessToken})).status,200,'other native session preserved')
+        // Optional browser execution: CI/local environment supplies its installed binary.
+        await t.test('browser cookie isolation and reload (optional installed Chromium)',{skip:!process.env.ARAMA_TEST_BROWSER_BINARY},async()=>{
+          const {chromium}=await import('playwright')
+          const browser=await chromium.launch({executablePath:process.env.ARAMA_TEST_BROWSER_BINARY,headless:true})
+          try{
+            await seed('Synthetic browser user','fixture-browser-cookie')
+            const context=await browser.newContext({ignoreHTTPSErrors:true})
+            const page=await context.newPage();await page.goto(origin+'/health/live')
+            const ch=await page.evaluate(async()=>await (await fetch('/v1/auth/challenges',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({recipient:'fixture-browser-cookie',purpose:'login'})})).json())
+            const code=inbox.get(ch.challengeId).code
+            const verify=await page.evaluate(async({id,code})=>{const r=await fetch('/v1/auth/web/challenges/'+id+'/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,deviceLabel:'Synthetic browser'})});return {status:r.status,body:await r.json()}},{id:ch.challengeId,code})
+            assert.equal(verify.status,200)
+            assert(!((await page.evaluate(()=>document.cookie)).includes('arama')))
+            const browserCookies=await context.cookies(origin)
+            assert.equal(browserCookies.filter(c=>c.name.startsWith('__Host-arama-')).length,2)
+            assert(browserCookies.every(c=>c.httpOnly&&c.secure&&c.sameSite==='Strict'))
+            await page.reload()
+            const reloaded=await page.evaluate(async()=>{const a=await fetch('/v1/me');const c=await fetch('/v1/auth/web/csrf',{headers:{'x-arama-csrf-request':'1'}});return {status:a.status,csrf:(await c.json()).csrfToken}})
+            assert.equal(reloaded.status,200);assert.equal(reloaded.csrf,verify.body.csrfToken)
+            await context.close()
+          }finally{await browser.close()}
+        })
+      }finally{await webHandle?.close();await rm(temp,{recursive:true,force:true})}
     })
   } finally {
     await handle?.close();await Promise.all([identity?.end(),tenant?.end()])

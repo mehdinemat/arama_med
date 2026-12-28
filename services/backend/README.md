@@ -1,4 +1,4 @@
-# Arama backend — B06-03b
+# Arama backend — B06-03c
 
 Local development scaffold for the common backend. Node.js 24, pnpm 10.32.1 (repository pin), TypeScript, NestJS/Fastify, Kysely and node-postgres. **Not a clinical system, not a production deployment.** At this stage the schema plus local opt-in IAM/ORG/PAT core exists. Twenty-seven routes register only with all IAM configuration set; OTP and invite delivery are synthetic only. No real onboarding, clinical command, scheduler, job/outbox consumer or real provider. Other domain routes remain fail-closed.
 
@@ -44,9 +44,9 @@ On a fresh developer volume, set two **additional distinct** synthetic passwords
 
 In the ignored backend .env, set `ARAMA_IDENTITY_URL` (user arama_identity_runtime), `ARAMA_TENANT_URL` (user arama_tenant_runtime), and `ARAMA_AUTH_PEPPER` (64 hexadecimal characters from randomBytes(32)), all local only. API/worker reject remote DB, production, and mixed credentials. Keep migration credentials out of runtime.
 
-The local default OTP delivery intentionally discards codes. Use the integration harness for actual synthetic logins: it provisions verified fake accounts, captures random OTP and invitation token in-process, performs HTTP calls, and never prints or exposes raw codes. This is not a production registration or SMS mechanism. Only preverified fixture recipients `fixture-...` work. No real mobile number or contact detail accepted; actual onboarding/clinical reviewer evidence and field encryption are pending.
+The local default OTP delivery intentionally discards codes. Use the integration harness for actual synthetic logins: it provisions verified fake accounts, captures random OTP and invitation token in-process, performs HTTP calls, and never prints or exposes raw codes. This is not a production registration or SMS mechanism. Only preverified fixture recipients `fixture-...` work. No real mobile number or contact detail accepted; real onboarding/clinical reviewer evidence is pending. Contact encryption accepts synthetic fixture identifiers only.
 
-See [B06-03a implementation](../../docs/backend/B06-03-IAM-ORG-PAT.md) and [B06-03b current route matrix, evidence and remaining gates](../../docs/backend/B06-03b-ONBOARDING-REVIEW-CATALOG.md). Onboarding requires a preverified synthetic account and separately fixture-provisioned O/reviewer approval; no API creates approvals. Membership invitation specifies T/R and site scope. Profile, site-bound service and provider catalog are enabled; contact fields and cookie auth remain disabled. Run M013 before IAM startup.
+See [B06-03a implementation](../../docs/backend/B06-03-IAM-ORG-PAT.md) and [B06-03b current route matrix, evidence and remaining gates](../../docs/backend/B06-03b-ONBOARDING-REVIEW-CATALOG.md). Onboarding requires a preverified synthetic account and separately fixture-provisioned O/reviewer approval; no API creates approvals. Membership invitation specifies T/R and site scope. Profile, site-bound service and provider catalog are enabled; B06-03c adds opt-in fixture contact encryption, local HTTPS web cookie auth and scoped revoke/queues. Run M014 before IAM startup. See [B06-03c current security/lifecycle, route matrix, test evidence and gates](../../docs/backend/B06-03c-IAM-SECURITY-LIFECYCLE.md).
 
 ## Tests
 
@@ -55,7 +55,7 @@ corepack pnpm backend:typecheck
 corepack pnpm backend:test
 ```
 
-Full real PG integration uses three URLs on a **fresh disposable arama_test DB**: `ARAMA_TEST_ADMIN_URL` (arama_local_admin), `ARAMA_TEST_MIGRATION_URL` (arama_migrator), `ARAMA_TEST_PROBE_URL` (arama_probe). The migration test provisions synthetic fixtures and a temporary test login, runs through M010 upgrade, then removes that login. The B06-03 test runs M011 then M012–M013, enables the two synthetic exact runtime logins with random passwords for the test and returns them to NOLOGIN at teardown. Missing URLs skip migration integration; probe URL alone assumes a fully migrated database. [CI](../../.github/workflows/backend-checks.yml) provisions a disposable test DB with randomly generated passwords and deletes that project's volume; no secrets from the user. No real records or providers. [Evidence, limitations and next stage](../../docs/backend/B06-03-IAM-ORG-PAT.md).
+Full real PG integration uses three URLs on a **fresh disposable arama_test DB**: `ARAMA_TEST_ADMIN_URL` (arama_local_admin), `ARAMA_TEST_MIGRATION_URL` (arama_migrator), `ARAMA_TEST_PROBE_URL` (arama_probe). The migration test provisions synthetic fixtures and a temporary test login, runs through M010 upgrade, then removes that login. The B06-03 test runs M011 then M012–M013 and M014, enables the two synthetic exact runtime logins with random passwords for the test and returns them to NOLOGIN at teardown. Missing URLs skip migration integration; probe URL alone assumes a fully migrated database. [CI](../../.github/workflows/backend-checks.yml) provisions a disposable test DB with randomly generated passwords and deletes that project's volume; no secrets from the user. No real records or providers. [Evidence, limitations and next stage](../../docs/backend/B06-03-IAM-ORG-PAT.md).
 
 ## Code organization
 
@@ -69,3 +69,10 @@ Full real PG integration uses three URLs on a **fresh disposable arama_test DB**
 - [B05 contracts](../../docs/backend/contracts/README.md) remain canonical design; migrations and initial RLS in B06-02; domain grants added with authorized use cases B06-03–06, DTO/client in B06-07.
 
 Clinic's standalone npm dependencies and source stay intact. The monorepo's existing root `pnpm build` excludes this backend; `pnpm backend:build` separately compiles the service. No change to frontend integration until B07.
+
+
+### Optional B06-03c security modes (local synthetic only)
+
+- Contact: set `ARAMA_CONTACT_KEYS` to a JSON keyring of independently generated 32-byte hex keys and `ARAMA_CONTACT_ACTIVE_KEY` to the current key ID. Keep old read keys while records reference them; do not commit keyrings. A record contact is a `fixture-...` string only. Leaving both unset keeps contact write disabled. No global phone search or real credential change.
+- Web: configure exact HTTPS loopback origin (`ARAMA_WEB_ORIGIN`), certificate and private key file paths (`ARAMA_WEB_TLS_CERT_FILE`, `ARAMA_WEB_TLS_KEY_FILE`) outside Git. Listener is real TLS in this mode. Do not use HTTP, proxy header trust, or cross-origin CORS. Web verify/refresh return only expiresAt/csrfToken; cookies are HttpOnly Secure SameSite=Strict. Browser obtains reload CSRF through same-origin GET /v1/auth/web/csrf with X-Arama-CSRF-Request:1; protected mutations/refresh/logout need Origin and X-CSRF-Token. Native bearer stays separate.
+- Integration tests generate temporary TLS certs with OpenSSL and validate HTTPS against that CA. For browser E2E, optionally point `ARAMA_TEST_BROWSER_BINARY` at an installed real Chromium executable (root Playwright package needed); otherwise this test is explicitly skipped. Actual browser run before B07, no production deployment.

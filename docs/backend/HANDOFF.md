@@ -1,8 +1,8 @@
 # Arama — نقطه شروع و تحویل کار به مدل بعدی
 
-**وضعیت: ۲۸ دسامبر ۲۰۲۶ · B01–B05 مبنای تاییدشدهٔ طراحی‌اند؛ B06-01 اسکلت اجرایی و B06-02 schema/migration محلی و گیت‌های اولیه دیتابیس تکمیل؛ هسته B06-03 اجرایی و آزمون‌شده؛ گردش‌های synthetic B06-03b (onboarding/reviewer/team/catalog) اجرایی؛ B06-03c (امنیت تماس/وب و lifecycle باقی‌مانده) پیش از B06-04 باقی است.**
+**وضعیت: ۲۸ دسامبر ۲۰۲۶ · B01–B05 مبنای تاییدشدهٔ طراحی‌اند؛ B06-01 اسکلت اجرایی و B06-02 schema/migration محلی و گیت‌های اولیه دیتابیس تکمیل؛ هسته B06-03 اجرایی و آزمون‌شده؛ گردش‌های synthetic B06-03b (onboarding/reviewer/team/catalog) اجرایی؛ B06-03c (امنیت تماس/وب و lifecycle سمت سرور) در محیط synthetic تکمیل؛ browser E2E و policy تولید باز؛ کار بعد B06-04 است.**
 
-این سند منبع جاری وضعیت پروژه است. مدل جدید با خواندن آن و لینک‌های زیر، بدون تاریخچه چت می‌تواند ادامه بدهد. مبنای تغییرات شاخه main همین مخزن است؛ قبل از تغییر، وضعیت واقعی Git و مسیرهای سورس را بررسی کنید. در زمان تحویل B06-03 B06-01/02/03a/03b محلی‌اند و origin/main آخرین‌بار در B05 مشاهده شده؛ push به GitHub به علت محدودیت اتصال محیط انجام نشده. bundle محلی شامل چهار commit برای بازیابی روی B05 تهیه می‌شود. اگر مراحل در remote قابل مشاهده نیستند، ابتدا بازیابی/همگام‌سازی را بررسی کنید، دوباره آن‌ها را از صفر طراحی نکنید.
+این سند منبع جاری وضعیت پروژه است. مدل جدید با خواندن آن و لینک‌های زیر، بدون تاریخچه چت می‌تواند ادامه بدهد. مبنای تغییرات شاخه main همین مخزن است؛ قبل از تغییر، وضعیت واقعی Git و مسیرهای سورس را بررسی کنید. در زمان تحویل B06-03c مراحل B06-01/02/03a/03b/03c محلی‌اند و origin/main آخرین‌بار در B05 مشاهده شده؛ push به GitHub به علت محدودیت اتصال محیط انجام نشده. bundle محلی شامل پنج commit برای بازیابی روی B05 تهیه می‌شود. اگر مراحل در remote قابل مشاهده نیستند، ابتدا بازیابی/همگام‌سازی را بررسی کنید، دوباره آن‌ها را از صفر طراحی نکنید.
 
 ## ۱. ترتیب مطالعه
 
@@ -18,7 +18,8 @@
 | ۸ | [B06-01 اسکلت و شواهد تست](B06-01-SCAFFOLD.md)، [راهنمای اجرا](../../services/backend/README.md) | سورس executable محلی API/worker و probe؛ ۲۵ تست پاس؛ هنوز domain routes ندارد |
 | ۹ | [B06-02 مهاجرت و شواهد تست](B06-02-MIGRATIONS.md) | ۱۰ migration، ۷۹ جدول RLS، ۳۴ تست واقعی؛ access محدود و گیت‌های باقیمانده |
 | ۱۰ | [B06-03a IAM/ORG/PAT](B06-03-IAM-ORG-PAT.md) | M011، ۲۷ route محدود، ۴۴ تست موفق؛ گزارش تاریخی |
-| ۱۱ | [B06-03b onboarding/review/catalog](B06-03b-ONBOARDING-REVIEW-CATALOG.md) | M012–M013، ۸۳ FORCE RLS، ۵۰ تست؛ D03 واقعی و امنیت تماس/وب باز |
+| ۱۱ | [B06-03b onboarding/review/catalog](B06-03b-ONBOARDING-REVIEW-CATALOG.md) | M012–M013، ۸۳ FORCE RLS، ۵۰ تست؛ تاریخی |
+| ۱۲ | [B06-03c IAM security/lifecycle](B06-03c-IAM-SECURITY-LIFECYCLE.md) | M014، ۵۵ پاس/۱ skip؛ تماس رمزنگاری و HTTPS cookie/CSRF آزمایشی، revoke و queue؛ browser E2E و D03 واقعی گیت باز |
 
 در صورت نیاز به جزئیات تجربه کاربری، از مستندات لینک‌شده در README ریشه و [قرارداد قدیمی پیشنهادی API](../API_SPEC.md) و سورس واقعی استفاده کنید. در تعارض، نیازمندی/تصمیم تاییدشده و طراحی جدید مقدم بر mock یا پیشنهاد تاریخی است. هر تعارض حل‌نشده را ثبت کنید؛ حدس را به تصمیم تاییدشده تبدیل نکنید.
 
@@ -32,7 +33,7 @@
 | بیمار وب | apps/patient |
 | درمانگر وب | apps/therapist |
 
-مدل و خدمات فعلی در packages/types و packages/services هستند؛ نمونه داده و storage محلی منبع حقیقت سرور نیستند. کلینیک Expo با npm مستقل و خارج از pnpm workspace است. اسکلت بک‌اند در services/backend ایجاد شده، API/worker محلی و health قابل اجرا هستند. اپ‌ها هنوز به آن متصل نیستند؛ schema محلی و migration اجرایی موجود است، و IAM/ORG/PAT محلی با OTP/دعوت آزمایشی، onboarding/review fixture، مطب/پرونده و کاتالوگ خدمت فعال است؛ پردازش بالینی واقعی وجود ندارد.
+مدل و خدمات فعلی در packages/types و packages/services هستند؛ نمونه داده و storage محلی منبع حقیقت سرور نیستند. کلینیک Expo با npm مستقل و خارج از pnpm workspace است. اسکلت بک‌اند در services/backend ایجاد شده، API/worker محلی و health قابل اجرا هستند. اپ‌ها هنوز به آن متصل نیستند؛ schema محلی و migration اجرایی موجود است، و IAM/ORG/PAT محلی با OTP/دعوت آزمایشی، onboarding/review fixture، مطب/پرونده و کاتالوگ خدمت فعال است؛ پردازش بالینی واقعی وجود ندارد. امنیت تماس fixture/HTTPS و لغو عضویت در B06-03c محلی اضافه شده است.
 
 ## ۳. تاریخچه و تاییدها
 
@@ -48,7 +49,8 @@
 | B06-02 | مالک ادامه را تایید کرد؛ migration/79 RLS tables و guardهای اولیه، ۳۴/۳۴ تست PG17.9؛ [شواهد](B06-02-MIGRATIONS.md) |
 | B06-03 | مالک ادامه را تایید کرد؛ هسته IAM/ORG/PAT اجرایی، ۴۴ تست PG17.9؛ [شواهد و باقی‌مانده](B06-03-IAM-ORG-PAT.md) |
 | B06-03b | مالک ادامه را تایید کرد؛ onboarding/reviewer/team/catalog synthetic, M012–M013، ۵۰ تست؛ [شواهد](B06-03b-ONBOARDING-REVIEW-CATALOG.md) |
-| B06-03c تا B08 | امنیت تماس/وب و lifecycle IAM باقی؛ B06-04 شروع نشده |
+| B06-03c | مالک ادامه را تایید کرد؛ M014 و IAM local encryption/TLS/lifecycle؛ [شواهد](B06-03c-IAM-SECURITY-LIFECYCLE.md)؛ ۵۵ پاس/۱ skip browser |
+| B06-04 تا B08 | شروع نشده؛ کار بعدی SCH بعد از تایید تحویل |
 
 ## ۴. تصمیم‌های ضروری برای حفظ
 
@@ -60,9 +62,9 @@
 - مالی کلینیک در P0 دفتر عملیاتی قابل حسابرسی، دریافت/بازپرداخت و صندوق است؛ نه پردازش بانکی واقعی. سیاست‌های قیمت/مالیات/درصد و اصلاح هنوز به تایید دقیق نیاز دارند.
 - مبنای معماری B04: modular monolith TypeScript/NestJS/Fastify، PostgreSQL 17 و Kysely/pg، REST /v1 و OpenAPI، worker و outbox در DB، storage خصوصی و authorization server-side + RLS. Redis/Kafka/Kubernetes/microservices اولیه جزء طرح نیستند. این انتخاب با تایید ادامه مرحله مبنای طراحی B05 است؛ نسخه دقیق dependencies، policy gates و runtime tests در B06.
 
-## ۵. کار بعدی: B06-03c — تکمیل امنیت و lifecycle IAM
+## ۵. کار بعدی: B06-04 — سیستم نوبت‌دهی و تقویم
 
-**گیت ورود:** B05 برای ورود به B06 تایید شد؛ B06-01 و B06-02 تحویل داده شده و مالک شروع B06-03 را تایید کرد؛ هسته و گردش‌های محدود B06-03b آزمون شده‌اند؛ policy واقعی D03، contact encryption، web auth و بخشی از lifecycle هنوز بسته‌اند. B05 شامل چهار سند، DDL مرجع، OpenAPI JSON، نگاشت ۷۲ مفهوم دامنه به ۷۹ جدول، ۸۳ action، ۵۵ معیار پذیرش و ۵۸۱ حالت پایه نقش است. تست ایستا ۹ مثال DTO پاس شد؛ این نتیجه جای اجرای SQL، full OpenAPI lint، unit/integration/security یا race tests نیست. فایل [contracts/README](contracts/README.md) دستور اعتبارسنجی را دارد. تمام test matrixها planned هستند.
+**گیت ورود:** B05 برای ورود به B06 تایید شد؛ B06-01 و B06-02 تحویل داده شده و مالک شروع B06-03 را تایید کرد؛ هسته و گردش‌های محدود B06-03a/b/c آزمون شده‌اند؛ رمز تماس synthetic و web HTTPS/CSRF سمت سرور و revoke آزمون شده؛ D03 واقعی، browser E2E و امنیت تولید گیت بازند. شروع B06-04 در محیط synthetic نیاز تایید مالک دارد. B05 شامل چهار سند، DDL مرجع، OpenAPI JSON، نگاشت ۷۲ مفهوم دامنه به ۷۹ جدول، ۸۳ action، ۵۵ معیار پذیرش و ۵۸۱ حالت پایه نقش است. تست ایستا ۹ مثال DTO پاس شد؛ این نتیجه جای اجرای SQL، full OpenAPI lint، unit/integration/security یا race tests نیست. فایل [contracts/README](contracts/README.md) دستور اعتبارسنجی را دارد. تمام test matrixها planned هستند.
 
 خروجی‌های B06 به ترتیب وابستگی و commitهای کوچک:
 
@@ -70,8 +72,8 @@
 - [x] B06-02 migrationهای اجرایی از schema.sql؛ اجرای واقعی روی disposable PG17.9، نقش‌های جدا، ۷۹ جدول FORCE RLS، policy خواندن محدود سازمان، guard/immutable triggers و CI migration test. مجوزهای دامنه به use caseهای B06-03–06 موکول؛ بدون runtime access حساس. [شواهد و حدود](B06-02-MIGRATIONS.md).
 - [x] B06-03a هسته IAM/ORG/PAT: OTP fixture، rotation/revoke/context، workspace مطب مستقل، membership/site/record، invite pending، access grant fixture خواندن/لغو، private case و clinic pending case؛ ۴۴ آزمون واقعی، [شواهد](B06-03-IAM-ORG-PAT.md).
 - [x] B06-03b گردش synthetic onboarding مرکز/درمانگر، دعوت عضویت R/T، reviewer/evidence fixture، grant و authority revoke، profile/service و care team assign/revoke محدود؛ [شواهد و حدود](B06-03b-ONBOARDING-REVIEW-CATALOG.md).
-- [ ] B06-03c contact encryption، web cookie/CSRF، lifecycle باقی عضویت/مدیریت review و آزمون امنیتی؛ D03 real policy همچنان نیاز تصمیم مستقل، هیچ داده واقعی. قبل از B06-04 تکمیل و تایید شود.
-- [ ] B06-04 SCH: guard+occupancy GiST و travel/shift/series/request/attendance/encounter atomic؛ race tests دو اتصال و generic conflict؛ preserve private practice masking.
+- [x] B06-03c contact encryption synthetic، web TLS cookie/CSRF، revoke کل عضویت R/T و دعوت pending، queue reviewer؛ ۵۵ پاس/۱ skip مرورگر؛ [شواهد و حدود](B06-03c-IAM-SECURITY-LIFECYCLE.md). Browser E2E قبل از B07، D03 و سیاست تولید جداگانه بسته شوند.
+- [ ] B06-04 SCH: guard+occupancy GiST و travel/shift/series/request/attendance/encounter atomic؛ race tests دو اتصال و generic conflict؛ preserve private practice masking. بررسی اثر revoke عضویت/ارائه‌دهنده و تغییر مدت/activation خدمت روی نوبت‌های باز، بدون حذف تاریخچه.
 - [ ] B06-05 CARE/COM: plan version + materialized occurrences + outcome event، clinical notes/share، messaging/attachment/quarantine/reminder/outbox؛ tests provenance/immutable/revocation.
 - [ ] B06-06 FIN/OPS: quote/charge, receipt/refund/closure، idempotency/ledger/day locks، audit, worker lease and sync؛ policy-gated real actions deny unless approved, synthetic fixture policy explicit.
 - [ ] B06-07 OpenAPI official lint + generated typed client packages/api-contracts/api-client، DTO runtime validation و API contract parity؛ fixture seed تنها ساختگی، run scripts و tests against real PG، actual test results including skipped. Integration frontend در B07.
@@ -81,8 +83,8 @@
 
 ## ۶. مراحل پس از آن
 
-B06: 01 و 02 و 03a/03b تکمیل محلی در حدود synthetic؛ ادامه از B06-03c پس از تایید این تحویل؛ ابتدا بررسی [B06-03b](B06-03b-ONBOARDING-REVIEW-CATALOG.md)، [B06-03a](B06-03-IAM-ORG-PAT.md)، B02 D02/D03، B03 auth/domain، B05 API.
-B07: اتصال تدریجی سه اپ موبایل و دو وب به API، جایگزینی mock به صورت کنترل‌شده، حفظ طراحی و مسیرهای کاربری.
+B06: 01 و 02 و 03a/03b/03c تکمیل محلی در حدود synthetic؛ ادامه از B06-04 پس از تایید این تحویل؛ ابتدا بررسی [B06-03c](B06-03c-IAM-SECURITY-LIFECYCLE.md)، [B06-03b](B06-03b-ONBOARDING-REVIEW-CATALOG.md)، [B06-03a](B06-03-IAM-ORG-PAT.md)، B02 D02/D03، B03 auth/domain، B05 API.
+B07: ابتدا اجرای browser E2E نشست وب، سپس اتصال تدریجی سه اپ موبایل و دو وب به API، جایگزینی mock به صورت کنترل‌شده، حفظ طراحی و مسیرهای کاربری.
 B08: آزمون یکپارچه، امنیت، عملیات، بازیابی، پایلوت کنترل‌شده پس از رفع گیت‌های انتشار.
 
 ## ۷. موارد باز و توقف‌گاه

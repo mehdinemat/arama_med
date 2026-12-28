@@ -3,6 +3,7 @@ import { Module, RequestMethod, type DynamicModule } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
 import { randomUUID } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import type { Config } from './platform/config/config.js'
 import { createDatabaseProbe, type DatabaseProbe } from './platform/db/probe.js'
 import { HealthController, DB_PROBE } from './platform/http/health.js'
@@ -23,14 +24,18 @@ export interface ApiHandle {
 }
 
 export async function createApi(config: Readonly<Config>, database = createDatabaseProbe(config), delivery?: OtpDelivery): Promise<ApiHandle> {
+  const tls=config.iam?.web
+  // Explicit local TLS only. Do not trust forwarded protocol/host headers.
+  const https=tls?{key:await readFile(tls.keyFile),cert:await readFile(tls.certFile),minVersion:'TLSv1.2' as const}:undefined
   const adapter = new FastifyAdapter({
+    ...(https?{https}:{}),
     logger: false,
     bodyLimit: 16 * 1024,
     trustProxy: false,
     requestIdHeader: false,
     genReqId: () => randomUUID(),
   })
-  // Register before Nest routes; do not enable CORS, cookies, Swagger or business routes before authorization.
+  // Register before Nest routes; CORS remains disabled; cookie sessions are explicitly TLS/Origin gated.
   adapter.getInstance().addHook('onRequest', async (request, reply) => {
     reply.header('x-correlation-id', request.id)
     reply.header('cache-control', 'no-store')

@@ -1,10 +1,10 @@
-import { Controller, Get, Post, Patch, Req, Inject, HttpCode } from '@nestjs/common'
-import type { FastifyRequest } from 'fastify'
+import { Controller, Get, Post, Patch, Req, Res, Inject, HttpCode } from '@nestjs/common'
+import type { FastifyRequest, FastifyReply } from 'fastify'
 import { IamService, fail, type Json } from './service.js'
 export const IAM_SERVICE=Symbol('IAM_SERVICE')
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const date=/^\d{4}-\d{2}-\d{2}$/
-type Field='text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'|'staffRole'|'onboardingKind'|'decision'|'boolean'|'modality'|'durations'|'timestamp'
+type Field='text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'|'staffRole'|'onboardingKind'|'decision'|'boolean'|'modality'|'durations'|'timestamp'|'membershipRevokeReason'|'inviteRevokeReason'
 function check(value:unknown,type:Field):boolean {
   if(type==='uuids')return Array.isArray(value)&&value.length>=1&&value.length<=100&&value.every(v=>typeof v==='string'&&uuid.test(v))&&new Set(value).size===value.length
   if(type==='actions')return Array.isArray(value)&&value.length>=0&&value.length<=100&&value.every(v=>typeof v==='string'&&v.length>0&&v.length<=100)&&new Set(value).size===value.length
@@ -18,6 +18,8 @@ function check(value:unknown,type:Field):boolean {
     case 'login':return value==='login'
     case 'timestamp':return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.test(value)&&Number.isFinite(Date.parse(value))
     case 'modality':return ['in_person','online'].includes(value)
+    case 'membershipRevokeReason':return ['relationship_ended','access_withdrawn','security_concern','other'].includes(value)
+    case 'inviteRevokeReason':return ['issuer_cancelled','recipient_error','duplicate','other'].includes(value)
     case 'staffRole':return ['T','R'].includes(value)
     case 'onboardingKind':return ['clinic','therapist'].includes(value)
     case 'decision':return ['approve','reject'].includes(value)
@@ -60,10 +62,8 @@ function page(req:FastifyRequest,search=false):Json {
   if(q.archived!==undefined){if(q.archived!=='true'&&q.archived!=='false')fail(400);result.archived=q.archived==='true'}
   return result
 }
-const recordFields:Record<string,Field>={displayName:'text',birthDate:'date',reportedAgeMonths:'age',ageAsOf:'date'}
+const recordFields:Record<string,Field>={displayName:'text',birthDate:'date',reportedAgeMonths:'age',ageAsOf:'date',contact:'text'}
 function recordBody(req:FastifyRequest,create:boolean):Json {
-  // Contact fields require an approved encryption/key-management design; never store plaintext.
-  if(req.body&&typeof req.body==='object'&&Object.hasOwn(req.body,'contact'))fail(422)
   const b=body(req,create?{displayName:'text'}:{},recordFields,!create)
   if((b.reportedAgeMonths!==undefined)!==(b.ageAsOf!==undefined)||(b.birthDate!==undefined&&b.reportedAgeMonths!==undefined))fail(400)
   return b
@@ -72,16 +72,28 @@ function recordBody(req:FastifyRequest,create:boolean):Json {
 @Controller()
 export class IamController {
   constructor(@Inject(IAM_SERVICE) private readonly iam:IamService) {}
-  private self(req:FastifyRequest,op:string,payload:Json={}) {return this.iam.self(op,req.headers.authorization,payload,req.id)}
-  private scoped(req:FastifyRequest,op:string,payload:Json={}) {return this.iam.scoped(op,req.headers.authorization,req.headers['x-context-id'],payload,req.id)}
+  private async self(req:FastifyRequest,op:string,payload:Json={}) {return this.iam.self(op,await this.iam.credential(req),payload,req.id)}
+  private async scoped(req:FastifyRequest,op:string,payload:Json={}) {return this.iam.scoped(op,await this.iam.credential(req),req.headers['x-context-id'],payload,req.id)}
   @Post('auth/challenges') @HttpCode(200) challenge(@Req() req:FastifyRequest) {
     const b=body(req,{recipient:'text',purpose:'login'});return this.iam.challenge(b.recipient as string,req.id)
   }
   @Post('auth/challenges/:id/verify') @HttpCode(200) verify(@Req() req:FastifyRequest) {
-    const b=body(req,{code:'otp',deviceLabel:'text'});return this.iam.verify(target(req),b.code as string,b.deviceLabel as string,req.id)
+    this.iam.rejectNativeWeb(req);const b=body(req,{code:'otp',deviceLabel:'text'});return this.iam.verify(target(req),b.code as string,b.deviceLabel as string,req.id)
   }
   @Post('auth/refresh') @HttpCode(200) refresh(@Req() req:FastifyRequest) {
-    const b=body(req,{refreshToken:'text'});return this.iam.refresh(b.refreshToken as string,req.id)
+    this.iam.rejectNativeWeb(req);const b=body(req,{refreshToken:'text'});return this.iam.refresh(b.refreshToken as string,req.id)
+  }
+  @Post('auth/web/challenges/:id/verify') @HttpCode(200) webVerify(@Req() req:FastifyRequest,@Res({passthrough:true}) reply:FastifyReply) {
+    const b=body(req,{code:'otp',deviceLabel:'text'});return this.iam.webVerify(req,reply,target(req),b.code as string,b.deviceLabel as string)
+  }
+  @Post('auth/web/refresh') @HttpCode(200) webRefresh(@Req() req:FastifyRequest,@Res({passthrough:true}) reply:FastifyReply) {
+    body(req);return this.iam.webRefresh(req,reply)
+  }
+  @Get('auth/web/csrf') webCsrf(@Req() req:FastifyRequest,@Res({passthrough:true}) reply:FastifyReply) {
+    return this.iam.webCsrf(req,reply)
+  }
+  @Post('auth/web/logout') @HttpCode(200) webLogout(@Req() req:FastifyRequest,@Res({passthrough:true}) reply:FastifyReply) {
+    body(req);return this.iam.webLogout(req,reply)
   }
   @Get('me') me(@Req() req:FastifyRequest){return this.self(req,'me')}
   @Patch('me') updateMe(@Req() req:FastifyRequest){return this.self(req,'updateMe',{...body(req,{},{displayName:'text',locale:'locale'},true),...mutation(req,true)})}
@@ -100,8 +112,20 @@ export class IamController {
   @Post('onboarding/requests/:id/decide') @HttpCode(200) decideOnboarding(@Req() req:FastifyRequest) {
     return this.scoped(req,'decideOnboarding',{id:target(req),...body(req,{decision:'decision',evidenceRef:'uuid',reason:'text'}),...mutation(req)})
   }
-  @Post('workspaces/:id/invitations') @HttpCode(200) inviteMembership(@Req() req:FastifyRequest) {
-    return this.iam.invite(req.headers.authorization,req.headers['x-context-id'],{id:target(req),...body(req,{recipient:'text',role:'staffRole',siteIds:'uuids',actionIds:'actions'}),...mutation(req)},req.id,'inviteMembership')
+  @Post('workspaces/:id/invitations') @HttpCode(200) async inviteMembership(@Req() req:FastifyRequest) {
+    return this.iam.invite(await this.iam.credential(req),req.headers['x-context-id'],{id:target(req),...body(req,{recipient:'text',role:'staffRole',siteIds:'uuids',actionIds:'actions'}),...mutation(req)},req.id,'inviteMembership')
+  }
+  @Get('onboarding/requests') onboardingQueue(@Req() req:FastifyRequest) {
+    return this.scoped(req,'onboardingQueue',page(req))
+  }
+  @Get('records/:id/identity-reviews') identityReviews(@Req() req:FastifyRequest) {
+    return this.scoped(req,'identityReviews',{id:target(req),...page(req)})
+  }
+  @Post('memberships/:id/revoke') @HttpCode(200) revokeMembership(@Req() req:FastifyRequest) {
+    return this.scoped(req,'revokeMembership',{id:target(req),...body(req,{reason:'membershipRevokeReason'}),...mutation(req,true)})
+  }
+  @Post('invitations/:id/revoke') @HttpCode(200) revokeInvitation(@Req() req:FastifyRequest) {
+    return this.scoped(req,'revokeInvitation',{id:target(req),...body(req,{reason:'inviteRevokeReason'}),...mutation(req)})
   }
   @Post('identity-reviews/:id/decide') @HttpCode(200) decideReview(@Req() req:FastifyRequest) {
     return this.scoped(req,'decideReview',{id:target(req),...body(req,{decision:'decision',evidenceRef:'uuid',reason:'text'}),...mutation(req)})
@@ -145,11 +169,11 @@ export class IamController {
   @Post('records/:id/sites') @HttpCode(200) linkSite(@Req() req:FastifyRequest){return this.scoped(req,'linkSite',{id:target(req),...body(req,{siteId:'uuid',reason:'text'}),...mutation(req)})}
   @Post('records/:id/cases') @HttpCode(200) createCase(@Req() req:FastifyRequest){return this.scoped(req,'createCase',{id:target(req),...body(req,{category:'text'}),...mutation(req)})}
   @Get('cases/:id') readCase(@Req() req:FastifyRequest){return this.scoped(req,'case',{id:target(req)})}
-  @Post('records/:id/access-invitations') @HttpCode(200) invitePatient(@Req() req:FastifyRequest){
-    return this.iam.invite(req.headers.authorization,req.headers['x-context-id'],{id:target(req),...body(req,{recipient:'text',kind:'kind',actionIds:'actions'}),...mutation(req)},req.id)
+  @Post('records/:id/access-invitations') @HttpCode(200) async invitePatient(@Req() req:FastifyRequest){
+    return this.iam.invite(await this.iam.credential(req),req.headers['x-context-id'],{id:target(req),...body(req,{recipient:'text',kind:'kind',actionIds:'actions'}),...mutation(req)},req.id)
   }
-  @Post('invitations/:id/accept') @HttpCode(200) acceptInvitation(@Req() req:FastifyRequest){
-    return this.iam.accept(req.headers.authorization,{id:target(req),...body(req,{token:'text'}),...mutation(req)},req.id)
+  @Post('invitations/:id/accept') @HttpCode(200) async acceptInvitation(@Req() req:FastifyRequest){
+    return this.iam.accept(await this.iam.credential(req),{id:target(req),...body(req,{token:'text'}),...mutation(req)},req.id)
   }
   @Post('records/:id/access-grants') @HttpCode(200) verifyGrant(@Req() req:FastifyRequest){
     return this.scoped(req,'verifyGrant',{id:target(req),...body(req,{invitationId:'uuid',reviewId:'uuid',actionIds:'actions'}),...mutation(req)})
