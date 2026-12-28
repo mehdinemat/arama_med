@@ -64,12 +64,12 @@ export class IamService {
       refreshHash:this.hash('refresh',refreshToken)},correlation)
     return {...result,accessToken,refreshToken}
   }
-  async invite(bearer:unknown,context:unknown,body:Json,correlation:string) {
+  async invite(bearer:unknown,context:unknown,body:Json,correlation:string,op='invitePatient') {
     const recipient=body.recipient
     if(typeof recipient!=='string'||!syntheticRecipient.test(recipient))fail(400)
     const token=randomBytes(32).toString('base64url')
     const {recipient: _recipient,...intent}=body
-    const result=await this.scoped('invitePatient',bearer,context,{...intent,recipientHash:this.hash('recipient',recipient),tokenHash:this.hash('invitation',token)},correlation)
+    const result=await this.scoped(op,bearer,context,{...intent,recipientHash:this.hash('recipient',recipient),tokenHash:this.hash('invitation',token)},correlation)
     const {deliver,...view}=result
     if(deliver===true&&typeof view.id==='string')await this.delivery.invitation?.(recipient,token,view.id)
     return view
@@ -85,13 +85,18 @@ export class IamService {
     return Buffer.from(this.hash('access',header.slice(7)),'hex')
   }
   self(op:string,bearer:unknown,body:Json,correlation:string) {
-    return this.invoke(this.identity,'SELECT arama.b603_identity($1,$2::bytea,$3::jsonb,$4::uuid) AS value',
+    const extended=['requestOnboarding','readOnboarding','acceptInvitation'].includes(op)
+    const query=op==='privatePractice'?'SELECT arama.b603c_identity($1,$2::bytea,$3::jsonb,$4::uuid) AS value':extended?'SELECT arama.b603b_identity($1,$2::bytea,$3::jsonb,$4::uuid) AS value':'SELECT arama.b603_identity($1,$2::bytea,$3::jsonb,$4::uuid) AS value'
+    return this.invoke(this.identity,query,
       [op,this.access(bearer),JSON.stringify(body),correlation])
   }
   scoped(op:string,bearer:unknown,context:unknown,body:Json,correlation:string) {
     const access=this.access(bearer)
     if(typeof context!=='string'||!uuidPattern.test(context)) fail(400)
-    return this.invoke(this.tenant,'SELECT arama.b603_tenant($1,$2::bytea,$3::uuid,$4::jsonb,$5::uuid) AS value',
+    const extended=['decideOnboarding','inviteMembership','decideReview','verifyGrant','revokeGrant','team'].includes(op)
+    const catalog=['readProfile','updateProfile','services','createService','updateService','assignProvider'].includes(op)
+    const query=catalog?'SELECT arama.b603c_catalog($1,$2::bytea,$3::uuid,$4::jsonb,$5::uuid) AS value':extended?'SELECT arama.b603b_tenant($1,$2::bytea,$3::uuid,$4::jsonb,$5::uuid) AS value':'SELECT arama.b603_tenant($1,$2::bytea,$3::uuid,$4::jsonb,$5::uuid) AS value'
+    return this.invoke(this.tenant,query,
       [op,access,context,JSON.stringify(body),correlation])
   }
 }

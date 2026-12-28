@@ -16981,6 +16981,11 @@
             "minLength": 1,
             "maxLength": 500
           },
+          "role": {
+            "type": "string",
+            "enum": ["T", "R"],
+            "description": "B06-03b synthetic clinic staff invitation; explicit therapist or reception role, no management escalation."
+          },
           "siteIds": {
             "type": "array",
             "items": {
@@ -17001,6 +17006,7 @@
         },
         "required": [
           "recipient",
+          "role",
           "siteIds",
           "actionIds"
         ]

@@ -4,16 +4,23 @@ import { IamService, fail, type Json } from './service.js'
 export const IAM_SERVICE=Symbol('IAM_SERVICE')
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const date=/^\d{4}-\d{2}-\d{2}$/
-type Field='text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'
+type Field='text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'|'staffRole'|'onboardingKind'|'decision'|'boolean'|'modality'|'durations'|'timestamp'
 function check(value:unknown,type:Field):boolean {
   if(type==='uuids')return Array.isArray(value)&&value.length>=1&&value.length<=100&&value.every(v=>typeof v==='string'&&uuid.test(v))&&new Set(value).size===value.length
   if(type==='actions')return Array.isArray(value)&&value.length>=0&&value.length<=100&&value.every(v=>typeof v==='string'&&v.length>0&&v.length<=100)&&new Set(value).size===value.length
+  if(type==='durations')return Array.isArray(value)&&value.length>=1&&value.length<=100&&value.every(v=>Number.isSafeInteger(v)&&v>0)&&new Set(value).size===value.length
+  if(type==='boolean')return typeof value==='boolean'
   if(type==='age')return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=2400
   if(typeof value!=='string')return false
   switch(type) {
     case 'uuid':return uuid.test(value)
     case 'date':return date.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value&&value<='2100-01-01'
     case 'login':return value==='login'
+    case 'timestamp':return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.test(value)&&Number.isFinite(Date.parse(value))
+    case 'modality':return ['in_person','online'].includes(value)
+    case 'staffRole':return ['T','R'].includes(value)
+    case 'onboardingKind':return ['clinic','therapist'].includes(value)
+    case 'decision':return ['approve','reject'].includes(value)
     case 'kind':return ['self','caregiver'].includes(value)
     case 'otp':return /^\d{6}$/.test(value)
     case 'locale':return ['fa','en'].includes(value)
@@ -83,6 +90,42 @@ export class IamController {
   @Post('me/sessions/:id/revoke') @HttpCode(200) revoke(@Req() req:FastifyRequest){body(req);return this.self(req,'revokeSession',{id:target(req)})}
   @Post('workspaces/private-practice') @HttpCode(200) privatePractice(@Req() req:FastifyRequest){
     return this.self(req,'privatePractice',{...body(req,{name:'text',timezone:'zone'}),...mutation(req)})
+  }
+  @Post('onboarding/requests') @HttpCode(200) requestOnboarding(@Req() req:FastifyRequest) {
+    return this.self(req,'requestOnboarding',{...body(req,{kind:'onboardingKind',name:'text',timezone:'zone'}),...mutation(req)})
+  }
+  @Get('onboarding/requests/:id') readOnboarding(@Req() req:FastifyRequest) {
+    return this.self(req,'readOnboarding',{id:target(req)})
+  }
+  @Post('onboarding/requests/:id/decide') @HttpCode(200) decideOnboarding(@Req() req:FastifyRequest) {
+    return this.scoped(req,'decideOnboarding',{id:target(req),...body(req,{decision:'decision',evidenceRef:'uuid',reason:'text'}),...mutation(req)})
+  }
+  @Post('workspaces/:id/invitations') @HttpCode(200) inviteMembership(@Req() req:FastifyRequest) {
+    return this.iam.invite(req.headers.authorization,req.headers['x-context-id'],{id:target(req),...body(req,{recipient:'text',role:'staffRole',siteIds:'uuids',actionIds:'actions'}),...mutation(req)},req.id,'inviteMembership')
+  }
+  @Post('identity-reviews/:id/decide') @HttpCode(200) decideReview(@Req() req:FastifyRequest) {
+    return this.scoped(req,'decideReview',{id:target(req),...body(req,{decision:'decision',evidenceRef:'uuid',reason:'text'}),...mutation(req)})
+  }
+  @Post('cases/:id/team') @HttpCode(200) team(@Req() req:FastifyRequest) {
+    return this.scoped(req,'team',{id:target(req),...body(req,{membershipId:'uuid',practitionerId:'uuid',actions:'actions',enabled:'boolean',reason:'text'}),...mutation(req,true)})
+  }
+  @Get('practitioners/:id') readProfile(@Req() req:FastifyRequest) {
+    return this.scoped(req,'readProfile',{id:target(req)})
+  }
+  @Patch('practitioners/:id') updateProfile(@Req() req:FastifyRequest) {
+    return this.scoped(req,'updateProfile',{id:target(req),...body(req,{profession:'text',specialties:'actions'}),...mutation(req,true)})
+  }
+  @Get('sites/:id/services') services(@Req() req:FastifyRequest) {
+    return this.scoped(req,'services',{id:target(req),...page(req)})
+  }
+  @Post('sites/:id/services') @HttpCode(200) createService(@Req() req:FastifyRequest) {
+    return this.scoped(req,'createService',{id:target(req),...body(req,{name:'text',category:'text',modality:'modality',durationsMinutes:'durations'}),...mutation(req)})
+  }
+  @Patch('services/:id') updateService(@Req() req:FastifyRequest) {
+    return this.scoped(req,'updateService',{id:target(req),...body(req,{},{name:'text',durationsMinutes:'durations',active:'boolean'},true),...mutation(req,true)})
+  }
+  @Post('services/:id/providers') @HttpCode(200) assignProvider(@Req() req:FastifyRequest) {
+    return this.scoped(req,'assignProvider',{id:target(req),...body(req,{siteId:'uuid',practitionerId:'uuid',membershipId:'uuid',startsAt:'timestamp'}),...mutation(req)})
   }
   @Get('workspaces/:id') workspace(@Req() req:FastifyRequest){return this.scoped(req,'workspace',{id:target(req)})}
   @Patch('workspaces/:id') updateWorkspace(@Req() req:FastifyRequest){return this.scoped(req,'updateWorkspace',{id:target(req),...body(req,{name:'text'}),...mutation(req,true)})}
