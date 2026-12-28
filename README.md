@@ -84,6 +84,8 @@ pnpm test
 
 ## مستندات پروژه
 
+[نقشه طراحی بک‌اند مشترک و مرحله B02](docs/backend/README.md) — نیازمندی‌ها، تصمیم‌های باز و معیارهای پذیرش سه اپ.
+
 | Handoff | Files |
 | --- | --- |
 | Product scope and research | [Product spec](docs/PRODUCT_SPEC.md) |
