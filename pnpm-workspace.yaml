@@ -1,5 +1,6 @@
 packages:
   - apps/*
+  - "!apps/clinic" # Expo app uses its tested standalone npm lockfile.
   - packages/*
 
 onlyBuiltDependencies:
