@@ -1,0 +1,80 @@
+concept	table	policy_family
+Person	person	identity
+ContactPoint	contact_point	identity
+Account	account	identity
+Account credential	credential	identity
+AuthChallenge	auth_challenge	identity
+Session	session	identity
+Session refresh history	session_rotation	identity
+Workspace	workspace	org
+Site	site	site
+Membership	membership	membership
+MembershipScope	membership_scope	membership
+PermissionGrant	permission_grant	membership
+PractitionerProfile	practitioner_profile	profile
+ServiceOffering	service_offering	site
+ServiceProviderAssignment	service_provider_assignment	site
+PriceRuleVersion	price_rule_version	finance
+PatientSubject	patient_subject	identity
+PatientRecord / AgeSnapshot	patient_record	record
+PatientSiteAccess	patient_site_access	record
+PatientAccessGrant	patient_access_grant	patient_grant
+PatientAccessGrant explicit record scope	patient_grant_scope	patient_grant
+Invitation	invitation	invitation
+IdentityLinkReview	identity_link_review	identity_review
+CareCase	care_case	case
+CareTeamAssignment	care_team_assignment	case
+ShiftRule	shift_rule	schedule
+AvailabilityException	availability_exception	schedule
+PrivateBlock	private_block	private
+TravelPolicy	travel_policy	schedule
+BookingSeries	booking_series	schedule
+Appointment	appointment	schedule
+Global capacity guard	resource_guard	capacity_internal
+Capacity exclusion ledger	occupancy	capacity_internal
+AppointmentEvent	appointment_event	schedule
+AttendanceEvent	attendance_event	schedule
+BookingRequest	booking_request	schedule
+BookingDecision	booking_decision	schedule
+ClinicalEncounter	clinical_encounter	clinical
+ClinicalGoal	clinical_goal	clinical
+GoalAssessment	goal_assessment	clinical
+ClinicalNote	clinical_note	note
+NoteRevision	note_revision	note
+ExerciseDefinition	exercise_definition	exercise
+ExerciseVersion	exercise_version	exercise
+ExerciseFavorite	exercise_favorite	self
+PlanTemplate (P1)	plan_template	self
+TreatmentPlan	treatment_plan	clinical
+PlanRevision	plan_revision	published
+PrescriptionItem	prescription_item	published
+ExerciseOccurrence	exercise_occurrence	published
+OutcomeRecord	outcome_record	outcome
+OutcomeEvent	outcome_event	outcome
+ClinicalShareGrant	clinical_share_grant	share
+Conversation	conversation	conversation
+ConversationParticipant	conversation_participant	conversation
+Message	message	conversation
+MessageReceipt	message_receipt	conversation
+FollowUpTask	followup_task	clinical
+Reminder	reminder	reminder
+Attachment	attachment	asset
+AttachmentLink	attachment_link	asset_link
+NotificationPreference	notification_preference	self
+Notification	notification	self
+DeliveryAttempt	delivery_attempt	worker
+VisitCharge	visit_charge	finance
+ChargeAdjustment	charge_adjustment	finance
+CashDay	cash_day	finance
+OperationRecord	operation_record	operations
+MoneyMovement	money_movement	finance
+RefundAllocation	refund_allocation	finance
+Receipt	receipt	finance
+CashClosure	cash_closure	finance
+DomainEvent	domain_event	worker
+Outbox lease/job	outbox_job	worker
+AuditEvent	audit_event	audit
+ClientSyncCheckpoint	client_sync_checkpoint	self
+ExportJob (P1)	export_job	export
+ActorContext	actor_context	self
+PriceQuote	price_quote	finance

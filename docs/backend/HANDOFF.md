@@ -1,6 +1,6 @@
 # Arama — نقطه شروع و تحویل کار به مدل بعدی
 
-**وضعیت: ۲۸ دسامبر ۲۰۲۶ · B01–B03 تکمیل شده‌اند؛ B04 طراحی شده و در انتظار تایید مالک است. B05 و پیاده‌سازی شروع نشده‌اند.**
+**وضعیت: ۲۸ دسامبر ۲۰۲۶ · B01–B04 مبنای تاییدشدهٔ طراحی‌اند؛ B05 تکمیل و در انتظار تایید مالک است؛ B06 پیاده‌سازی هنوز شروع نشده است.**
 
 این سند منبع جاری وضعیت پروژه است. مدل جدید با خواندن آن و لینک‌های زیر، بدون تاریخچه چت می‌تواند ادامه بدهد. مبنای تغییرات شاخه main همین مخزن است؛ قبل از تغییر، وضعیت واقعی Git و مسیرهای سورس را بررسی کنید.
 
@@ -13,7 +13,9 @@
 | ۳ | [B01 شناخت فرانت](B01-FRONTEND-DISCOVERY.md) | تحلیل تاریخی UI و شکاف‌های بک‌اند |
 | ۴ | [B02 نیازمندی](B02-REQUIREMENTS.md)، [تصمیم محصول](B02-DECISIONS.md)، [پذیرش](B02-ACCEPTANCE.md) | ۵۵ نیازمندی، ۵۵ معیار پذیرش و ۱۶ تصمیم/موضوع محصول |
 | ۵ | [B03 دامنه](B03-DOMAIN.md)، [مجوزها](B03-AUTHORIZATION.md)، [چرخه‌ها](B03-LIFECYCLES.md)، [نماهای کلاینت](B03-CLIENT-PROJECTIONS.md)، [ردیابی](B03-TRACEABILITY.md) | مدل منطقی، قواعد سازگاری، دسترسی، رفتار و ردگیری |
-| ۶ | [B04 معماری](B04-ARCHITECTURE.md)، [ADR فناوری](B04-TECH-DECISIONS.md)، [تراکنش](B04-CONSISTENCY.md)، [امنیت و عملیات](B04-SECURITY-OPERATIONS.md) | پیشنهاد فنی برای تایید؛ مبنای طراحی B05 پس از تصویب |
+| ۶ | [B04 معماری](B04-ARCHITECTURE.md)، [ADR فناوری](B04-TECH-DECISIONS.md)، [تراکنش](B04-CONSISTENCY.md)، [امنیت و عملیات](B04-SECURITY-OPERATIONS.md) | مبنای فنی تاییدشده برای ادامه طراحی |
+
+| ۷ | [B05 دیتابیس](B05-DATABASE.md)، [API](B05-API.md)، [مهاجرت](B05-MIGRATIONS.md)، [آزمون](B05-TEST-PLAN.md)، [قرارداد ماشین‌خوان](contracts/README.md) | DDL مرجع ۷۹ جدول، OpenAPI ۱۳۵ عملیات، نگاشت مجوز و معیار پذیرش؛ طرح در انتظار تایید برای اجرای B06 |
 
 در صورت نیاز به جزئیات تجربه کاربری، از مستندات لینک‌شده در README ریشه و [قرارداد قدیمی پیشنهادی API](../API_SPEC.md) و سورس واقعی استفاده کنید. در تعارض، نیازمندی/تصمیم تاییدشده و طراحی جدید مقدم بر mock یا پیشنهاد تاریخی است. هر تعارض حل‌نشده را ثبت کنید؛ حدس را به تصمیم تاییدشده تبدیل نکنید.
 
@@ -37,8 +39,9 @@
 | اضافه کردن کلینیک | 54ee339؛ apps/clinic؛ ۱۴/۱۴ آزمون محلی کلینیک در بررسی قبلی موفق، نه تست بک‌اند |
 | B02 | 0b24272؛ مالک پیش‌فرض‌های پیشنهادی را برای ادامه طراحی تایید کرد؛ جزئیات باز همچنان باز |
 | B03 | feca3b0؛ مالک پس از سوال مطب مستقل ادامه به B04 را تایید کرد |
-| B04 | مستندات معماری تهیه شده‌اند؛ نسخه Git جاری فایل‌ها مرجع است؛ هنوز تایید صریح معماری/فناوری ثبت نشده |
-| B05–B08 | شروع نشده‌اند |
+| B04 | 40e533d؛ مالک پس از تحویل معماری گفت «بریم مرحله بعد»، تایید استفاده به عنوان مبنای طراحی B05 (نه تولید واقعی) |
+| B05 | طراحی DDL/contract و migration/test plan تکمیل؛ بررسی ایستا PASS، SQL و backend runtime اجرا نشده؛ در انتظار تایید مالک |
+| B06–B08 | شروع نشده‌اند |
 
 ## ۴. تصمیم‌های ضروری برای حفظ
 
@@ -48,24 +51,28 @@
 - تقویم ظرفیت یک درمانگر میان تمام workspaceها را امن و تراکنشی کنترل می‌کند؛ تغییر درخواست نوبت با تغییر قطعی نوبت یکسان نیست.
 - نسخه تجویز منتشرشده، نتیجه ثبت‌شده، اصلاح قابل ردیابی و تاریخچه حسابرسی؛ نتیجه ناموجود معادل انجام‌نشده نیست.
 - مالی کلینیک در P0 دفتر عملیاتی قابل حسابرسی، دریافت/بازپرداخت و صندوق است؛ نه پردازش بانکی واقعی. سیاست‌های قیمت/مالیات/درصد و اصلاح هنوز به تایید دقیق نیاز دارند.
-- پیشنهاد B04: modular monolith TypeScript/NestJS/Fastify، PostgreSQL 17 و Kysely/pg، REST /v1 و OpenAPI، worker و outbox در DB، storage خصوصی و authorization server-side + RLS. Redis/Kafka/Kubernetes/microservices اولیه جزء طرح نیستند. این خط فناوری بعد از تصویب مالک مبنا می‌شود.
+- مبنای معماری B04: modular monolith TypeScript/NestJS/Fastify، PostgreSQL 17 و Kysely/pg، REST /v1 و OpenAPI، worker و outbox در DB، storage خصوصی و authorization server-side + RLS. Redis/Kafka/Kubernetes/microservices اولیه جزء طرح نیستند. این انتخاب با تایید ادامه مرحله مبنای طراحی B05 است؛ نسخه دقیق dependencies، policy gates و runtime tests در B06.
 
-## ۵. کار بعدی: B05 — طرح قرارداد و مدل ذخیره‌سازی
+## ۵. کار بعدی: B06 — پیاده‌سازی بک‌اند
 
-**گیت ورود:** تایید B04 یا اصلاح آن توسط مالک. بعد از تایید، قبل از هر پیاده‌سازی، این خروجی‌ها را در همین پوشه تهیه کنید:
+**گیت ورود:** تایید طرح B05 یا اصلاح آن توسط مالک. B05 شامل چهار سند، DDL مرجع، OpenAPI JSON، نگاشت ۷۲ مفهوم دامنه به ۷۹ جدول، ۸۳ action، ۵۵ معیار پذیرش و ۵۸۱ حالت پایه نقش است. تست ایستا ۹ مثال DTO پاس شد؛ این نتیجه جای اجرای SQL، full OpenAPI lint، unit/integration/security یا race tests نیست. فایل [contracts/README](contracts/README.md) دستور اعتبارسنجی را دارد. تمام test matrixها planned هستند.
 
-- [ ] B05-DATABASE.md و schema قابل بررسی: مدل فیزیکی موجودیت‌های B03، کلیدها، FK، tenant scope، constraintها، ایندکس‌ها، تراکنش‌ها و سیاست RLS/role؛ طرح جلوگیری از double-booking و تراکنش مالی.
-- [ ] B05-API.md و OpenAPI machine-readable: قرارداد REST /v1، operationهای لازم برای سه کلاینت، mapping اکشن‌های B03، request/response و projectionهای مجاز، auth، error، pagination، idempotency و optimistic revision؛ انواع زمان، timezone و money.
-- [ ] B05-MIGRATIONS.md: ترتیب migration، bootstrap و seed فقط ساختگی، ارتقا/بازگشت و جداسازی محیط‌ها؛ plan برای outbox، asset states و secrets.
-- [ ] B05-TEST-PLAN.md و traceability: نگاشت تمام ۵۵ معیار پذیرش B02 به endpoint/constraint/test، قواعد و مجوزهای B03 به contract و تست منفی، تست concurrency و امنیت با PostgreSQL واقعی برای مرحله اجرا.
-- [ ] بررسی انطباق contracts با سورس فرانت و اختلاف‌های mock بدون تغییر UI؛ مشخص کردن adapter/typed client plan برای B07.
-- [ ] بازبینی سازگاری فایل‌ها، ثبت تصمیم‌های جدید/باز و به‌روزکردن README و HANDOFF. دریافت تایید B05 قبل از B06.
+خروجی‌های B06 به ترتیب وابستگی و commitهای کوچک:
 
-**شرط خروج B05:** مدل ذخیره‌سازی و API قابل اجرا و قابل اعتبارسنجی در B06، پوشش قابل ردیابی همه معیارها، نبود تعارض پنهان بین roleها یا workspaceها، فهرست صریح تصمیم‌های باز و تایید مالک. B05 هنوز deployment واقعی نیست.
+- [ ] B06-01 اسکلت services/backend با Node.js 24 LTS + NestJS/Fastify/TypeScript، Kysely/pg، پن workspace (clinic مستقل)، API/worker و config امن؛ نسخه‌های dependency سازگار و pin، .env.sample بدون secret، اجرای dev و Docker Compose PostgreSQL 17/storage/provider mocks.
+- [ ] B06-02 migrationهای reviewed از schema.sql طبق B05-MIGRATIONS؛ اجرای واقعی روی disposable PG، roleها و RLS policyهای granular (DDL مرجع fail-closed)، indexes/constraint triggers/guards و immutable history؛ CI migration + policy tests.
+- [ ] B06-03 IAM/ORG/PAT: challenge/rotation/context، workspace مطب مستقل، membership/site/record/access grant/team، reviewer policy gates؛ test allow/deny و no self escalation.
+- [ ] B06-04 SCH: guard+occupancy GiST و travel/shift/series/request/attendance/encounter atomic؛ race tests دو اتصال و generic conflict؛ preserve private practice masking.
+- [ ] B06-05 CARE/COM: plan version + materialized occurrences + outcome event، clinical notes/share، messaging/attachment/quarantine/reminder/outbox؛ tests provenance/immutable/revocation.
+- [ ] B06-06 FIN/OPS: quote/charge, receipt/refund/closure، idempotency/ledger/day locks، audit, worker lease and sync؛ policy-gated real actions deny unless approved, synthetic fixture policy explicit.
+- [ ] B06-07 OpenAPI official lint + generated typed client packages/api-contracts/api-client، DTO runtime validation و API contract parity؛ fixture seed تنها ساختگی، run scripts و tests against real PG، actual test results including skipped. Integration frontend در B07.
+- [ ] به‌روزرسانی مستندات، accepted/revised ADRها، traceable test evidence و handoff؛ دریافت تایید B06 پیش از تغییر کلاینت‌ها.
+
+**شرط خروج B06:** API و worker local عملیاتی با داده مصنوعی، migrations executable از صفر و upgrade، authorization default deny + race/rollback/ledger constraints و coverage مستند P0، OpenAPI/client تولیدشده، no real data/provider/deployment؛ موارد P1 و policyهای باز منع، ثبت نتیجه واقعی تست‌ها. اگر محیط PG واقعی یا dependency access موجود نیست، blocker مشخص و از ادعای اجرای موفق پرهیز شود.
 
 ## ۶. مراحل پس از آن
 
-B06: پس از تایید B05، پیاده‌سازی services/backend و قرارداد/کلاینت مشترک، محیط development، مهاجرت و تست واقعی با داده ساختگی؛ نسخه دقیق dependencies و دستورهای اجرا.
+B06: پیاده‌سازی بر اساس چک‌لیست بالا، پس از تایید B05.
 B07: اتصال تدریجی سه اپ موبایل و دو وب به API، جایگزینی mock به صورت کنترل‌شده، حفظ طراحی و مسیرهای کاربری.
 B08: آزمون یکپارچه، امنیت، عملیات، بازیابی، پایلوت کنترل‌شده پس از رفع گیت‌های انتشار.
 
