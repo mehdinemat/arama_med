@@ -23,7 +23,7 @@ on:
 permissions:
   contents: read
 jobs:
-  scaffold:
+  backend:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -37,7 +37,7 @@ jobs:
       - uses: pnpm/action-setup@v4
       - run: pnpm install --filter @arama/backend --frozen-lockfile
       - run: pnpm backend:typecheck
-      - name: Run tests on disposable local PostgreSQL 17
+      - name: Run migration and synthetic IAM tests on disposable PostgreSQL 17
         shell: bash
         run: |
           set -eu

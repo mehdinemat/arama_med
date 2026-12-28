@@ -26,6 +26,7 @@ export class SafeHttpErrorFilter implements ExceptionFilter {
     const proposed = error instanceof HttpException ? error.getStatus() : 500
     const status = Object.hasOwn(safeErrors, proposed) ? proposed : 500
     const [code, message] = safeErrors[status] ?? safeErrors[500]!
+    if (status === 429) reply.header('retry-after', '30')
     // Never echo exception messages, raw URL, raw validation errors or request body.
     void reply.code(status).send({ code, message, correlationId: request.id })
   }

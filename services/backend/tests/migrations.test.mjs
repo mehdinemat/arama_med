@@ -68,9 +68,9 @@ test('fresh PostgreSQL: transactional migrations, upgrade/backfill, RLS, constra
     const context=await insert("INSERT INTO actor_context(account_id,role,workspace_id,membership_id,site_id) VALUES ($1,'T',$2,$3,$4)",[account,a,membership,a1])
     const session=await insert("INSERT INTO session(account_id,device_ref,device_label,access_digest,refresh_digest,family_id,expires_at,refresh_expires_at) VALUES ($1,'fake','fake',$2,$3,$4,now()+interval '1 hour',now()+interval '1 day')",[account,randomBytes(32),randomBytes(32),randomUUID()])
     await t.test('upgrade with existing identities and verify checksum/idempotency',async()=>{
-      const result=await runMigrations(env)
+      const result=await runMigrations(env,'010_schema_ready')
       assert.equal(result.filter(r=>r.status==='Success').length,7)
-      assert.equal((await runMigrations(env)).length,0)
+      assert.equal((await runMigrations(env,'010_schema_ready')).length,0)
       const saved=(await q("SELECT sha256 FROM arama_meta.migration_digest WHERE name='001_bootstrap'")).rows[0].sha256
       await q("UPDATE arama_meta.migration_digest SET sha256=repeat('0',64) WHERE name='001_bootstrap'")
       try { await assert.rejects(()=>runMigrations(env),/digest mismatch/) }

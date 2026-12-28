@@ -11,11 +11,14 @@ services:
       POSTGRES_PASSWORD: "${ARAMA_POSTGRES_ADMIN_PASSWORD:?Set a synthetic local admin password}"
       ARAMA_PROBE_PASSWORD: "${ARAMA_POSTGRES_PROBE_PASSWORD:?Set a different synthetic local probe password}"
       ARAMA_MIGRATOR_PASSWORD: "${ARAMA_POSTGRES_MIGRATOR_PASSWORD:?Set a distinct local migrator password}"
+      ARAMA_IDENTITY_PASSWORD: "${ARAMA_POSTGRES_IDENTITY_PASSWORD:-}"
+      ARAMA_TENANT_PASSWORD: "${ARAMA_POSTGRES_TENANT_PASSWORD:-}"
       POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
     volumes:
       - arama_dev_pgdata:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
       - ./postgres/bootstrap-migrations.sql:/opt/arama/bootstrap-migrations.sql:ro
+      - ./postgres/bootstrap-iam.sql:/opt/arama/bootstrap-iam.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U arama_local_admin -d $$POSTGRES_DB"]
       interval: 5s

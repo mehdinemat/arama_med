@@ -1,9 +1,11 @@
+import { loadIamConfig, type IamConfig } from './iam-config.js'
 export type AppEnvironment = 'development' | 'test'
 export interface Config {
   environment: AppEnvironment
   httpHost: '127.0.0.1' | '::1'
   httpPort: number
   databaseUrl?: string
+  iam?: Readonly<IamConfig>
   dbPoolMax: number
   dbTimeoutMs: number
   workerIntervalMs: number
@@ -54,11 +56,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Readonly<Confi
   if (env.NODE_ENV && !['development', 'test'].includes(env.NODE_ENV)) throw new ConfigurationError('NODE_ENV')
   const httpHost = env.ARAMA_HTTP_HOST ?? '127.0.0.1'
   if (httpHost !== '127.0.0.1' && httpHost !== '::1') throw new ConfigurationError('ARAMA_HTTP_HOST')
+  const iam = loadIamConfig(env, environment)
   const config: Config = {
     environment,
     httpHost,
     httpPort: integer(env, 'ARAMA_HTTP_PORT', 3100, environment === 'test' ? 0 : 1024, 65535),
     databaseUrl: databaseUrl(env.ARAMA_DATABASE_URL, environment),
+    ...(iam ? { iam } : {}),
     dbPoolMax: integer(env, 'ARAMA_DB_POOL_MAX', 4, 1, 10),
     dbTimeoutMs: integer(env, 'ARAMA_DB_TIMEOUT_MS', 2000, 100, 10000),
     workerIntervalMs: integer(env, 'ARAMA_WORKER_INTERVAL_MS', 5000, 100, 60000),

@@ -7,11 +7,13 @@ import type { Config } from './platform/config/config.js'
 import { createDatabaseProbe, type DatabaseProbe } from './platform/db/probe.js'
 import { HealthController, DB_PROBE } from './platform/http/health.js'
 import { SafeHttpErrorFilter } from './platform/http/errors.js'
+import { IamController, IAM_SERVICE } from './modules/iam/controller.js'
+import { IamService, type OtpDelivery } from './modules/iam/service.js'
 
 @Module({})
 class AppModule {
-  static withProbe(database: DatabaseProbe): DynamicModule {
-    return { module: AppModule, controllers: [HealthController], providers: [{ provide: DB_PROBE, useValue: database }] }
+  static withProbe(database: DatabaseProbe, iam?: IamService): DynamicModule {
+    return { module: AppModule, controllers: [HealthController, ...(iam ? [IamController] : [])], providers: [{ provide: DB_PROBE, useValue: database }, ...(iam ? [{provide:IAM_SERVICE,useValue:iam}] : [])] }
   }
 }
 
@@ -20,7 +22,7 @@ export interface ApiHandle {
   close(): Promise<void>
 }
 
-export async function createApi(config: Readonly<Config>, database = createDatabaseProbe(config)): Promise<ApiHandle> {
+export async function createApi(config: Readonly<Config>, database = createDatabaseProbe(config), delivery?: OtpDelivery): Promise<ApiHandle> {
   const adapter = new FastifyAdapter({
     logger: false,
     bodyLimit: 16 * 1024,
@@ -35,13 +37,14 @@ export async function createApi(config: Readonly<Config>, database = createDatab
     reply.header('x-content-type-options', 'nosniff')
     reply.header('referrer-policy', 'no-referrer')
   })
+  const iam = config.iam ? new IamService(config, delivery) : undefined
   let app: NestFastifyApplication | undefined
   let closed: Promise<void> | undefined
   const close = () => closed ??= (async () => {
-    try { await app?.close() } finally { await database.close() }
+    try { await app?.close() } finally { await Promise.all([database.close(), iam?.close()]) }
   })()
   try {
-    app = await NestFactory.create<NestFastifyApplication>(AppModule.withProbe(database), adapter, {
+    app = await NestFactory.create<NestFastifyApplication>(AppModule.withProbe(database, iam), adapter, {
       logger: false,
       abortOnError: false,
     })

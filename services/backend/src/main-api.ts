@@ -20,7 +20,7 @@ try {
   process.once('SIGINT', () => { void shutdown() })
   process.once('SIGTERM', () => { void shutdown() })
   await handle.app.listen(config.httpPort, config.httpHost)
-  process.stdout.write('arama-api: local scaffold started\n')
+  process.stdout.write('arama-api: local service started\n')
 } catch (error) {
   process.stderr.write(error instanceof ConfigurationError ? error.message + '\n' : 'arama-api: startup failed\n')
   await shutdown()
