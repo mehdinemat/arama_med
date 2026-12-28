@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev:patient": "pnpm --filter @arama/patient dev",
     "dev:therapist": "pnpm --filter @arama/therapist dev",
-    "build": "turbo run build && node scripts/stage.mjs",
+    "build": "turbo run build --filter=\"!@arama/backend\" && node scripts/stage.mjs",
     "build:therapist": "turbo run build --filter=@arama/therapist",
     "build:patient": "turbo run build --filter=@arama/patient",
     "build:mobile": "pnpm build:therapist",
@@ -18,7 +18,16 @@
     "export:motion": "node scripts/animate.mjs",
     "export:assets": "node scripts/export-assets.mjs && node scripts/design-sheet.mjs",
     "format": "prettier --write \"apps/*/src/**/*.{tsx,ts,css,json}\" \"packages/**/*.{tsx,ts,css,json}\" tests scripts vite.config.ts",
-    "test:therapist": "pnpm build && node scripts/test.mjs workflow mobile-install demo"
+    "test:therapist": "pnpm build && node scripts/test.mjs workflow mobile-install demo",
+    "backend:build": "pnpm --filter @arama/backend build",
+    "backend:dev": "pnpm --filter @arama/backend dev",
+    "backend:start": "pnpm --filter @arama/backend start",
+    "backend:worker": "pnpm --filter @arama/backend worker",
+    "backend:worker:once": "pnpm --filter @arama/backend worker:once",
+    "backend:test": "pnpm --filter @arama/backend test",
+    "backend:typecheck": "pnpm --filter @arama/backend typecheck",
+    "backend:infra:up": "docker compose --env-file infra/.env -f infra/compose.dev.yml up -d postgres",
+    "backend:infra:down": "docker compose --env-file infra/.env -f infra/compose.dev.yml down"
   },
   "devDependencies": {
     "react": "19.3.1",

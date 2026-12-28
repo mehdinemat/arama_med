@@ -1,0 +1,24 @@
+# Local disposable infrastructure only. No production service, cloud storage or provider credentials.
+name: arama-dev
+services:
+  postgres:
+    image: postgres:17
+    ports:
+      - "127.0.0.1:${ARAMA_POSTGRES_PORT:-55432}:5432"
+    environment:
+      POSTGRES_DB: "${ARAMA_POSTGRES_DB:-arama_dev}"
+      POSTGRES_USER: arama_local_admin
+      POSTGRES_PASSWORD: "${ARAMA_POSTGRES_ADMIN_PASSWORD:?Set a synthetic local admin password}"
+      ARAMA_PROBE_PASSWORD: "${ARAMA_POSTGRES_PROBE_PASSWORD:?Set a different synthetic local probe password}"
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    volumes:
+      - arama_dev_pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U arama_local_admin -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: "no"
+volumes:
+  arama_dev_pgdata:

@@ -1,0 +1,61 @@
+name: Backend checks
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "services/backend/**"
+      - "infra/**"
+      - "docs/backend/contracts/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "package.json"
+      - ".github/workflows/backend-checks.yml"
+  push:
+    branches: [main]
+    paths:
+      - "services/backend/**"
+      - "infra/**"
+      - "docs/backend/contracts/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "package.json"
+      - ".github/workflows/backend-checks.yml"
+permissions:
+  contents: read
+jobs:
+  scaffold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --filter @arama/backend --frozen-lockfile
+      - run: pnpm backend:typecheck
+      - name: Run tests on disposable local PostgreSQL 17
+        shell: bash
+        run: |
+          set -eu
+          umask 077
+          admin="$(openssl rand -hex 24)"
+          probe="$(openssl rand -hex 24)"
+          echo "::add-mask::$admin"
+          echo "::add-mask::$probe"
+          envfile="$RUNNER_TEMP/arama-ci.env"
+          printf 'ARAMA_POSTGRES_ADMIN_PASSWORD=%s\nARAMA_POSTGRES_PROBE_PASSWORD=%s\nARAMA_POSTGRES_PORT=55432\nARAMA_POSTGRES_DB=arama_test\n' "$admin" "$probe" > "$envfile"
+          docker compose --env-file "$envfile" -p arama-ci -f infra/compose.dev.yml up -d --wait postgres
+          ARAMA_TEST_PROBE_URL="postgresql://arama_probe:$probe@127.0.0.1:55432/arama_test" pnpm backend:test
+      - name: Remove disposable CI database
+        if: always()
+        shell: bash
+        run: |
+          envfile="$RUNNER_TEMP/arama-ci.env"
+          if test -f "$envfile"; then
+            docker compose --env-file "$envfile" -p arama-ci -f infra/compose.dev.yml down -v
+            rm -f "$envfile"
+          fi

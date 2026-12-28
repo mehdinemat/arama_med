@@ -1,0 +1,67 @@
+export type AppEnvironment = 'development' | 'test'
+export interface Config {
+  environment: AppEnvironment
+  httpHost: '127.0.0.1' | '::1'
+  httpPort: number
+  databaseUrl?: string
+  dbPoolMax: number
+  dbTimeoutMs: number
+  workerIntervalMs: number
+}
+
+export class ConfigurationError extends Error {
+  constructor(public readonly field: string) {
+    // No raw environment values, URLs, credentials or validation exceptions.
+    super(`Invalid or unsupported configuration: ${field}`)
+    this.name = 'ConfigurationError'
+  }
+}
+
+function integer(env: NodeJS.ProcessEnv, key: string, defaultValue: number, min: number, max: number): number {
+  const raw = env[key]
+  if (raw === undefined) return defaultValue
+  if (!/^\d+$/.test(raw)) throw new ConfigurationError(key)
+  const value = Number(raw)
+  if (!Number.isSafeInteger(value) || value < min || value > max) throw new ConfigurationError(key)
+  return value
+}
+
+function databaseUrl(raw: string | undefined, environment: AppEnvironment): string | undefined {
+  if (!raw) return undefined
+  const fail = (): never => { throw new ConfigurationError('ARAMA_DATABASE_URL') }
+  let url: URL
+  try { url = new URL(raw) } catch { return fail() }
+  // Development probe only. No remote hosts, query options, privileged role or actual clinical databases.
+  const allowedDb = environment === 'test' ? '/arama_test' : '/arama_dev'
+  if (
+    !['postgres:', 'postgresql:'].includes(url.protocol) ||
+    !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) ||
+    url.pathname !== allowedDb ||
+    url.username !== 'arama_probe' ||
+    !url.password ||
+    url.search ||
+    url.hash
+  ) return fail()
+  return raw
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Readonly<Config> {
+  // Workspace installation on Node 22 remains supported for Android CI; backend runtime is Node 24 only.
+  if (process.versions.node.split('.')[0] !== '24') throw new ConfigurationError('NODE_VERSION')
+  const environment = env.ARAMA_ENV ?? 'development'
+  if (environment !== 'development' && environment !== 'test') throw new ConfigurationError('ARAMA_ENV')
+  // Refuse ambiguous production invocation even if ARAMA_ENV is omitted.
+  if (env.NODE_ENV && !['development', 'test'].includes(env.NODE_ENV)) throw new ConfigurationError('NODE_ENV')
+  const httpHost = env.ARAMA_HTTP_HOST ?? '127.0.0.1'
+  if (httpHost !== '127.0.0.1' && httpHost !== '::1') throw new ConfigurationError('ARAMA_HTTP_HOST')
+  const config: Config = {
+    environment,
+    httpHost,
+    httpPort: integer(env, 'ARAMA_HTTP_PORT', 3100, environment === 'test' ? 0 : 1024, 65535),
+    databaseUrl: databaseUrl(env.ARAMA_DATABASE_URL, environment),
+    dbPoolMax: integer(env, 'ARAMA_DB_POOL_MAX', 4, 1, 10),
+    dbTimeoutMs: integer(env, 'ARAMA_DB_TIMEOUT_MS', 2000, 100, 10000),
+    workerIntervalMs: integer(env, 'ARAMA_WORKER_INTERVAL_MS', 5000, 100, 60000),
+  }
+  return Object.freeze(config)
+}
