@@ -27,7 +27,8 @@
     "backend:test": "pnpm --filter @arama/backend test",
     "backend:typecheck": "pnpm --filter @arama/backend typecheck",
     "backend:infra:up": "docker compose --env-file infra/.env -f infra/compose.dev.yml up -d postgres",
-    "backend:infra:down": "docker compose --env-file infra/.env -f infra/compose.dev.yml down"
+    "backend:infra:down": "docker compose --env-file infra/.env -f infra/compose.dev.yml down",
+    "backend:migrate": "pnpm --filter @arama/backend migrate"
   },
   "devDependencies": {
     "react": "19.3.1",

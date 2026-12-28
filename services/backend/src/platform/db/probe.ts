@@ -8,7 +8,7 @@ export interface DatabaseProbe {
   close(): Promise<void>
 }
 
-// No application schema or write interface in B06-01. The probe role should only connect/SELECT 1.
+// Probe can read the final schema marker only; no domain privileges.
 export function createDatabaseProbe(config: Readonly<Config>): DatabaseProbe {
   if (!config.databaseUrl) return {
     async check() { return 'not_configured' },
@@ -21,7 +21,7 @@ export function createDatabaseProbe(config: Readonly<Config>): DatabaseProbe {
     query_timeout: config.dbTimeoutMs,
     statement_timeout: config.dbTimeoutMs,
     idleTimeoutMillis: 10000,
-    application_name: 'arama_b06_01_probe',
+    application_name: 'arama_b06_02_probe',
     allowExitOnIdle: true,
   })
   // pg emits errors for idle connections. Avoid unhandled events or raw logs.
@@ -33,8 +33,8 @@ export function createDatabaseProbe(config: Readonly<Config>): DatabaseProbe {
     async check() {
       if (closing) return 'unavailable'
       try {
-        await sql`select 1`.execute(db)
-        return 'available'
+        const marker = await sql`SELECT stage FROM arama_meta.schema_health WHERE stage = 'B06-02'`.execute(db)
+        return marker.rows.length === 1 ? 'available' : 'unavailable'
       } catch {
         return 'unavailable'
       }

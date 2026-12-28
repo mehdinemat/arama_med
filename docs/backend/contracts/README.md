@@ -1,6 +1,6 @@
 # B05 — قراردادهای ماشین‌خوان
 
-این پوشه **طرح** است و هنوز services/backend وجود ندارد.
+این پوشه **طرح و قرارداد مرجع** است. B06-02 migration اجرایی جدا در services/backend/migrations دارد؛ [شواهد اجرای واقعی](../B06-02-MIGRATIONS.md).
 
 | فایل | نقش |
 |---|---|
@@ -22,5 +22,5 @@ python docs/backend/contracts/validate_b05.py
 
 خروجی: PASS static: 79 tables, 72 source entities, all FK targets/unique keys and RLS declarations; 117 paths, 135 operations, 172 JSON schemas; 83 actions, 55 AT rows, 581 role cases; 9 DTO examples.
 
-ابزار Pg server/psql/Docker حاضر نبود؛ PostgreSQL execution، schema migration، full OpenAPI spec lint و TypeScript codegen، role/policy runtime، backend integration/race/security/load/restore test **اجرا نشده‌اند**. Python jsonschema برای schema components و examples اجرا شده؛ این بررسی اثبات اعتبار کامل OAS یا PostgreSQL SQL نیست. فایل TSV trace testها planned باقی مانده‌اند، نه passed. همه داده‌ها synthetic.
+در بررسی اولیه B05 ابزار Pg server/psql/Docker حاضر نبود؛ PostgreSQL execution، schema migration، full OpenAPI spec lint و TypeScript codegen، role/policy runtime، backend integration/race/security/load/restore test **اجرا نشده‌اند**. Python jsonschema برای schema components و examples اجرا شده؛ این بررسی اثبات اعتبار کامل OAS یا PostgreSQL SQL نیست. فایل TSV trace testها planned باقی مانده‌اند، نه passed. همه داده‌ها synthetic.
 B06 باید executable migration و role policies/guards/triggers بسازد، spec lint/codegen رسمی ابزار انتخابی را اجرا کند، قرارداد را با implementation تطبیق دهد و نتایج واقعی را ثبت کند. از schema.sql به صورت مستقیم روی DB واقعی استفاده نشود.

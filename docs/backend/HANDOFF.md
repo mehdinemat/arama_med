@@ -1,8 +1,8 @@
 # Arama — نقطه شروع و تحویل کار به مدل بعدی
 
-**وضعیت: ۲۸ دسامبر ۲۰۲۶ · B01–B05 مبنای تاییدشدهٔ طراحی‌اند؛ B06-01 اسکلت اجرایی و تست اتصال تکمیل شده؛ B06-02 در انتظار تایید مالک است.**
+**وضعیت: ۲۸ دسامبر ۲۰۲۶ · B01–B05 مبنای تاییدشدهٔ طراحی‌اند؛ B06-01 اسکلت اجرایی و B06-02 schema/migration محلی و گیت‌های اولیه دیتابیس تکمیل؛ B06-03 در انتظار تایید مالک است.**
 
-این سند منبع جاری وضعیت پروژه است. مدل جدید با خواندن آن و لینک‌های زیر، بدون تاریخچه چت می‌تواند ادامه بدهد. مبنای تغییرات شاخه main همین مخزن است؛ قبل از تغییر، وضعیت واقعی Git و مسیرهای سورس را بررسی کنید.
+این سند منبع جاری وضعیت پروژه است. مدل جدید با خواندن آن و لینک‌های زیر، بدون تاریخچه چت می‌تواند ادامه بدهد. مبنای تغییرات شاخه main همین مخزن است؛ قبل از تغییر، وضعیت واقعی Git و مسیرهای سورس را بررسی کنید. در زمان تحویل B06-02 دو مرحله B06-01/02 محلی‌اند و origin/main آخرین‌بار در B05 مشاهده شده؛ push به GitHub به علت محدودیت اتصال محیط انجام نشده. bundle محلی شامل هر دو commit برای بازیابی روی B05 تهیه می‌شود. اگر مراحل در remote قابل مشاهده نیستند، ابتدا بازیابی/همگام‌سازی را بررسی کنید، دوباره آن‌ها را از صفر طراحی نکنید.
 
 ## ۱. ترتیب مطالعه
 
@@ -15,7 +15,8 @@
 | ۵ | [B03 دامنه](B03-DOMAIN.md)، [مجوزها](B03-AUTHORIZATION.md)، [چرخه‌ها](B03-LIFECYCLES.md)، [نماهای کلاینت](B03-CLIENT-PROJECTIONS.md)، [ردیابی](B03-TRACEABILITY.md) | مدل منطقی، قواعد سازگاری، دسترسی، رفتار و ردگیری |
 | ۶ | [B04 معماری](B04-ARCHITECTURE.md)، [ADR فناوری](B04-TECH-DECISIONS.md)، [تراکنش](B04-CONSISTENCY.md)، [امنیت و عملیات](B04-SECURITY-OPERATIONS.md) | مبنای فنی تاییدشده برای ادامه طراحی |
 | ۷ | [B05 دیتابیس](B05-DATABASE.md)، [API](B05-API.md)، [مهاجرت](B05-MIGRATIONS.md)، [آزمون](B05-TEST-PLAN.md)، [قرارداد ماشین‌خوان](contracts/README.md) | DDL مرجع ۷۹ جدول، OpenAPI ۱۳۵ عملیات، نگاشت مجوز و معیار پذیرش؛ طرح تاییدشده برای اجرای B06 |
-| ۸ | [B06-01 اسکلت و شواهد تست](B06-01-SCAFFOLD.md)، [راهنمای اجرا](../../services/backend/README.md) | سورس executable محلی API/worker و probe؛ ۲۵ تست پاس؛ هنوز schema/domain routes ندارد |
+| ۸ | [B06-01 اسکلت و شواهد تست](B06-01-SCAFFOLD.md)، [راهنمای اجرا](../../services/backend/README.md) | سورس executable محلی API/worker و probe؛ ۲۵ تست پاس؛ هنوز domain routes ندارد |
+| ۹ | [B06-02 مهاجرت و شواهد تست](B06-02-MIGRATIONS.md) | ۱۰ migration، ۷۹ جدول RLS، ۳۴ تست واقعی؛ access محدود و گیت‌های باقیمانده |
 
 در صورت نیاز به جزئیات تجربه کاربری، از مستندات لینک‌شده در README ریشه و [قرارداد قدیمی پیشنهادی API](../API_SPEC.md) و سورس واقعی استفاده کنید. در تعارض، نیازمندی/تصمیم تاییدشده و طراحی جدید مقدم بر mock یا پیشنهاد تاریخی است. هر تعارض حل‌نشده را ثبت کنید؛ حدس را به تصمیم تاییدشده تبدیل نکنید.
 
@@ -29,7 +30,7 @@
 | بیمار وب | apps/patient |
 | درمانگر وب | apps/therapist |
 
-مدل و خدمات فعلی در packages/types و packages/services هستند؛ نمونه داده و storage محلی منبع حقیقت سرور نیستند. کلینیک Expo با npm مستقل و خارج از pnpm workspace است. اسکلت بک‌اند در services/backend ایجاد شده، API/worker محلی و health قابل اجرا هستند. اپ‌ها هنوز به آن متصل نیستند و API domain/دیتابیس بالینی عملیاتی وجود ندارد.
+مدل و خدمات فعلی در packages/types و packages/services هستند؛ نمونه داده و storage محلی منبع حقیقت سرور نیستند. کلینیک Expo با npm مستقل و خارج از pnpm workspace است. اسکلت بک‌اند در services/backend ایجاد شده، API/worker محلی و health قابل اجرا هستند. اپ‌ها هنوز به آن متصل نیستند؛ schema محلی و migration اجرایی موجود است، ولی API domain و پردازش بالینی واقعی وجود ندارد.
 
 ## ۳. تاریخچه و تاییدها
 
@@ -42,7 +43,8 @@
 | B04 | 40e533d؛ مالک پس از تحویل معماری گفت «بریم مرحله بعد»، تایید استفاده به عنوان مبنای طراحی B05 (نه تولید واقعی) |
 | B05 | 9d285bb؛ طراحی و بررسی ایستا تکمیل؛ مالک ورود به B06-01 را تایید کرد |
 | B06-01 | اسکلت اجرایی، lockfile، API/worker، mock و infra محلی؛ typecheck و ۲۵ تست با PG17.9 موفق؛ [شواهد](B06-01-SCAFFOLD.md)؛ هنوز migration اجرا نشده |
-| B06-02 تا B08 | شروع نشده‌اند؛ B06-02 در انتظار تایید مالک |
+| B06-02 | مالک ادامه را تایید کرد؛ migration/79 RLS tables و guardهای اولیه، ۳۴/۳۴ تست PG17.9؛ [شواهد](B06-02-MIGRATIONS.md) |
+| B06-03 تا B08 | شروع نشده‌اند؛ B06-03 در انتظار تایید مالک |
 
 ## ۴. تصمیم‌های ضروری برای حفظ
 
@@ -54,14 +56,14 @@
 - مالی کلینیک در P0 دفتر عملیاتی قابل حسابرسی، دریافت/بازپرداخت و صندوق است؛ نه پردازش بانکی واقعی. سیاست‌های قیمت/مالیات/درصد و اصلاح هنوز به تایید دقیق نیاز دارند.
 - مبنای معماری B04: modular monolith TypeScript/NestJS/Fastify، PostgreSQL 17 و Kysely/pg، REST /v1 و OpenAPI، worker و outbox در DB، storage خصوصی و authorization server-side + RLS. Redis/Kafka/Kubernetes/microservices اولیه جزء طرح نیستند. این انتخاب با تایید ادامه مرحله مبنای طراحی B05 است؛ نسخه دقیق dependencies، policy gates و runtime tests در B06.
 
-## ۵. کار بعدی: B06-02 — migration و سیاست‌های دیتابیس
+## ۵. کار بعدی: B06-03 — IAM/ORG/PAT
 
-**گیت ورود:** B05 برای ورود به B06 تایید شد؛ B06-01 تحویل داده شده و تایید مالک برای B06-02 لازم است. B05 شامل چهار سند، DDL مرجع، OpenAPI JSON، نگاشت ۷۲ مفهوم دامنه به ۷۹ جدول، ۸۳ action، ۵۵ معیار پذیرش و ۵۸۱ حالت پایه نقش است. تست ایستا ۹ مثال DTO پاس شد؛ این نتیجه جای اجرای SQL، full OpenAPI lint، unit/integration/security یا race tests نیست. فایل [contracts/README](contracts/README.md) دستور اعتبارسنجی را دارد. تمام test matrixها planned هستند.
+**گیت ورود:** B05 برای ورود به B06 تایید شد؛ B06-01 و B06-02 تحویل داده شده و تایید مالک برای B06-03 لازم است. B05 شامل چهار سند، DDL مرجع، OpenAPI JSON، نگاشت ۷۲ مفهوم دامنه به ۷۹ جدول، ۸۳ action، ۵۵ معیار پذیرش و ۵۸۱ حالت پایه نقش است. تست ایستا ۹ مثال DTO پاس شد؛ این نتیجه جای اجرای SQL، full OpenAPI lint، unit/integration/security یا race tests نیست. فایل [contracts/README](contracts/README.md) دستور اعتبارسنجی را دارد. تمام test matrixها planned هستند.
 
 خروجی‌های B06 به ترتیب وابستگی و commitهای کوچک:
 
 - [x] B06-01 اسکلت services/backend با Node.js 24 LTS + NestJS/Fastify/TypeScript، Kysely/pg، پن workspace (clinic مستقل)، API/worker و config امن؛ نسخه‌های dependency سازگار و pin، .env.sample بدون secret، اجرای dev و Docker Compose PostgreSQL 17/storage/provider mocks.
-- [ ] B06-02 migrationهای reviewed از schema.sql طبق B05-MIGRATIONS؛ اجرای واقعی روی disposable PG، roleها و RLS policyهای granular (DDL مرجع fail-closed)، indexes/constraint triggers/guards و immutable history؛ CI migration + policy tests.
+- [x] B06-02 migrationهای اجرایی از schema.sql؛ اجرای واقعی روی disposable PG17.9، نقش‌های جدا، ۷۹ جدول FORCE RLS، policy خواندن محدود سازمان، guard/immutable triggers و CI migration test. مجوزهای دامنه به use caseهای B06-03–06 موکول؛ بدون runtime access حساس. [شواهد و حدود](B06-02-MIGRATIONS.md).
 - [ ] B06-03 IAM/ORG/PAT: challenge/rotation/context، workspace مطب مستقل، membership/site/record/access grant/team، reviewer policy gates؛ test allow/deny و no self escalation.
 - [ ] B06-04 SCH: guard+occupancy GiST و travel/shift/series/request/attendance/encounter atomic؛ race tests دو اتصال و generic conflict؛ preserve private practice masking.
 - [ ] B06-05 CARE/COM: plan version + materialized occurrences + outcome event، clinical notes/share، messaging/attachment/quarantine/reminder/outbox؛ tests provenance/immutable/revocation.
@@ -73,7 +75,7 @@
 
 ## ۶. مراحل پس از آن
 
-B06: مرحله 01 تکمیل، ادامه از B06-02 پس از تایید این تحویل؛ ثبت migration و تست واقعی قبل از ورود به B06-03.
+B06: مرحله 01 و 02 تکمیل؛ ادامه از B06-03 پس از تایید این تحویل؛ ابتدا بررسی [B06-02](B06-02-MIGRATIONS.md)، B03 auth/domain و B05 API.
 B07: اتصال تدریجی سه اپ موبایل و دو وب به API، جایگزینی mock به صورت کنترل‌شده، حفظ طراحی و مسیرهای کاربری.
 B08: آزمون یکپارچه، امنیت، عملیات، بازیابی، پایلوت کنترل‌شده پس از رفع گیت‌های انتشار.
 

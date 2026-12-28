@@ -1144,7 +1144,7 @@ CREATE TABLE visit_charge (
   FOREIGN KEY(workspace_id,price_version_id) REFERENCES price_rule_version(workspace_id,id),
   currency char(3) NOT NULL CHECK(currency ~ '^[A-Z]{3}$'),
   service_name_snapshot text NOT NULL,
-  duration_minutes_snapshot integer NOT NULL CHECK(duration_minutes>0),
+  duration_minutes_snapshot integer NOT NULL CHECK(duration_minutes_snapshot>0),
   base_minor bigint CHECK(base_minor>=0),
   discount_minor bigint CHECK(discount_minor>=0 AND discount_minor<=base_minor),
   state text NOT NULL CHECK (state IN ('needs_policy', 'assessed', 'void')),
