@@ -13,7 +13,7 @@
     "start": "node --env-file-if-exists=.env dist/main-api.js",
     "worker": "node --env-file-if-exists=.env dist/main-worker.js",
     "worker:once": "node --env-file-if-exists=.env dist/main-worker.js --once",
-    "test": "pnpm run build && node --test --test-concurrency=1 tests/*.test.mjs",
+    "test": "pnpm --filter @arama/api-client... build && pnpm run build && node --test --test-concurrency=1 tests/*.test.mjs",
     "migrate": "pnpm run build && node --env-file-if-exists=.env dist/main-migrate.js"
   },
   "dependencies": {

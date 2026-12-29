@@ -24,3 +24,7 @@ python docs/backend/contracts/validate_b05.py
 
 در بررسی اولیه B05 ابزار Pg server/psql/Docker حاضر نبود؛ PostgreSQL execution، schema migration، full OpenAPI spec lint و TypeScript codegen، role/policy runtime، backend integration/race/security/load/restore test **اجرا نشده‌اند**. Python jsonschema برای schema components و examples اجرا شده؛ این بررسی اثبات اعتبار کامل OAS یا PostgreSQL SQL نیست. فایل TSV trace testها planned باقی مانده‌اند، نه passed. همه داده‌ها synthetic.
 B06 باید executable migration و role policies/guards/triggers بسازد، spec lint/codegen رسمی ابزار انتخابی را اجرا کند، قرارداد را با implementation تطبیق دهد و نتایج واقعی را ثبت کند. از schema.sql به صورت مستقیم روی DB واقعی استفاده نشود.
+
+## B06-07 — قرارداد جاری اجرا
+
+[openapi.synthetic.json](openapi.synthetic.json) مرجع API synthetic جاری (/v1، ۱۵۰ operation) است؛ [runtime-parity.json](runtime-parity.json) اختلاف با B05 (۱۲۲ متناظر، ۲۸ اضافه، ۲ جایگزین و ۱۱ غیرفعال) را ثبت می‌کند. فایل B05 تاریخی حذف یا بازنویسی نشده. از ریشه `pnpm api:generate`، `pnpm api:check` و `pnpm api:test`، سپس `pnpm backend:test` با DB disposable. Redocly lint و openapi-typescript اجرا و pin شده‌اند؛ [شواهد واقعی و حدود](../B06-07-CONTRACT-CLIENT.md). ۵۵ معیار/۵۸۱ حالت پایه در TSV یک matrix طراحی هستند و این بررسی به معنای pass تک‌تک آنها نیست.

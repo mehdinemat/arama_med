@@ -11,6 +11,8 @@ import { execFileSync } from 'node:child_process'
 import { runMigrations } from '../dist/platform/db/migrate.js'
 import { loadConfig } from '../dist/platform/config/config.js'
 import { createApi } from '../dist/app.js'
+import { routes, validateResponse, validateBody, validate, schemas } from '../../../packages/api-contracts/dist/index.js'
+import { AramaClient } from '../../../packages/api-client/dist/index.js'
 import { digest } from '../dist/modules/iam/service.js'
 import { createOpsRepository,runOpsCycle } from '../dist/platform/worker/ops.js'
 
@@ -104,11 +106,43 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     const delivery={async send(recipient,code,id){inbox.set(id,{recipient,code})},async invitation(recipient,token,id){invitations.set(id,{recipient,token})}}
     handle=await createApi(loadConfig({...env,ARAMA_CONTACT_KEYS:JSON.stringify({v1:contactKey}),ARAMA_CONTACT_ACTIVE_KEY:'v1'}),undefined,delivery)
     const app=handle.app.getHttpAdapter().getInstance()
+    const wireSeen=new Set()
+    for(const route of Object.values(routes))assert(app.hasRoute({method:route.method,url:'/v1'+route.path.replace('{id}',':id')}),'Runtime route registration mismatch: '+route.method+' '+route.path)
+    function verifyWire(method,path,status,value,payload){
+      if(path.startsWith('/health'))return
+      const pathname=path.split('?')[0]
+      const entry=Object.entries(routes).find(([_,r])=>r.method===method&&new RegExp('^'+r.path.replace('{id}','[0-9a-fA-F-]{36}')+'$').test(pathname))
+      if(!entry)return // Explicit negative probes of not-exposed/not-found routes.
+      if(status===200){assert(validateResponse(entry[0],value),'Wire DTO mismatch: '+entry[0]);assert(validateBody(entry[0],payload),'Wire request DTO mismatch: '+entry[0]);wireSeen.add(entry[0])}
+      else assert(validate(schemas.Error,value),'Wire error mismatch: '+entry[0]+' '+status)
+    }
+    t.after(()=>{const missing=Object.keys(routes).filter(k=>!wireSeen.has(k));t.diagnostic('B06-07 HTTP success DTOs checked: '+wireSeen.size+' of '+Object.keys(routes).length+'; not observed: '+missing.join(', '));assert.deepEqual(missing,[])})
     async function req(method,path,{token,context,payload,key,revision}={}){
       const headers={...(token?{authorization:'Bearer '+token}:{}),...(context?{'x-context-id':context}:{}),...(key?{'idempotency-key':key}:{}),...(revision?{'if-match':'"'+revision+'"'}:{})}
       const r=await app.inject({method,url:path.startsWith('/health')?path:'/v1'+path,headers,...(payload!==undefined?{payload}:{})})
-      return {status:r.statusCode,body:r.json()}
+      const result=r.json();verifyWire(method,path,r.statusCode,result,payload);return {status:r.statusCode,body:result}
     }
+    await t.test('B06-07 native typed transport against actual HTTP and PG: fixture OTP, context and isolated practice',async()=>{
+      await seed('Synthetic contract therapist','fixture-contract-therapist',true)
+      // Loopback real network, no app code changed.
+      await handle.app.listen(0,'127.0.0.1')
+      const origin='http://127.0.0.1:'+handle.app.getHttpServer().address().port
+      let access
+      const client=new AramaClient({kind:'native',origin,allowInsecureLocal:true,getAccessToken:()=>access})
+      const ch=await client.call('challenge',{body:{recipient:'fixture-contract-therapist',purpose:'login'}})
+      const session=await client.call('verify',{id:ch.challengeId,body:{code:inbox.get(ch.challengeId).code,deviceLabel:'Synthetic contract test'}})
+      access=session.accessToken
+      const account=await client.call('me',{})
+      assert.equal(account.displayName,'Synthetic contract therapist')
+      const key=randomUUID(),body={name:'Synthetic contract practice',timezone:'Asia/Tehran'}
+      const practice=await client.call('privatePractice',{idempotencyKey:key,body})
+      assert.deepEqual(await client.call('privatePractice',{idempotencyKey:key,body}),practice)
+      const contexts=await client.call('contexts',{})
+      const contextId=contexts.items.find(x=>x.workspaceId===practice.id).id
+      assert.equal((await client.call('workspace',{id:practice.id,contextId})).id,practice.id)
+      await assert.rejects(()=>client.call('workspace',{id:practice.id,contextId:randomUUID()}),e=>e.kind==='http'&&e.status===404)
+      await assert.rejects(()=>client.call('createRecord',{contextId,id:randomUUID(),idempotencyKey:randomUUID(),body:{displayName:'Synthetic',reportedAgeMonths:10}}),e=>e.kind==='invalid_input')
+    })
     let therapist,receptionToken,caregiver,outsider,managerToken
     let practice,privateContext,privateSite,record,clinicalCase,clinicRecord,grant
     async function login(recipient){
@@ -307,6 +341,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert(!JSON.stringify(queue.body).includes(clinicOwner))
       assert.equal((await req('GET','/onboarding/requests',{token:clinicOwnerToken,context:operatorContext})).status,404)
       assert.equal((await req('GET','/onboarding/requests/'+pending.body.id,{token:applicantToken})).status,404)
+      assert.deepEqual((await req('GET','/onboarding/requests/'+pending.body.id,{token:clinicOwnerToken})).body,pending.body)
       assert.equal((await submit(clinicOwnerToken,'clinic')).status,409)
       const decide=async(id,evidenceRef,token=operatorToken,context=operatorContext,key=randomUUID())=>req('POST','/onboarding/requests/'+id+'/decide',{token,context,key,payload:{decision:'approve',evidenceRef,reason:'Synthetic approved fixture'}})
       assert.equal((await decide(pending.body.id,randomUUID())).status,422)
@@ -533,6 +568,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
         const r=await req('POST','/sites/'+siteId+'/shifts',{...actor,key:randomUUID(),payload:shift})
         assert.equal(r.status,200,JSON.stringify(r.body)); if(siteId===privateSite)shiftId=r.body.id
       }
+      assert((await req('GET','/sites/'+privateSite+'/shifts',{...privateActor})).body.items.some(x=>x.id===shiftId))
       const payload=(siteId,recordId,serviceId,localTime,localDate=date)=>({siteId,recordId,serviceId,practitionerId:p,slot:{localDate,localTime,timezone:zone,startsAt:time(localDate,localTime),durationMinutes:45}})
       const privateBooking=payload(privateSite,record.id,privateService,'09:00'),clinicBooking=payload(newSite,newRecord.id,clinicService,'09:00')
       const book=(actor,payload,key=randomUUID())=>req('POST','/appointments',{...actor,key,payload})
@@ -767,6 +803,11 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       const appointmentId=approved.body.resultAppointmentId
       const agenda=await req('GET','/agenda?from='+date+'&to='+date,patientActor)
       assert.equal(agenda.status,200,JSON.stringify(agenda.body));assert(agenda.body.items.some(x=>x.id===appointmentId));assert(!JSON.stringify(agenda.body).includes(record.id))
+      const apiFor=who=>new AramaClient({kind:'native',origin:'http://127.0.0.1:'+handle.app.getHttpServer().address().port,allowInsecureLocal:true,getAccessToken:()=>who.token})
+      const patientAgenda=await apiFor(patientActor).call('agenda',{contextId:patientActor.context,query:{from:date,to:date}})
+      assert(patientAgenda.items.some(x=>x.id===appointmentId&&!('patientDisplayName' in x)))
+      const clinicAgenda=await apiFor(managerActor).call('agenda',{contextId:managerActor.context,query:{from:date,to:date,siteId:newSite}})
+      assert(clinicAgenda.items.some(x=>x.id===appointmentId&&typeof x.patientDisplayName==='string'))
       const reschedule=await create({kind:'reschedule',appointmentId,baseRevision:'1',desiredWindows:window('10:45','11:30')})
       assert.equal(reschedule.status,200,JSON.stringify(reschedule.body))
       assert.equal((await q('SELECT revision::text FROM appointment WHERE id=$1',[appointmentId])).rows[0].revision,'1')
@@ -942,6 +983,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       const goal=ok(await write('/cases/'+newCase.id+'/goals',{title:'Synthetic goal',target:'Synthetic target'}))
       const assessed=ok(await write('/goals/'+goal.id+'/assessments',{stage:'baseline',observation:'Synthetic observation',assessedAt:new Date().toISOString()},goal.revision))
       assert.equal(assessed.stage,'baseline')
+      assert.equal(ok(await write('/goals/'+goal.id,{state:'achieved'},assessed.revision,actor,'PATCH')).state,'achieved')
       const recipient=careGId=await seed('Synthetic care caregiver','fixture-care-g')
       const token=careGToken=(await login('fixture-care-g')).accessToken
       const actionIds=['patient.identity.read','plan.published.read','occurrence.outcome.read','occurrence.outcome.report','occurrence.outcome.amend','clinical.progress.read','clinical.note.read']
@@ -1139,7 +1181,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgqK8HAAGBAP99Q9oYAAAAAElFTkSuQmCC','base64')
       const bytes=Buffer.from('ARAMA SYNTHETIC FIXTURE','utf8')
       const intent=(n,mime,who=patient,parentKind='conversation',parentId=conversation.id)=>write('/attachments',{expectedBytes:n,mime,parentKind,parentId},undefined,who)
-      const binary=async(method,path,who,payload)=>app.inject({method,url:'/v1'+path,headers:{authorization:'Bearer '+who.token,'x-context-id':who.context,...(payload?{'content-type':'application/octet-stream'}:{})},...(payload?{payload}:{})})
+      const binary=async(method,path,who,payload)=>{const r=await app.inject({method,url:'/v1'+path,headers:{authorization:'Bearer '+who.token,'x-context-id':who.context,...(payload?{'content-type':'application/octet-stream'}:{})},...(payload?{payload}:{})});const value=r.statusCode===200&&method==='GET'?Uint8Array.from(r.rawPayload).buffer:r.json();verifyWire(method,path,r.statusCode,value,payload?Uint8Array.from(payload).buffer:undefined);return r}
       const upload=async(id,payload,who=patient)=>{const r=await binary('PUT','/attachments/'+id+'/content',who,payload);return {status:r.statusCode,body:r.json()}}
       const pending=ok(await intent(png.length,'image/png'))
       assert.equal((await send({assetIds:[pending.assetId]},patient)).status,404)
@@ -1151,6 +1193,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert.equal((await send({assetIds:[failed.assetId]},patient)).status,404)
       assert.equal((await upload(pending.assetId,png,selfActor)).status,404)
       const accepted=ok(await upload(pending.assetId,png))
+      assert.deepEqual(ok(await get('/attachments/'+pending.assetId+'/state',patient)),accepted)
       assert.equal(accepted.state,'accepted');assert.deepEqual(ok(await upload(pending.assetId,png)),accepted)
       assert.equal((await upload(pending.assetId,Buffer.alloc(png.length,1))).status,409)
       const media=ok(await send({body:'Synthetic image',assetIds:[pending.assetId]},patient))
@@ -1214,6 +1257,8 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       const ap=(await q("SELECT id,starts_at,revision::text FROM appointment WHERE workspace_id=$1 AND record_id=$2 AND state IN ('scheduled','confirmed') AND starts_at>now()+interval '2 hours' ORDER BY starts_at LIMIT 1",[newClinic,newRecord.id])).rows[0]
       assert(ap,'Expected pre-existing synthetic future appointment')
       const appointmentReminder=ok(await write('/reminders',{appointmentId:ap.id,scheduledAt:new Date(ap.starts_at.getTime()-3600000).toISOString(),timezone:'Asia/Tehran'},undefined,patient))
+      const rescheduledReminder=ok(await write('/reminders/'+appointmentReminder.id,{scheduledAt:new Date(ap.starts_at.getTime()-1800000).toISOString()},appointmentReminder.revision,patient,'PATCH'))
+      assert.equal(rescheduledReminder.revision,'2')
       // Transactional event/outbox dedupe; no raw table or superseded dispatcher access.
       assert.equal((await q("SELECT count(*)::int n FROM domain_event e JOIN outbox_job j ON j.event_id=e.id WHERE e.resource_id=$1 AND e.event_type='message.created'",[first.id])).rows[0].n,1)
       assert.equal((await q("SELECT count(*)::int n FROM domain_event e JOIN outbox_job j ON j.event_id=e.id WHERE e.resource_id=$1 AND j.consumer='followup-v1'",[reply.id])).rows[0].n,1)
@@ -1537,7 +1582,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       try{
         const call=async(h,method,body,mutationKey,revision)=>{
           const x=await h.app.getHttpAdapter().getInstance().inject({method,url:'/v1'+detail,headers:{authorization:'Bearer '+actor.token,'x-context-id':actor.context,...(mutationKey?{'idempotency-key':mutationKey,'if-match':'"'+revision+'"'}:{})},...(body?{payload:body}:{})})
-          return {status:x.statusCode,body:x.json()}
+          const result=x.json();verifyWire(method,detail,x.statusCode,result,body);return {status:x.statusCode,body:result}
         }
         assert.equal((await call(rotated,'GET')).body.contact,payload.contact)
         const updated=await call(rotated,'PATCH',{contact:'fixture-contact-rotated'},randomUUID(),'1')
@@ -1646,7 +1691,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
         const webReq=(method,path,headers={},payload)=>new Promise((resolve,reject)=>{
           const data=payload===undefined?undefined:JSON.stringify(payload)
           const r=httpsRequest(origin+'/v1'+path,{method,ca:cert,headers:{...headers,...(data?{'content-type':'application/json','content-length':Buffer.byteLength(data)}:{})}},response=>{
-            const parts=[];response.on('data',part=>parts.push(part));response.on('end',()=>resolve({status:response.statusCode,body:JSON.parse(Buffer.concat(parts).toString()),headers:response.headers}))
+            const parts=[];response.on('data',part=>parts.push(part));response.on('end',()=>{try{const body=JSON.parse(Buffer.concat(parts).toString());verifyWire(method,path,response.statusCode,body,payload);resolve({status:response.statusCode,body,headers:response.headers})}catch(e){reject(e)}})
           });r.on('error',reject);r.end(data)
         })
         const jar=r=>r.headers['set-cookie'].map(x=>x.split(';')[0]).join('; ')

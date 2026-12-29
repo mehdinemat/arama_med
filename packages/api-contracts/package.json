@@ -1,0 +1,24 @@
+{
+  "name": "@arama/api-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "generate": "node scripts/generate.mjs && openapi-typescript ../../docs/backend/contracts/openapi.synthetic.json -o src/openapi.generated.ts",
+    "lint:openapi": "redocly lint --config redocly.yaml ../../docs/backend/contracts/openapi.synthetic.json",
+    "check": "node scripts/generate.mjs --check && openapi-typescript ../../docs/backend/contracts/openapi.synthetic.json -o src/openapi.generated.ts --check && pnpm lint:openapi"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.99.0",
+    "openapi-typescript": "7.10.1",
+    "typescript": "5.9.3"
+  }
+}

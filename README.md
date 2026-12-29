@@ -2,7 +2,7 @@
 
 دو وب‌اپ فارسی و قابل‌نصب با React، TypeScript و Vite در یک مخزن با pnpm و Turborepo قرار دارند. هر وب‌اپ ورودی، خروجی و سرویس‌ورکر مستقل دارد. نسخهٔ پذیرش کلینیک با React Native و Expo در `apps/clinic` قرار دارد و مستقل از فضای کاری pnpm با npm اجرا می‌شود.
 
-**فقط از داده‌های ساختگی استفاده کنید.** برنامه‌ها برای نمایش ارتباط بین بیمار و کاردرمانگر از حافظهٔ یک مرورگر استفاده می‌کنند. اپ‌ها هنوز به بک‌اند، احراز هویت واقعی یا همگام‌سازی بین دستگاه‌ها متصل نیستند. اسکلت مستقل بک‌اند، migration دیتابیس و هسته IAM/ORG/PAT و هسته نوبت‌دهی و برنامه درمان و ارتباطات آزمایشی در B06-01/02/03/04a–c/05a–b/06a–b ایجاد شده و فقط برای توسعه محلی با داده ساختگی است.
+**فقط از داده‌های ساختگی استفاده کنید.** برنامه‌ها برای نمایش ارتباط بین بیمار و کاردرمانگر از حافظهٔ یک مرورگر استفاده می‌کنند. اپ‌ها هنوز به بک‌اند، احراز هویت واقعی یا همگام‌سازی بین دستگاه‌ها متصل نیستند. اسکلت مستقل بک‌اند، migration دیتابیس و هسته IAM/ORG/PAT و هسته نوبت‌دهی و برنامه درمان و ارتباطات آزمایشی در B06-01/02/03/04a–c/05a–b/06a–b/07 ایجاد شده و فقط برای توسعه محلی با داده ساختگی است.
 
 ## شروع سریع
 
@@ -49,9 +49,11 @@ npm test
 
 ## بک‌اند مشترک (توسعه محلی)
 
-[راهنمای اجرا و تست بک‌اند](services/backend/README.md) · [تحویل مرحله B06-01](docs/backend/B06-01-SCAFFOLD.md) · [تحویل مرحله B06-02](docs/backend/B06-02-MIGRATIONS.md) · [تحویل مرحله B06-03a](docs/backend/B06-03-IAM-ORG-PAT.md) · [تحویل مرحله B06-03b](docs/backend/B06-03b-ONBOARDING-REVIEW-CATALOG.md) · [تحویل مرحله B06-03c](docs/backend/B06-03c-IAM-SECURITY-LIFECYCLE.md) · [تحویل مرحله B06-04a](docs/backend/B06-04a-SCHEDULE-CORE.md) · [تحویل مرحله B06-04b](docs/backend/B06-04b-SCHEDULE-LIFECYCLE.md) · [تحویل مرحله B06-04c](docs/backend/B06-04c-SCHEDULE-ADMIN.md) · [تحویل مرحله B06-05a](docs/backend/B06-05a-CARE-CORE.md) · [تحویل مرحله B06-05b](docs/backend/B06-05b-COM-CORE.md) · [تحویل مرحله B06-06a](docs/backend/B06-06a-FIN-CORE.md) · [تحویل مرحله B06-06b](docs/backend/B06-06b-OPS-CORE.md). بک‌اند به Node.js 24 نیاز دارد؛ نصب workspace برای اپ‌های قبلی با Node.js 22.12+ حفظ شده. از ریشه:
+[راهنمای اجرا و تست بک‌اند](services/backend/README.md) · [تحویل مرحله B06-01](docs/backend/B06-01-SCAFFOLD.md) · [تحویل مرحله B06-02](docs/backend/B06-02-MIGRATIONS.md) · [تحویل مرحله B06-03a](docs/backend/B06-03-IAM-ORG-PAT.md) · [تحویل مرحله B06-03b](docs/backend/B06-03b-ONBOARDING-REVIEW-CATALOG.md) · [تحویل مرحله B06-03c](docs/backend/B06-03c-IAM-SECURITY-LIFECYCLE.md) · [تحویل مرحله B06-04a](docs/backend/B06-04a-SCHEDULE-CORE.md) · [تحویل مرحله B06-04b](docs/backend/B06-04b-SCHEDULE-LIFECYCLE.md) · [تحویل مرحله B06-04c](docs/backend/B06-04c-SCHEDULE-ADMIN.md) · [تحویل مرحله B06-05a](docs/backend/B06-05a-CARE-CORE.md) · [تحویل مرحله B06-05b](docs/backend/B06-05b-COM-CORE.md) · [تحویل مرحله B06-06a](docs/backend/B06-06a-FIN-CORE.md) · [تحویل مرحله B06-06b](docs/backend/B06-06b-OPS-CORE.md). [تحویل مرحله B06-07](docs/backend/B06-07-CONTRACT-CLIENT.md). بک‌اند به Node.js 24 نیاز دارد؛ نصب workspace برای اپ‌های قبلی با Node.js 22.12+ حفظ شده. از ریشه:
 
 ```sh
+pnpm api:check
+pnpm api:test
 pnpm backend:build
 # اختیاری: پس از راه‌اندازی PostgreSQL محلی و تنظیم credential جدا
 # pnpm backend:migrate
@@ -67,6 +69,7 @@ API محلی در 127.0.0.1:3100، مسیرهای health و در صورت تنظ
 
 | مسیر | کاربرد |
 | --- | --- |
+| [api-contracts](packages/api-contracts/) و [api-client](packages/api-client/) | قرارداد اجرایی /v1 و کلاینت TypeScript مشترک، synthetic تا B07 |
 | [types](packages/types/) | مدل‌های برنامه، بیمار، جلسه و گزارش |
 | [services](packages/services/) | داده‌های نمونه، ذخیره‌سازی محلی، فایل‌ها و قواعد برنامه‌ریزی |
 | [utils](packages/utils/) | تقویم شمسی، اعداد فارسی و ابزارهای عمومی |

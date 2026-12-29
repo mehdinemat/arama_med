@@ -1,0 +1,11 @@
+rules:
+  struct: error
+  no-unresolved-refs: error
+  operation-operationId: error
+  operation-operationId-unique: error
+  operation-parameters-unique: error
+  path-parameters-defined: error
+  security-defined: error
+  no-identical-paths: error
+  no-ambiguous-paths: error
+  no-unused-components: warn

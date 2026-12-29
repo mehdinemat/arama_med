@@ -1,0 +1,1136 @@
+{
+  "implemented": [
+    {
+      "method": "POST",
+      "path": "/auth/challenges",
+      "operationId": "challenge",
+      "b05": "post_auth_challenges",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/challenges/{id}/verify",
+      "operationId": "verify",
+      "b05": "post_auth_challenges_challengeId_verify",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/refresh",
+      "operationId": "refresh",
+      "b05": "post_auth_refresh",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/web/challenges/{id}/verify",
+      "operationId": "webVerify",
+      "b05": "post_auth_web_challenges_challengeId_verify",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/web/refresh",
+      "operationId": "webRefresh",
+      "b05": "post_auth_web_refresh",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/web/csrf",
+      "operationId": "webCsrf",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/web/logout",
+      "operationId": "webLogout",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/sync",
+      "operationId": "opsSync",
+      "b05": "get_sync",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/operations/health",
+      "operationId": "opsHealth",
+      "b05": "get_operations_health",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/operations/by-key/{id}",
+      "operationId": "opsByKey",
+      "b05": "get_operations_by_key_clientKey",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/operations/{id}",
+      "operationId": "opsById",
+      "b05": "get_operations_operationId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/price-quotes",
+      "operationId": "finQuote",
+      "b05": "post_price_quotes",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/sites/{id}/price-versions",
+      "operationId": "finPriceCreate",
+      "b05": "post_sites_siteId_price_versions",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/appointments/{id}/charge",
+      "operationId": "finChargeGet",
+      "b05": "get_appointments_appointmentId_charge",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/charges/{id}/adjustments",
+      "operationId": "finAdjust",
+      "b05": "post_charges_chargeId_adjustments",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/charges/{id}/payments",
+      "operationId": "finPayment",
+      "b05": "post_charges_chargeId_payments",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/charges/{id}/refunds",
+      "operationId": "finRefund",
+      "b05": "post_charges_chargeId_refunds",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/charges/{id}/corrections",
+      "operationId": "finCorrection",
+      "b05": "post_charges_chargeId_corrections",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/receipts/{id}",
+      "operationId": "finReceipt",
+      "b05": "get_receipts_receiptId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/charges/{id}/receipts",
+      "operationId": "finChargeReceipts",
+      "b05": "get_charges_chargeId_receipts",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/cash-days/{id}/receipts",
+      "operationId": "finDayReceipts",
+      "b05": "get_cash-days_cashDayId_receipts",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/sites/{id}/cash-days",
+      "operationId": "finCashList",
+      "b05": "get_sites_siteId_cash_days",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/cash-days/{id}/close",
+      "operationId": "finCashClose",
+      "b05": "post_cash_days_cashDayId_close",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/agenda",
+      "operationId": "agenda",
+      "b05": "get_agenda",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/availability/preview",
+      "operationId": "schedulePreview",
+      "b05": "post_availability_preview",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/appointments",
+      "operationId": "scheduleBook",
+      "b05": "post_appointments",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/appointments/{id}/confirm",
+      "operationId": "scheduleConfirm",
+      "b05": "post_appointments_appointmentId_confirm",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/appointments/{id}/cancel",
+      "operationId": "scheduleCancel",
+      "b05": "post_appointments_appointmentId_cancel",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/appointments/{id}/reschedule",
+      "operationId": "scheduleReschedule",
+      "b05": "post_appointments_appointmentId_reschedule",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/appointments/{id}/arrival",
+      "operationId": "scheduleArrival",
+      "b05": "post_appointments_appointmentId_arrival",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/appointments/{id}/clinical-start",
+      "operationId": "scheduleClinicalStart",
+      "b05": "post_appointments_appointmentId_clinical_start",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/appointments/{id}/clinical-complete",
+      "operationId": "scheduleClinicalComplete",
+      "b05": "post_appointments_appointmentId_clinical_complete",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/booking-requests",
+      "operationId": "requestBooking",
+      "b05": "post_booking_requests",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/booking-requests",
+      "operationId": "bookingRequests",
+      "b05": "get_booking_requests",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/booking-requests/{id}",
+      "operationId": "bookingRequest",
+      "b05": "get_booking_requests_requestId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/booking-requests/{id}/decide",
+      "operationId": "decideBooking",
+      "b05": "post_booking_requests_requestId_decide",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/booking-requests/{id}/withdraw",
+      "operationId": "withdrawBooking",
+      "b05": "post_booking_requests_requestId_withdraw",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/shifts/{id}/impact",
+      "operationId": "scheduleShiftImpact",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/sites/{id}/availability-exceptions",
+      "operationId": "scheduleExceptions",
+      "b05": "get_sites_siteId_availability_exceptions",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PATCH",
+      "path": "/availability-exceptions/{id}",
+      "operationId": "scheduleExceptionUpdate",
+      "b05": "patch_availability_exceptions_exceptionId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/availability-exceptions/{id}/revoke",
+      "operationId": "scheduleExceptionRevoke",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/me/private-blocks",
+      "operationId": "scheduleBlocks",
+      "b05": "get_me_private_blocks",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PATCH",
+      "path": "/me/private-blocks/{id}",
+      "operationId": "scheduleBlockUpdate",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/me/private-blocks/{id}/revoke",
+      "operationId": "scheduleBlockRevoke",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/sites/{id}/travel-policy",
+      "operationId": "travelPolicy",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/sites/{id}/travel-policy/impact",
+      "operationId": "travelImpact",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/sites/{id}/travel-policy",
+      "operationId": "travelCreate",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "PATCH",
+      "path": "/travel-policies/{id}",
+      "operationId": "travelUpdate",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/booking-requests/{id}/expire",
+      "operationId": "expireRequest",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/sites/{id}/booking-requests/expire",
+      "operationId": "expireDue",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/sites/{id}/shifts",
+      "operationId": "scheduleShifts",
+      "b05": "get_sites_siteId_shifts",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/sites/{id}/shifts",
+      "operationId": "scheduleShiftCreate",
+      "b05": "post_sites_siteId_shifts",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PATCH",
+      "path": "/shifts/{id}",
+      "operationId": "scheduleShiftUpdate",
+      "b05": "patch_shifts_shiftId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/sites/{id}/availability-exceptions",
+      "operationId": "scheduleException",
+      "b05": "post_sites_siteId_availability_exceptions",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/me/private-blocks",
+      "operationId": "scheduleBlock",
+      "b05": "post_me_private_blocks",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/me",
+      "operationId": "me",
+      "b05": "get_me",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PATCH",
+      "path": "/me",
+      "operationId": "updateMe",
+      "b05": "patch_me",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/me/contexts",
+      "operationId": "contexts",
+      "b05": "get_me_contexts",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/me/sessions",
+      "operationId": "sessions",
+      "b05": "get_me_sessions",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/me/sessions/{id}/revoke",
+      "operationId": "revoke",
+      "b05": "post_me_sessions_sessionId_revoke",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/workspaces/private-practice",
+      "operationId": "privatePractice",
+      "b05": "post_workspaces_private_practice",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/onboarding/requests",
+      "operationId": "requestOnboarding",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/onboarding/requests/{id}",
+      "operationId": "readOnboarding",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/onboarding/requests/{id}/decide",
+      "operationId": "decideOnboarding",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/workspaces/{id}/invitations",
+      "operationId": "inviteMembership",
+      "b05": "post_workspaces_workspaceId_invitations",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/onboarding/requests",
+      "operationId": "onboardingQueue",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/records/{id}/identity-reviews",
+      "operationId": "identityReviews",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/memberships/{id}/revoke",
+      "operationId": "revokeMembership",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/invitations/{id}/revoke",
+      "operationId": "revokeInvitation",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/identity-reviews/{id}/decide",
+      "operationId": "decideReview",
+      "b05": "post_identity_reviews_reviewId_decide",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/cases/{id}/team",
+      "operationId": "team",
+      "b05": "post_cases_caseId_team",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/practitioners/{id}",
+      "operationId": "readProfile",
+      "b05": "get_practitioners_practitionerId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PATCH",
+      "path": "/practitioners/{id}",
+      "operationId": "updateProfile",
+      "b05": "patch_practitioners_practitionerId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/sites/{id}/services",
+      "operationId": "services",
+      "b05": "get_sites_siteId_services",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/sites/{id}/services",
+      "operationId": "createService",
+      "b05": "post_sites_siteId_services",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PATCH",
+      "path": "/services/{id}",
+      "operationId": "updateService",
+      "b05": "patch_services_serviceId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/sites/{id}/services/admin",
+      "operationId": "adminServices",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/services/{id}/impact",
+      "operationId": "serviceImpact",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/services/{id}/providers",
+      "operationId": "providers",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/service-providers/{id}/revoke-impact",
+      "operationId": "providerImpact",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/service-providers/{id}/revoke",
+      "operationId": "providerRevoke",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/services/{id}/providers",
+      "operationId": "assignProvider",
+      "b05": "post_services_serviceId_providers",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/workspaces/{id}",
+      "operationId": "workspace",
+      "b05": "get_workspaces_workspaceId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PATCH",
+      "path": "/workspaces/{id}",
+      "operationId": "updateWorkspace",
+      "b05": "patch_workspaces_workspaceId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/workspaces/{id}/sites",
+      "operationId": "sites",
+      "b05": "get_workspaces_workspaceId_sites",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/workspaces/{id}/sites",
+      "operationId": "createSite",
+      "b05": "post_workspaces_workspaceId_sites",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PATCH",
+      "path": "/sites/{id}",
+      "operationId": "updateSite",
+      "b05": "patch_sites_siteId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/workspaces/{id}/memberships",
+      "operationId": "memberships",
+      "b05": "get_workspaces_workspaceId_memberships",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/memberships/{id}/permissions",
+      "operationId": "permissions",
+      "b05": "post_memberships_membershipId_permissions",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/sites/{id}/records",
+      "operationId": "records",
+      "b05": "get_sites_siteId_records",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/sites/{id}/records",
+      "operationId": "createRecord",
+      "b05": "post_sites_siteId_records",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/records/{id}",
+      "operationId": "record",
+      "b05": "get_records_recordId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PATCH",
+      "path": "/records/{id}",
+      "operationId": "updateRecord",
+      "b05": "patch_records_recordId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/records/{id}/sites",
+      "operationId": "linkSite",
+      "b05": "post_records_recordId_sites",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/records/{id}/cases",
+      "operationId": "createCase",
+      "b05": "post_records_recordId_cases",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/exercises",
+      "operationId": "exerciseList",
+      "b05": "get_exercises",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/exercises",
+      "operationId": "exerciseCreate",
+      "b05": "post_exercises",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/exercises/{id}/versions",
+      "operationId": "exerciseVersion",
+      "b05": "post_exercises_exerciseId_versions",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PUT",
+      "path": "/exercises/{id}/favorite",
+      "operationId": "exerciseFavorite",
+      "b05": "put_exercises_exerciseId_favorite",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/cases/{id}/goals",
+      "operationId": "goals",
+      "b05": "get_cases_caseId_goals",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/cases/{id}/goals",
+      "operationId": "goalCreate",
+      "b05": "post_cases_caseId_goals",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PATCH",
+      "path": "/goals/{id}",
+      "operationId": "goalChange",
+      "b05": "patch_goals_goalId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/goals/{id}/assessments",
+      "operationId": "goalAssess",
+      "b05": "post_goals_goalId_assessments",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/cases/{id}/plans",
+      "operationId": "planCreate",
+      "b05": "post_cases_caseId_plans",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/plans/{id}/draft",
+      "operationId": "planDraft",
+      "b05": "get_plans_planId_draft",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PATCH",
+      "path": "/plans/{id}/draft",
+      "operationId": "planPatch",
+      "b05": "patch_plans_planId_draft",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/plans/{id}/discard-draft",
+      "operationId": "planDiscard",
+      "b05": "post_plans_planId_discard_draft",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/plans/{id}/publish",
+      "operationId": "planPublish",
+      "b05": "post_plans_planId_publish",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/plans/{id}/renew",
+      "operationId": "planRenew",
+      "b05": "post_plans_planId_renew",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/plans/{id}/end",
+      "operationId": "planEnd",
+      "b05": "post_plans_planId_end",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/records/{id}/plans",
+      "operationId": "plans",
+      "b05": "get_records_recordId_plans",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/plans/{id}/published",
+      "operationId": "planPublished",
+      "b05": "get_plans_planId_published",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/plans/{id}/occurrences",
+      "operationId": "planOccurrences",
+      "b05": "get_plans_planId_occurrences",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/occurrences/{id}/outcomes",
+      "operationId": "outcomeReport",
+      "b05": "post_occurrences_occurrenceId_outcomes",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/occurrences/{id}/outcome-amendments",
+      "operationId": "outcomeAmend",
+      "b05": "post_occurrences_occurrenceId_outcome_amendments",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/records/{id}/progress",
+      "operationId": "progress",
+      "b05": "get_records_recordId_progress",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/cases/{id}/notes",
+      "operationId": "notes",
+      "b05": "get_cases_caseId_notes",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/cases/{id}/notes",
+      "operationId": "noteCreate",
+      "b05": "post_cases_caseId_notes",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/notes/{id}/revisions",
+      "operationId": "noteRevise",
+      "b05": "post_notes_noteId_revisions",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/notes/{id}/shares",
+      "operationId": "noteShare",
+      "b05": "post_notes_noteId_shares",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/shares/{id}/revoke",
+      "operationId": "shareRevoke",
+      "b05": "post_shares_shareId_revoke",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/cases/{id}/conversations",
+      "operationId": "conversations",
+      "b05": "get_cases_caseId_conversations",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/cases/{id}/conversation-peers",
+      "operationId": "conversationPeers",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/cases/{id}/conversations",
+      "operationId": "conversationCreate",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/conversations/{id}/messages",
+      "operationId": "messages",
+      "b05": "get_conversations_conversationId_messages",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/conversations/{id}/messages",
+      "operationId": "messageSend",
+      "b05": "post_conversations_conversationId_messages",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/messages/{id}/read",
+      "operationId": "messageRead",
+      "b05": "post_messages_messageId_read",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/followups",
+      "operationId": "followups",
+      "b05": "get_followups",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/cases/{id}/followups",
+      "operationId": "followupCreate",
+      "b05": "post_cases_caseId_followups",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PATCH",
+      "path": "/followups/{id}",
+      "operationId": "followupUpdate",
+      "b05": "patch_followups_taskId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/reminders",
+      "operationId": "reminders",
+      "b05": "get_reminders",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/reminders/preview",
+      "operationId": "reminderPreview",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/reminders",
+      "operationId": "reminderCreate",
+      "b05": "post_reminders",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PATCH",
+      "path": "/reminders/{id}",
+      "operationId": "reminderUpdate",
+      "b05": "patch_reminders_reminderId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/attachments",
+      "operationId": "attachmentCreate",
+      "b05": "post_attachments",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PUT",
+      "path": "/attachments/{id}/content",
+      "operationId": "attachmentContent",
+      "b05": "put_attachments_assetId_content",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/attachments/{id}/state",
+      "operationId": "attachmentState",
+      "b05": "get_attachments_assetId_state",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/attachment-links",
+      "operationId": "attachmentLinks",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/attachments/{id}/links",
+      "operationId": "attachmentLink",
+      "b05": "post_attachments_assetId_links",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/attachment-links/{id}/content",
+      "operationId": "attachmentDownload",
+      "b05": "get_attachment_links_linkId_content",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/attachment-links/{id}/revoke",
+      "operationId": "attachmentRevoke",
+      "b05": "post_attachment_links_linkId_revoke",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/notifications",
+      "operationId": "notifications",
+      "b05": "get_notifications",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/notifications/{id}/read",
+      "operationId": "notificationRead",
+      "b05": "post_notifications_notificationId_read",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/notification-preferences",
+      "operationId": "notificationPreferences",
+      "b05": "get_notification_preferences",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "PUT",
+      "path": "/notification-preferences",
+      "operationId": "notificationPreference",
+      "b05": "put_notification_preferences",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/cases/{id}",
+      "operationId": "readCase",
+      "b05": "get_cases_caseId",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/records/{id}/access-invitations",
+      "operationId": "invitePatient",
+      "b05": "post_records_recordId_access_invitations",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/invitations/{id}/accept",
+      "operationId": "acceptInvitation",
+      "b05": "post_invitations_invitationId_accept",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/records/{id}/access-grants",
+      "operationId": "verifyGrant",
+      "b05": "post_records_recordId_access_grants",
+      "status": "implemented-reconciled"
+    },
+    {
+      "method": "POST",
+      "path": "/access-grants/{id}/revoke",
+      "operationId": "revokeGrant",
+      "b05": "post_access_grants_grantId_revoke",
+      "status": "implemented-reconciled"
+    }
+  ],
+  "unimplemented": [
+    {
+      "method": "POST",
+      "path": "/records/{recordId}/archive-preview",
+      "operationId": "post_records_recordId_archive_preview",
+      "status": "not-exposed"
+    },
+    {
+      "method": "POST",
+      "path": "/records/{recordId}/archive",
+      "operationId": "post_records_recordId_archive",
+      "status": "not-exposed"
+    },
+    {
+      "method": "POST",
+      "path": "/sites/{siteId}/shift-preview",
+      "operationId": "post_sites_siteId_shift_preview",
+      "status": "replaced-route",
+      "replacement": "scheduleShiftImpact"
+    },
+    {
+      "method": "PATCH",
+      "path": "/private-blocks/{blockId}",
+      "operationId": "patch_private_blocks_blockId",
+      "status": "replaced-route",
+      "replacement": "scheduleBlockUpdate"
+    },
+    {
+      "method": "POST",
+      "path": "/appointments/{appointmentId}/arrival-correction",
+      "operationId": "post_appointments_appointmentId_arrival_correction",
+      "status": "not-exposed"
+    },
+    {
+      "method": "POST",
+      "path": "/appointments/{appointmentId}/no-show",
+      "operationId": "post_appointments_appointmentId_no_show",
+      "status": "not-exposed"
+    },
+    {
+      "method": "POST",
+      "path": "/appointments/{appointmentId}/status-correction",
+      "operationId": "post_appointments_appointmentId_status_correction",
+      "status": "not-exposed"
+    },
+    {
+      "method": "POST",
+      "path": "/cases/{caseId}/exports",
+      "operationId": "post_cases_caseId_exports",
+      "status": "not-exposed"
+    },
+    {
+      "method": "GET",
+      "path": "/exports/{exportId}/download",
+      "operationId": "get_exports_exportId_download",
+      "status": "not-exposed"
+    },
+    {
+      "method": "GET",
+      "path": "/audit",
+      "operationId": "get_audit",
+      "status": "not-exposed"
+    },
+    {
+      "method": "POST",
+      "path": "/operations/support-cases",
+      "operationId": "post_operations_support_cases",
+      "status": "not-exposed"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/step-up/challenges",
+      "operationId": "post_auth_step_up_challenges",
+      "status": "not-exposed"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/step-up/challenges/{challengeId}/verify",
+      "operationId": "post_auth_step_up_verify",
+      "status": "not-exposed"
+    }
+  ]
+}
