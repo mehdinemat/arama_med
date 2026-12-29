@@ -73,4 +73,3 @@ B07-01: shared session/context و secure storage adapter/feature flag، fixture/
 - ۷ unit test کلاینت: ۷ پاس، ۰ fail؛ compile-time negative cases (context/key/revision/money/unknown operation/clinical note) TypeScript پاس؛ `api:check` (drift، Redocly structural، generated types، typecheck) پاس. تاریخی B05 Redocly lint پاس با دو warning unused components؛ `validate_b05.py` PASS 79/72/117/135/172/83/55/581 و 9 example. تست قدیمی static به تنهایی runtime را اثبات نمی‌کند.
 - CI جدید هنگام تغییر contract/client/back-end، frozen lockfile، codegen drift، lint، types/client tests و PG+browser suite اجرا می‌کند. اجرای CI روی GitHub باید پس از push بررسی شود؛ local evidence جای محیط release نیست.
 - frontendها و lockfile npm کلینیک بدون تغییر؛ no real provider/data/deploy. گیت‌های D03/D04/D07/D08–D15، بار/restore، سیاست retention و امنیت مستقل، real SMS/push، مالی تولید و audit/support باز. B06-07 تحویل synthetic است نه اعلان آمادگی تولید.
-

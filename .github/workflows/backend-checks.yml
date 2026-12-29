@@ -5,6 +5,8 @@ on:
     paths:
       - "services/backend/**"
       - "infra/**"
+      - "packages/api-contracts/**"
+      - "packages/api-client/**"
       - "docs/backend/contracts/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -15,6 +17,8 @@ on:
     paths:
       - "services/backend/**"
       - "infra/**"
+      - "packages/api-contracts/**"
+      - "packages/api-client/**"
       - "docs/backend/contracts/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -35,7 +39,9 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - uses: pnpm/action-setup@v4
-      - run: pnpm install --filter @arama/backend --frozen-lockfile
+      - run: pnpm install --filter arama --filter @arama/backend --filter @arama/api-client... --frozen-lockfile
+      - run: pnpm api:check
+      - run: pnpm --filter @arama/api-client test
       - run: pnpm backend:typecheck
       - name: Run migration and synthetic IAM tests on disposable PostgreSQL 17
         shell: bash
@@ -51,6 +57,13 @@ jobs:
           envfile="$RUNNER_TEMP/arama-ci.env"
           printf 'ARAMA_POSTGRES_ADMIN_PASSWORD=%s\nARAMA_POSTGRES_PROBE_PASSWORD=%s\nARAMA_POSTGRES_MIGRATOR_PASSWORD=%s\nARAMA_POSTGRES_PORT=55432\nARAMA_POSTGRES_DB=arama_test\n' "$admin" "$probe" "$migrator" > "$envfile"
           docker compose --env-file "$envfile" -p arama-ci -f infra/compose.dev.yml up -d --wait postgres
+          browser="$(command -v google-chrome || command -v chromium || true)"
+          if test -z "$browser"; then
+            pnpm exec playwright install chromium
+            browser="$(node --input-type=module -e "import {chromium} from 'playwright'; console.log(chromium.executablePath())")"
+          fi
+          test -x "$browser"
+          export ARAMA_TEST_BROWSER_BINARY="$browser"
           ARAMA_TEST_ADMIN_URL="postgresql://arama_local_admin:$admin@127.0.0.1:55432/arama_test" ARAMA_TEST_MIGRATION_URL="postgresql://arama_migrator:$migrator@127.0.0.1:55432/arama_test" ARAMA_TEST_PROBE_URL="postgresql://arama_probe:$probe@127.0.0.1:55432/arama_test" pnpm backend:test
       - name: Remove disposable CI database
         if: always()
