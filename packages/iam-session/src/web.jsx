@@ -1,6 +1,6 @@
 import React,{useEffect} from 'react'
 import {modeRequested,webOptions,blocked,useIam,useFields,screen,roleNames} from './ui'
-const palette={color:'#17362f',background:'#edf5f2',minHeight:'100vh',padding:'32px 16px',fontFamily:'Vazirmatn, sans-serif',boxSizing:'border-box'}
+const palette={color:'#17362f',background:'#edf5f2',position:'fixed',inset:0,overflowY:'auto',overflowX:'hidden',width:'100%',height:'100%',padding:'32px 16px',fontFamily:'Vazirmatn, sans-serif',boxSizing:'border-box'}
 const card={padding:18,borderRadius:20,background:'white',display:'grid',gap:12}
 const button={padding:12,borderRadius:12,border:0,color:'white',background:'#196b60',font:'inherit',cursor:'pointer'}
 function WebScreen({options}){

@@ -99,4 +99,4 @@ T05/T12 REST/typed DTO حفظ شد؛ روش پیشنهادی Nest Swagger از d
 
 ## T21 — جداسازی حالت آزمایشی IAM از دموی آفلاین (B07-01)
 
-Controller مشترک typed با adapter native bearer/secure refresh و web cookie/CSRF + Web Locks؛ فقط role/context برگشتی سرور، هیچ fallback به داده demo در mode آزمایشی. Expo standalone با bundle deterministic و lock مستقل حفظ شد. Refresh rotation صریح fail-closed، marker غیرحساس وب برای خروج/rotation نامشخص، key در حافظه برای پیگیری همان intent. انتخاب فنی stage—not سیاست تولید؛ native/PG/browser/device و runner دستی هنوز گیت باز. [شواهد](B07-01-IAM-CLIENTS.md).
+Controller مشترک typed با adapter native bearer/secure refresh و web cookie/CSRF + Web Locks؛ فقط role/context برگشتی سرور، هیچ fallback به داده demo در mode آزمایشی. Expo standalone با bundle deterministic و lock مستقل حفظ شد. Refresh rotation صریح fail-closed، marker غیرحساس وب برای خروج/rotation نامشخص، key در حافظه برای پیگیری همان intent. انتخاب فنی مرحله است، نه سیاست تولید؛ PG/browser و Metro/Expo web آزمون شد؛ device native و runner دستی/CI remote هنوز گیت باز. [شواهد](B07-01-IAM-CLIENTS.md).

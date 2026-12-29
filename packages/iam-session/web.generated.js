@@ -13854,7 +13854,7 @@ function screen(c, s, f, options) {
 
 // packages/iam-session/src/web.jsx
 import { jsx, jsxs } from "react/jsx-runtime";
-var palette = { color: "#17362f", background: "#edf5f2", minHeight: "100vh", padding: "32px 16px", fontFamily: "Vazirmatn, sans-serif", boxSizing: "border-box" }, card = { padding: 18, borderRadius: 20, background: "white", display: "grid", gap: 12 }, button = { padding: 12, borderRadius: 12, border: 0, color: "white", background: "#196b60", font: "inherit", cursor: "pointer" };
+var palette = { color: "#17362f", background: "#edf5f2", position: "fixed", inset: 0, overflowY: "auto", overflowX: "hidden", width: "100%", height: "100%", padding: "32px 16px", fontFamily: "Vazirmatn, sans-serif", boxSizing: "border-box" }, card = { padding: 18, borderRadius: 20, background: "white", display: "grid", gap: 12 }, button = { padding: 12, borderRadius: 12, border: 0, color: "white", background: "#196b60", font: "inherit", cursor: "pointer" };
 function WebScreen({ options }) {
   let [c, s] = useIam(options), f = useFields();
   return useEffect2(() => {

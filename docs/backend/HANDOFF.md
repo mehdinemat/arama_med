@@ -1,6 +1,6 @@
 # Arama — نقطه شروع و تحویل کار به مدل بعدی
 
-**وضعیت: ۲۹ دسامبر ۲۰۲۶ · B01–B05 تاییدشده؛ B06-01/02 و B06-03a/b/c تکمیل synthetic و push تاییدشده؛ B06-04a/b/c ظرفیت، درخواست/تغییر/حضور و encounter و مدیریت تقویم/کاتالوگ آزمون شده‌اند؛ SCH در حدود synthetic تحویل شد؛ B06-05a هسته CARE (M018) شامل هدف، بانک تمرین نسخه‌دار، برنامه/رخداد، outcome، پیشرفت و note/share اجرا شد. B06-05b هسته COM (M019) شامل گفت‌وگو، فایل آزمایشی، پیگیری، اعلان/یادآور و outbox آزمون شد. B06-06a FIN core (M020) تعرفه/quote/charge/ledger/refund/correction/cash close synthetic آزمون شد. B06-06b OPS core (M021) worker/lease/expiry/refresh و بازیابی محدود آزمون شد. B06-07 قرارداد اجرایی ۱۵۰ operation و typed client، ۷۰ تست backend/PG/browser و ۷ تست client پاس؛ browser E2E محلی تکمیل. مالک B07-01 را تایید کرد؛ IAM پنج کلاینت پیاده‌سازی شد؛ ۸ آزمون مستقل، tsc دو Android و build دو وب پاس؛ گیت validation PG/browser/device/Expo و launcher محلی باز است. policy تولید باز.**
+**وضعیت: ۲۹ دسامبر ۲۰۲۶ · B01–B05 تاییدشده؛ B06-01/02 و B06-03a/b/c تکمیل synthetic و push تاییدشده؛ B06-04a/b/c ظرفیت، درخواست/تغییر/حضور و encounter و مدیریت تقویم/کاتالوگ آزمون شده‌اند؛ SCH در حدود synthetic تحویل شد؛ B06-05a هسته CARE (M018) شامل هدف، بانک تمرین نسخه‌دار، برنامه/رخداد، outcome، پیشرفت و note/share اجرا شد. B06-05b هسته COM (M019) شامل گفت‌وگو، فایل آزمایشی، پیگیری، اعلان/یادآور و outbox آزمون شد. B06-06a FIN core (M020) تعرفه/quote/charge/ledger/refund/correction/cash close synthetic آزمون شد. B06-06b OPS core (M021) worker/lease/expiry/refresh و بازیابی محدود آزمون شد. B06-07 قرارداد اجرایی ۱۵۰ operation و typed client، ۷۰ تست backend/PG/browser و ۷ تست client پاس؛ browser E2E محلی تکمیل. مالک B07-01 را تایید کرد؛ IAM پنج کلاینت پیاده‌سازی شد؛ ۸ آزمون مستقل، ۷۱/۷۱ HTTP/PG/browser، ۳ smoke وب، Metro دو Android و Expo web build پاس؛ گیت device و launcher محلی/CI remote باز است. policy تولید باز.**
 
 این سند منبع جاری وضعیت پروژه است. مدل جدید با خواندن آن و لینک‌های زیر، بدون تاریخچه چت می‌تواند ادامه بدهد. مبنای تغییرات شاخه main همین مخزن است؛ قبل از تغییر، وضعیت واقعی Git و مسیرهای سورس را بررسی کنید. B06-01/02/03a/03b/03c در GitHub شاخه main تا `f9a02dc` تایید و همگام شدند. B06-04a در main@104ca9a تایید شد؛ B06-04b در main@81d3e26 تایید شد؛ B06-04c در main@8c611b5 تایید شد؛ B06-05a در main@313e10b تایید شد؛ B06-05b در main@984f52b تایید شد؛ B06-06a در commit محلی 8f4b4e1 اجرا شد؛ Push آن در زمان شروع B06-06b به دلیل نشست منقضی GitHub هنوز تایید نشده بود. B06-06b در main@d3baf7d اجرا شد و Push هر دو مرحله FIN/OPS در شروع B06-07 تایید شد؛ B06-07 بر همین مبنا اجرا شد. وضعیت remote را قبل از ادامه با `git status` و `git ls-remote` تطبیق دهید.
 
@@ -67,7 +67,7 @@
 | B06-06a | مالک ادامه را تایید کرد؛ M020، ۶۵ پاس/۰ fail/۱ skip؛ [شواهد و حدود](B06-06a-FIN-CORE.md) |
 | B06-06b | مالک ادامه را تایید کرد؛ M021، ۶۸ پاس/۰ fail/۱ skip؛ [شواهد و حدود](B06-06b-OPS-CORE.md) |
 | B06-07 | مالک ادامه را تایید کرد؛ ۱۵۰ operation، generated typed client، Redocly lint، ۷۰ پاس/۰ fail/۰ skip و ۷ پاس client؛ [شواهد](B06-07-CONTRACT-CLIENT.md) |
-| B07-01 | مالک شروع را تایید کرد؛ IAM پنج کلاینت و ۸/۸ unit test + build دو وب و tsc دو Android؛ گیت PG/browser/device/Expo و launcher محلی هنوز باز؛ [شواهد](B07-01-IAM-CLIENTS.md) |
+| B07-01 | مالک شروع را تایید کرد؛ IAM پنج کلاینت؛ ۸/۸ unit، ۷۱/۷۱ PG/browser و ۳ smoke وب؛ tsc/Metro دو Android و Expo web build پاس؛ گیت device/launcher/CI remote هنوز باز؛ [شواهد](B07-01-IAM-CLIENTS.md) |
 | B07-02–B08 | شروع نشده؛ پس از گیت B07-01 و تایید مالک |
 
 ## ۴. تصمیم‌های ضروری برای حفظ
@@ -101,14 +101,14 @@
 - [x] B06-07 OpenAPI lint، generated typed client packages/api-contracts/api-client، DTO runtime validation و parity executable ۱۵۰/۱۵۰؛ ۷۰/۷۰ backend/browser و ۷/۷ client؛ [شواهد و حدود](B06-07-CONTRACT-CLIENT.md).
 - [x] به‌روزرسانی مستندات، ADR T20، traceable test evidence و handoff.
 - [x] تایید مالک و پیاده‌سازی B07-01؛ shared IAM/context/session برای پنج کلاینت، حفظ demo و Expo npm مستقل؛ [شواهد](B07-01-IAM-CLIENTS.md).
-- [ ] تکمیل گیت B07-01: مرورگر، HTTP/PG و دستگاه/Expo و launcher dev؛ سپس تایید مالک برای B07-02 schedule/CARE.
+- [ ] تکمیل گیت دستی B07-01: دستگاه/Expo native و launcher dev، بررسی CI remote؛ سپس تایید مالک برای B07-02 schedule/CARE.
 
 **شرط خروج B06:** API و worker local عملیاتی با داده مصنوعی، migrations executable از صفر و upgrade، authorization default deny + race/rollback/ledger constraints و coverage مستند P0، OpenAPI/client تولیدشده، no real data/provider/deployment؛ موارد P1 و policyهای باز منع، ثبت نتیجه واقعی تست‌ها. اگر محیط PG واقعی یا dependency access موجود نیست، blocker مشخص و از ادعای اجرای موفق پرهیز شود.
 
 ## ۶. مراحل پس از آن
 
 B06: تمام مراحل core تا 07 در حدود synthetic اجرایی و آزمون شدند. ابتدا [B06-07 قرارداد و کلاینت](B06-07-CONTRACT-CLIENT.md) و [runtime-parity](contracts/runtime-parity.json)، سپس اسناد دامنه و policy مرتبط با هر slice.
-B07: پیاده‌سازی B07-01 در [IAM مشترک](B07-01-IAM-CLIENTS.md)؛ ۸ آزمون مستقل موفق. browser/PG/device/Expo جدید و launcher dev هنوز گیت باز. پس از تکمیل گیت و تایید مالک اتصال تدریجی schedule/CARE، COM/FIN/OPS، regression و حفظ طراحی. هیچ اتصال production یا عملیات واقعی.
+B07: پیاده‌سازی B07-01 در [IAM مشترک](B07-01-IAM-CLIENTS.md)؛ ۸ آزمون مستقل، ۷۱ PG/backend/browser و ۳ web smoke پاس، Metro دو Android و Expo web export موفق. device native و launcher dev/CI remote هنوز گیت باز. پس از تکمیل گیت و تایید مالک اتصال تدریجی schedule/CARE، COM/FIN/OPS، regression و حفظ طراحی. هیچ اتصال production یا عملیات واقعی.
 B08: آزمون یکپارچه، امنیت، عملیات، بازیابی، پایلوت کنترل‌شده پس از رفع گیت‌های انتشار.
 
 ## ۷. موارد باز و توقف‌گاه
