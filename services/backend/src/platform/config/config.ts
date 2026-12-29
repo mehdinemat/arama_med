@@ -9,6 +9,7 @@ export interface Config {
   dbPoolMax: number
   dbTimeoutMs: number
   workerIntervalMs: number
+  workerUrl?: string
 }
 
 export class ConfigurationError extends Error {
@@ -47,6 +48,20 @@ function databaseUrl(raw: string | undefined, environment: AppEnvironment): stri
   return raw
 }
 
+function workerUrl(env: NodeJS.ProcessEnv, environment: AppEnvironment, iam?: Readonly<IamConfig>): string | undefined {
+  const raw=env.ARAMA_WORKER_URL
+  if(!raw)return undefined
+  const fail=():never=>{throw new ConfigurationError('ARAMA_WORKER_URL')}
+  let u:URL
+  try{u=new URL(raw)}catch{return fail()}
+  if(!['postgres:','postgresql:'].includes(u.protocol)||!['127.0.0.1','localhost','[::1]'].includes(u.hostname)
+    ||u.pathname!==(environment==='test'?'/arama_test':'/arama_dev')||u.username!=='arama_worker_runtime'||!u.password||u.search||u.hash)return fail()
+  for(const other of [env.ARAMA_DATABASE_URL,env.ARAMA_MIGRATION_URL,iam?.identityUrl,iam?.tenantUrl]){
+    if(other){try{if(decodeURIComponent(new URL(other).password)===decodeURIComponent(u.password))return fail()}catch{return fail()}}
+  }
+  return raw
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Readonly<Config> {
   // Workspace installation on Node 22 remains supported for Android CI; backend runtime is Node 24 only.
   if (process.versions.node.split('.')[0] !== '24') throw new ConfigurationError('NODE_VERSION')
@@ -63,6 +78,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Readonly<Confi
     httpPort: integer(env, 'ARAMA_HTTP_PORT', 3100, environment === 'test' ? 0 : 1024, 65535),
     databaseUrl: databaseUrl(env.ARAMA_DATABASE_URL, environment),
     ...(iam ? { iam } : {}),
+    workerUrl: workerUrl(env,environment,iam),
     dbPoolMax: integer(env, 'ARAMA_DB_POOL_MAX', 4, 1, 10),
     dbTimeoutMs: integer(env, 'ARAMA_DB_TIMEOUT_MS', 2000, 100, 10000),
     workerIntervalMs: integer(env, 'ARAMA_WORKER_INTERVAL_MS', 5000, 100, 60000),

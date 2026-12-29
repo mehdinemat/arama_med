@@ -164,6 +164,18 @@ export class IamController {
   @Post('auth/web/logout') @HttpCode(200) webLogout(@Req() req:FastifyRequest,@Res({passthrough:true}) reply:FastifyReply) {
     body(req);return this.iam.webLogout(req,reply)
   }
+  @Get('sync') opsSync(@Req() req:FastifyRequest){
+    const q=(req.query??{}) as Json
+    if(Object.keys(q).length!==1||!check(q.projectionKey,'careShort'))fail(400)
+    return this.scoped(req,'opsSync',{projectionKey:q.projectionKey})
+  }
+  @Get('operations/health') opsHealth(@Req() req:FastifyRequest){return this.scoped(req,'opsHealth')}
+  @Get('operations/by-key/:id') opsByKey(@Req() req:FastifyRequest){
+    const q=(req.query??{}) as Json
+    if(Object.keys(q).length!==1||typeof q.commandKind!=='string'||!/^[A-Za-z][A-Za-z0-9]{0,99}$/.test(q.commandKind))fail(400)
+    return this.scoped(req,'opsByKey',{id:target(req),commandKind:q.commandKind})
+  }
+  @Get('operations/:id') opsById(@Req() req:FastifyRequest){return this.scoped(req,'opsById',{id:target(req)})}
   @Post('price-quotes') @HttpCode(200) finQuote(@Req() req:FastifyRequest){return this.scoped(req,'finQuote',{...body(req,{siteId:'uuid',serviceId:'uuid',durationMinutes:'duration',currencyCode:'currencyCode'},{discountMinor:'minor'}),...mutation(req)})}
   @Post('sites/:id/price-versions') @HttpCode(200) finPriceCreate(@Req() req:FastifyRequest){return this.scoped(req,'finPriceCreate',{id:target(req),...body(req,{serviceId:'uuid',durationMinutes:'duration',price:'money',effectiveFrom:'timestamp',policyRef:'careShort'},{effectiveTo:'timestamp'}),...mutation(req)})}
   @Get('appointments/:id/charge') finChargeGet(@Req() req:FastifyRequest){return this.scoped(req,'finChargeGet',{id:target(req)})}

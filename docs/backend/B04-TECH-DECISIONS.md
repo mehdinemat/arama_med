@@ -88,3 +88,7 @@ M019 pair یکتا (case, grant, team assignment) و دو context صریح؛ rea
 ## T18 — دفتر مالی append-only و serialization charge/cash day (اجرای synthetic B06-06a)
 
 M020 policy ناموجود به معنی منع عمل مالی؛ تعرفه با قفل shared/exclusive site/service/duration/currency و validity exclusion، quote context-bound و unique consumption. Charge lock کلید serialization دریافت/adjustment/allocations/correction، سپس cash day؛ closure فقط day را lock می‌کند. رسید و ledger و revision و operation commit و audit/outbox در تراکنش واحد، DTO عدد صحیح decimal string؛ replay receipt immutable حتی پس از closure. تغییر مدت یا terminal بدون بازنویسی مبلغ به review_required می‌رود. این ADR فقط implementation synthetic است؛ هیچ سیاست D08–D11 تولید را تایید نمی‌کند. [شواهد و حدود](B06-06a-FIN-CORE.md).
+
+## T19 — lease فنس‌دار، settlement اتمیک و refresh P0 (اجرای synthetic B06-06b)
+
+M021 role runtime worker جدا و فقط سه RPC محدود؛ claim sorted SKIP LOCKED و token تازه ۳۰ ثانیه، attempts<=5 و bounded backoff، stale token deny. Consumer effect و settlement PG در یک transaction، subtransaction rollback failure و sanitized error codes؛ expiry با system_actor و decision/audit همان transaction. Notification/followup دوباره entitlement/source/preference را بررسی می‌کنند؛ financial consumer بدون تغییر ledger. P0 sync همیشه hint مجاز full bounded refetch، نه CDC؛ recovery فقط actor/context و allowlist command plus current resource authority. Audit reader/support و policy تولید به تصمیم جدا نیاز دارند. [شواهد و حدود](B06-06b-OPS-CORE.md).

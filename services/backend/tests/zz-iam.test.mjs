@@ -12,6 +12,7 @@ import { runMigrations } from '../dist/platform/db/migrate.js'
 import { loadConfig } from '../dist/platform/config/config.js'
 import { createApi } from '../dist/app.js'
 import { digest } from '../dist/modules/iam/service.js'
+import { createOpsRepository,runOpsCycle } from '../dist/platform/worker/ops.js'
 
 const adminUrl=process.env.ARAMA_TEST_ADMIN_URL, migrationUrl=process.env.ARAMA_TEST_MIGRATION_URL, probeUrl=process.env.ARAMA_TEST_PROBE_URL
 test('IAM config is opt-in and rejects wrong-role, remote and reused credentials',()=>{
@@ -37,11 +38,11 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
   const admin=new pg.Client({connectionString:adminUrl})
   const owner=new pg.Client({connectionString:migrationUrl,options:'-c role=arama_migration_owner -c search_path=arama,pg_catalog'})
   const pepper=randomBytes(32).toString('hex'),contactKey=randomBytes(32).toString('hex')
-  const pass1=randomBytes(24).toString('hex'),pass2=randomBytes(24).toString('hex')
+  const pass1=randomBytes(24).toString('hex'),pass2=randomBytes(24).toString('hex'),pass3=randomBytes(24).toString('hex')
   const url=(username,password)=>{const u=new URL(adminUrl);u.username=username;u.password=password;return u.toString()}
-  const identityUrl=url('arama_identity_runtime',pass1),tenantUrl=url('arama_tenant_runtime',pass2)
+  const identityUrl=url('arama_identity_runtime',pass1),tenantUrl=url('arama_tenant_runtime',pass2),workerUrl=url('arama_worker_runtime',pass3)
   const inbox=new Map(), invitations=new Map()
-  let handle, identity, tenant
+  let handle, identity, tenant, worker, ops
   const q=(s,p=[])=>owner.query(s,p)
   const ins=async(s,p=[])=>(await q(s+' RETURNING id',p)).rows[0].id
   async function seed(name,recipient,verified=false){
@@ -55,6 +56,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
   }
   try {
     await admin.connect(); await owner.connect()
+    await admin.query(await readFile(new URL('../../../infra/postgres/bootstrap-worker.sql',import.meta.url),'utf8'))
     const oldResult=await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:migrationUrl},'011_iam_org_pat')
     assert(oldResult.some(r=>r.migrationName==='011_iam_org_pat'&&r.status==='Success'))
     // An actual committed M011 database with an existing private owner upgrades in place.
@@ -68,16 +70,19 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     assert.equal((await q("SELECT count(*)::int n FROM permission_grant WHERE membership_id=$1 AND action_id IN ('service.read','service.manage','practitioner.profile.read','practitioner.profile.update')",[oldMember])).rows[0].n,4)
     assert(catalogResult.some(r=>r.migrationName==='012_iam_review_team'&&r.status==='Success'))
     assert(catalogResult.some(r=>r.migrationName==='013_catalog'&&r.status==='Success'))
-    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success'],['018_care_core','Success'],['019_com_core','Success'],['020_fin_core','Success']])
+    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success'],['018_care_core','Success'],['019_com_core','Success'],['020_fin_core','Success'],['021_ops_core','Success']])
     assert.equal((await q("SELECT convalidated FROM pg_constraint WHERE conname='contact_envelope_v1'")).rows[0].convalidated,true)
     assert.equal((await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:migrationUrl})).length,0)
     assert.equal((await q("SELECT count(*)::int n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='arama' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].n,88)
     assert.equal((await q("SELECT rolcanlogin OR rolsuper OR rolbypassrls AS privileged FROM pg_roles WHERE rolname='arama_iam_owner'")).rows[0].privileged,false)
 
     // URL is validated by previous real DB test; these are explicitly local, synthetic roles.
-    await admin.query(`ALTER ROLE arama_identity_runtime LOGIN PASSWORD '${pass1}'; ALTER ROLE arama_tenant_runtime LOGIN PASSWORD '${pass2}'`)
+    await admin.query(`ALTER ROLE arama_identity_runtime LOGIN PASSWORD '${pass1}'; ALTER ROLE arama_tenant_runtime LOGIN PASSWORD '${pass2}'; ALTER ROLE arama_worker_runtime LOGIN PASSWORD '${pass3}'`)
     identity=new pg.Client({connectionString:identityUrl});tenant=new pg.Client({connectionString:tenantUrl})
     await identity.connect();await tenant.connect()
+    worker=new pg.Client({connectionString:workerUrl});await worker.connect()
+    ops=createOpsRepository(loadConfig({ARAMA_ENV:'test',ARAMA_WORKER_URL:workerUrl,ARAMA_DB_TIMEOUT_MS:'10000'}))
+    const drain=async()=>{const w=randomUUID();let done=0;for(let i=0;i<50;i++){const leases=await ops.claim(w,20);if(!leases.length)return done;for(const lease of leases){const result=await ops.execute(w,lease);assert.equal(result,'done','Expected supported fixture job '+lease.id);done++}}assert.fail('Bounded drain exceeded')}
     const therapistAccount=await seed('Synthetic independent therapist','fixture-therapist',true)
     const receptionAccount=await seed('Synthetic reception','fixture-reception')
     const caregiverAccount=await seed('Synthetic caregiver','fixture-caregiver')
@@ -1198,6 +1203,9 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert.equal((await write('/reminders/'+reminder.id,{cancel:true},reminder.revision,selfActor,'PATCH')).status,404)
       const reminderEvent=(await q("SELECT j.available_at,j.state FROM outbox_job j JOIN domain_event e ON e.id=j.event_id WHERE e.resource_id=$1 AND e.event_type='reminder.due'",[reminder.id])).rows[0]
       assert.equal(reminderEvent.state,'ready');assert.equal(reminderEvent.available_at.toISOString(),reminderData.scheduledAt)
+      assert((await drain())>0)
+      assert(ok(await get('/followups')).items.some(x=>x.sourceKind==='renewal'&&x.sourceId===draft.id))
+      assert.equal((await q("SELECT count(*)::int n FROM followup_task WHERE source_kind='outcome' AND workspace_id=$1",[newClinic])).rows[0].n>0,true)
       ok(await write('/plans/'+draft.id+'/end',{effectiveFrom:tomorrow,reason:'Synthetic cutoff'},pub.planRevision))
       assert.equal(ok(await get('/reminders',patient)).items.find(x=>x.id===reminder.id).state,'cancelled')
       assert(!ok(await get(nPath,patient)).items.some(x=>x.id===planNotice.id))
@@ -1206,11 +1214,6 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       const ap=(await q("SELECT id,starts_at,revision::text FROM appointment WHERE workspace_id=$1 AND record_id=$2 AND state IN ('scheduled','confirmed') AND starts_at>now()+interval '2 hours' ORDER BY starts_at LIMIT 1",[newClinic,newRecord.id])).rows[0]
       assert(ap,'Expected pre-existing synthetic future appointment')
       const appointmentReminder=ok(await write('/reminders',{appointmentId:ap.id,scheduledAt:new Date(ap.starts_at.getTime()-3600000).toISOString(),timezone:'Asia/Tehran'},undefined,patient))
-      ok(await write('/appointments/'+ap.id+'/cancel',{scope:'one',reason:'patient_request'},ap.revision,managerActor))
-      assert.equal(ok(await get('/reminders',patient)).items.find(x=>x.id===appointmentReminder.id).state,'cancelled')
-      assert(ok(await get(nPath,patient)).items.some(x=>x.resourceId===ap.id&&x.category==='appointment.changed'))
-      assert.equal((await get('/appointments/'+ap.id+'/charge',patient)).status,404)
-      assert.equal((await get('/appointments/'+ap.id+'/charge',selfActor)).status,404)
       // Transactional event/outbox dedupe; no raw table or superseded dispatcher access.
       assert.equal((await q("SELECT count(*)::int n FROM domain_event e JOIN outbox_job j ON j.event_id=e.id WHERE e.resource_id=$1 AND e.event_type='message.created'",[first.id])).rows[0].n,1)
       assert.equal((await q("SELECT count(*)::int n FROM domain_event e JOIN outbox_job j ON j.event_id=e.id WHERE e.resource_id=$1 AND j.consumer='followup-v1'",[reply.id])).rows[0].n,1)
@@ -1219,10 +1222,61 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       await assert.rejects(()=>q("UPDATE message SET body='Synthetic tamper' WHERE id=$1",[first.id]),e=>e.code==='23514')
       for(const client of [identity,tenant])for(const table of ['message','message_receipt','conversation_participant','attachment','synthetic_asset_bytes','notification','domain_event','outbox_job'])await assert.rejects(()=>client.query('SELECT * FROM arama.'+table),e=>e.code==='42501')
       await assert.rejects(()=>tenant.query("SELECT arama.b607_dispatch('carePlanList',NULL,NULL,'{}',NULL)"),e=>e.code==='42501')
+      // OPS: exact context recovery, P/G refresh gate and due reminders with source/preference revalidation.
+      const recovered=ok(await get('/operations/by-key/'+messageKey+'?commandKind=comMessageSend',actor))
+      assert.equal(recovered.resourceId,first.id);assert.equal(recovered.state,'committed')
+      assert.deepEqual(ok(await get('/operations/'+recovered.operationId,actor)),recovered)
+      for(const who of [patient,selfActor,privateActor,managerActor])assert.equal((await get('/operations/'+recovered.operationId,who)).status,404)
+      assert.deepEqual(ok(await get('/sync?projectionKey=conversations',patient)),{contextId:patient.context,refreshRequired:true})
+      assert.equal((await get('/sync?projectionKey=finance.cash',patient)).status,404)
+      assert.equal((await get('/sync?projectionKey=unrecognized',actor)).status,404)
+      const upcoming=ap
+      const dueTime=new Date(Date.now()+1600).toISOString()
+      const due=ok(await write('/reminders',{appointmentId:upcoming.id,scheduledAt:dueTime,timezone:'Asia/Tehran'},undefined,patient))
+      const suppressed=ok(await write('/reminders',{scheduledAt:dueTime,timezone:'Asia/Tehran'},undefined,selfActor))
+      ok(await write(prefPath,{eventType:'reminder.due',channel:'in_app',enabled:false},'1',selfActor,'PUT'))
+      await new Promise(resolve=>setTimeout(resolve,1750))
+      const dueJob=(await q("SELECT j.id FROM outbox_job j JOIN domain_event e ON e.id=j.event_id WHERE e.resource_id=$1 AND e.event_type='reminder.due'",[due.id])).rows[0].id
+      await q("UPDATE outbox_job SET available_at=now()-interval '30 days' WHERE id=$1",[dueJob])
+      // Owner-only fault injection: after reminder and notification writes but before settlement,
+      // make the delivery insert fail. Worker subtransaction must roll every derived write back.
+      await q(`CREATE FUNCTION ops_fixture_fail_delivery() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF EXISTS(SELECT 1 FROM arama.notification WHERE id=NEW.notification_id AND resource_id='${due.id}'::uuid) THEN RAISE EXCEPTION 'fixture-private-failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER ops_fixture_fail_delivery BEFORE INSERT ON delivery_attempt FOR EACH ROW EXECUTE FUNCTION ops_fixture_fail_delivery()`)
+      const faultWorker=randomUUID(),faultLease=(await ops.claim(faultWorker,1))[0]
+      assert.equal(faultLease.id,dueJob)
+      try{
+        assert.equal(await ops.execute(faultWorker,faultLease),'retry')
+        assert.equal((await q('SELECT state FROM reminder WHERE id=$1',[due.id])).rows[0].state,'scheduled')
+        assert.equal((await q('SELECT count(*)::int n FROM notification WHERE resource_id=$1',[due.id])).rows[0].n,0)
+        const job=(await q('SELECT state,safe_error_code,attempts,available_at>now() AS backing_off FROM outbox_job WHERE id=$1',[dueJob])).rows[0]
+        assert.deepEqual(job,{state:'ready',safe_error_code:'consumer_failed',attempts:1,backing_off:true})
+      }finally{await q('DROP TRIGGER ops_fixture_fail_delivery ON delivery_attempt; DROP FUNCTION ops_fixture_fail_delivery()')}
+      await q("UPDATE outbox_job SET available_at=now()-interval '30 days' WHERE id=$1",[dueJob])
+      assert((await drain())>0)
+      assert.equal(ok(await get('/reminders',patient)).items.find(x=>x.id===due.id).state,'delivered')
+      assert.equal(ok(await get('/reminders',selfActor)).items.find(x=>x.id===suppressed.id).state,'cancelled')
+      assert(ok(await get(nPath,patient)).items.some(x=>x.resourceId===due.id&&x.category==='reminder.due'))
+      assert(!ok(await get(nPath,selfActor)).items.some(x=>x.resourceId===suppressed.id))
+      assert.equal(ok(await get('/followups')).items.find(x=>x.id===task.id).state,'completed')
+      assert(ok(await get('/followups')).items.some(x=>x.sourceId===media.id&&x.sourceKind==='message'&&x.state==='pending'))
+      assert.equal((await q("SELECT count(*)::int n FROM delivery_attempt da JOIN notification n ON n.id=da.notification_id WHERE n.resource_id=$1 AND da.channel='in_app'",[due.id])).rows[0].n,1)
+      ok(await write('/appointments/'+ap.id+'/cancel',{scope:'one',reason:'patient_request'},ap.revision,managerActor))
+      assert.equal(ok(await get('/reminders',patient)).items.find(x=>x.id===appointmentReminder.id).state,'cancelled')
+      assert(ok(await get(nPath,patient)).items.some(x=>x.resourceId===ap.id&&x.category==='appointment.changed'))
+      assert.equal((await get('/appointments/'+ap.id+'/charge',patient)).status,404)
+      assert.equal((await get('/appointments/'+ap.id+'/charge',selfActor)).status,404)
+      assert(!ok(await get(nPath,patient)).items.some(x=>x.resourceId===due.id))
+      await drain()
+      assert.equal(await drain(),0)
+      const revokedDue=ok(await write('/reminders',{scheduledAt:new Date(Date.now()+1400).toISOString(),timezone:'Asia/Tehran'},undefined,patient))
       ok(await write('/access-grants/'+g.granted.id+'/revoke',{reason:'Synthetic consent withdrawal'},'1',reviewerActor))
       for(const path of [msgPath,nPath,'/reminders','/attachments/'+pending.assetId+'/state'])assert.equal((await get(path,patient)).status,404)
       assert.equal((await send({body:'Synthetic first message'},actor,messageKey)).status,404)
       assert.equal((await send({body:'Synthetic after revoke'})).status,404)
+      assert.equal((await get('/sync?projectionKey=conversations',patient)).status,404)
+      await new Promise(resolve=>setTimeout(resolve,1550))
+      await drain()
+      assert.equal((await q('SELECT state FROM reminder WHERE id=$1',[revokedDue.id])).rows[0].state,'cancelled')
+      assert.equal((await q('SELECT count(*)::int n FROM notification WHERE resource_id=$1',[revokedDue.id])).rows[0].n,0)
       assert.equal(ok(await get('/conversations/'+selfConversation.id+'/messages',selfActor)).items[0].id,selfMsg.id)
       ok(await write('/access-grants/'+self.granted.id+'/revoke',{reason:'Synthetic consent withdrawal'},'1',reviewerActor))
     })
@@ -1369,6 +1423,80 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       await q('UPDATE synthetic_finance_policy SET enabled=false WHERE site_id=$1',[newSite])
       assert.equal((await write('/price-quotes',quotePayload)).status,422)
       assert.deepEqual(ok(await get('/receipts/'+first.id)),first)
+      const recovered=ok(await get('/operations/by-key/'+payKey+'?commandKind=finPayment'))
+      assert.equal(recovered.resourceId,first.id)
+      assert.deepEqual(ok(await get('/operations/'+recovered.operationId)),recovered)
+      assert.equal((await get('/operations/'+recovered.operationId,financeReception)).status,404)
+      assert.deepEqual(ok(await get('/sync?projectionKey=finance.cash')),{contextId:ownerContext,refreshRequired:true})
+      assert.equal((await get('/sync?projectionKey=finance.cash',clinician)).status,404)
+    })
+    await t.test('B06-06b OPS: concurrent claim, fencing, retry/dead, automatic deadline expiry and narrow worker role',async()=>{
+      const actor={token:clinicOwnerToken,context:ownerContext}
+      const w1=randomUUID(),w2=randomUUID()
+      assert.equal((await worker.query("SELECT rolcanlogin AND NOT rolsuper AND NOT rolbypassrls AND NOT rolcreaterole AS safe FROM pg_roles WHERE rolname=current_user")).rows[0].safe,true)
+      for(const table of ['outbox_job','domain_event','booking_request','notification','money_movement','operation_record','clinical_note'])await assert.rejects(()=>worker.query('SELECT * FROM arama.'+table),e=>e.code==='42501')
+      await assert.rejects(()=>worker.query('SET ROLE arama_iam_owner'),e=>e.code==='42501')
+      await assert.rejects(()=>worker.query("SELECT arama.b610_dispatch('opsSync',NULL,NULL,'{}',NULL)"),e=>e.code==='42501')
+      await assert.rejects(()=>tenant.query("SELECT arama.b610_worker_claim($1,1)",[w1]),e=>e.code==='42501')
+      await assert.rejects(()=>identity.query("SELECT arama.b610_worker_expire(1)"),e=>e.code==='42501')
+      await assert.rejects(()=>tenant.query("SELECT arama.b609_dispatch('finCashList',NULL,NULL,'{}',NULL)"),e=>e.code==='42501')
+      await assert.rejects(()=>ops.claim(w1,21),e=>e.code==='22023')
+      const op2=createOpsRepository(loadConfig({ARAMA_ENV:'test',ARAMA_WORKER_URL:workerUrl,ARAMA_DB_TIMEOUT_MS:'10000'}))
+      try{
+        // Two actual simultaneous connections; only opaque lease references are returned.
+        const [a,b]=await Promise.all([ops.claim(w1,3),op2.claim(w2,3)])
+        assert(a.length&&b.length);assert.equal(new Set([...a,...b].map(x=>x.id)).size,a.length+b.length)
+        assert.deepEqual(Object.keys(a[0]).sort(),['id','leaseToken'])
+        const lost=a[0]
+        assert.equal(await op2.execute(w2,lost),'stale')
+        // Simulated crash: admin-only clock fixture expires one lease; another worker reclaims with fresh token.
+        await q("UPDATE outbox_job SET lease_until=now()-interval '1 second',available_at=now()-interval '30 days' WHERE id=$1",[lost.id])
+        const replacement=(await op2.claim(w2,1))[0]
+        assert.equal(replacement.id,lost.id);assert.notEqual(replacement.leaseToken,lost.leaseToken)
+        assert.equal(await ops.execute(w1,lost),'stale')
+        assert.equal(await op2.execute(w2,replacement),'done')
+        assert.equal(await op2.execute(w2,replacement),'stale')
+        for(const lease of a.slice(1))assert.equal(await ops.execute(w1,lease),'done')
+        for(const lease of b)assert.equal(await op2.execute(w2,lease),'done')
+        await drain()
+        assert.equal((await q("SELECT count(*)::int n FROM outbox_job WHERE consumer='finance-sync-v1' AND state<>'done'")).rows[0].n,0)
+        // Exhaustion recovery after fifth lost lease and unknown event safely dead-lettered.
+        const event=await ins("INSERT INTO domain_event(workspace_id,system_actor,event_type,resource_id,resource_revision,correlation_id) VALUES($1,'synthetic-fixture','test.unsupported',$2,1,$3)",[newClinic,randomUUID(),randomUUID()])
+        const unknown=await ins("INSERT INTO outbox_job(event_id,consumer,dedupe_key,state,available_at) VALUES($1,'notification-v1',$2,'ready',now()-interval '1 day')",[event,event+':unknown'])
+        const unknownLease=(await ops.claim(w1,1))[0];assert.equal(unknownLease.id,unknown)
+        assert.equal(await ops.execute(w1,unknownLease),'dead')
+        assert.equal((await q('SELECT safe_error_code FROM outbox_job WHERE id=$1',[unknown])).rows[0].safe_error_code,'unsupported_source')
+        const exhausted=await ins("INSERT INTO outbox_job(event_id,consumer,dedupe_key,state,available_at,lease_owner,lease_until,lease_token,attempts) VALUES($1,'notification-v1',$2,'leased',now()-interval '1 day',$3,now()-interval '1 second',$4,5)",[event,event+':exhausted',w1,randomUUID()])
+        await ops.claim(w1,1)
+        assert.equal((await q('SELECT state FROM outbox_job WHERE id=$1',[exhausted])).rows[0].state,'dead')
+        // Retry after an expired lease on a previously committed financial source.
+        const movementEvent=(await q("SELECT id FROM domain_event WHERE event_type='finance.movement.recorded' LIMIT 1")).rows[0]
+        const retryJob=await ins("INSERT INTO outbox_job(event_id,consumer,dedupe_key,state,available_at) VALUES($1,'finance-sync-v1',$2,'ready',now()-interval '1 day')",[movementEvent.id,movementEvent.id+':retry-fixture'])
+        // Existing financial events are immutable; simulate loss before execution by expiring the lease.
+        const lease=(await ops.claim(w1,1))[0];assert.equal(lease.id,retryJob)
+        await q("UPDATE outbox_job SET lease_until=now()-interval '1 second' WHERE id=$1",[retryJob])
+        assert.equal(await ops.execute(w1,lease),'stale')
+        const again=(await op2.claim(w2,1))[0];assert.equal(again.id,retryJob)
+        assert.equal(await op2.execute(w2,again),'done')
+        assert.equal((await q('SELECT attempts FROM outbox_job WHERE id=$1',[retryJob])).rows[0].attempts,2)
+        // Expiry is only deadline-based; explicitly system-attributed, atomic with decision, not human impersonation.
+        const svc=(await q("SELECT service_id FROM site_service WHERE site_id=$1 LIMIT 1",[newSite])).rows[0].service_id
+        const anyRequest=(await q("SELECT initiator_id,initiator_context_id FROM booking_request WHERE workspace_id=$1 AND initiator_context_id IS NOT NULL LIMIT 1",[newClinic])).rows[0]
+        const createReq=async(when,serviceId)=>ins("INSERT INTO booking_request(workspace_id,site_id,record_id,service_id,initiator_id,initiator_context_id,kind,state,desired_windows,expires_at,reason) VALUES($1,$2,$3,$4,$5,$6,'new','pending','[]',now()+$7::interval,'patient_request')",[newClinic,newSite,newRecord.id,serviceId,anyRequest.initiator_id,anyRequest.initiator_context_id,when])
+        const due=await createReq('-1 second',svc)
+        const service2=(await q("SELECT service_id FROM site_service WHERE site_id=$1 AND service_id<>$2 LIMIT 1",[newSite,svc])).rows[0].service_id
+        const future=await createReq('1 day',service2)
+        await Promise.all([ops.expire(20),op2.expire(20)])
+        assert.equal((await q('SELECT state FROM booking_request WHERE id=$1',[due])).rows[0].state,'expired')
+        assert.equal((await q('SELECT state FROM booking_request WHERE id=$1',[future])).rows[0].state,'pending')
+        const decision=(await q('SELECT system_actor,actor_account_id,actor_context_id,decision FROM booking_decision WHERE request_id=$1',[due])).rows
+        assert.deepEqual(decision,[{system_actor:'synthetic-expiry-worker',actor_account_id:null,actor_context_id:null,decision:'expired'}])
+        assert.equal((await q("SELECT count(*)::int n FROM audit_event WHERE resource_id=$1 AND system_actor='synthetic-expiry-worker'",[due])).rows[0].n,1)
+        assert.equal((await q("SELECT count(*)::int n FROM domain_event WHERE resource_id=$1 AND event_type='booking_request.changed'",[due])).rows[0].n,1)
+        assert.equal(await runOpsCycle(ops,w1,new AbortController().signal),'processed')
+        assert.equal((await req('GET','/operations/health',actor)).status,404)
+        const health=await req('GET','/operations/health',{token:operatorToken,context:operatorContext});assert.equal(health.status,200);assert.deepEqual(health.body,{state:'degraded'})
+      }finally{await op2.close()}
     })
     await t.test('encrypted record contacts: retry, record binding, rotation, projections and fail-closed tamper',async()=>{
       const actor={token:therapist.accessToken,context:privateContext},path='/sites/'+privateSite+'/records'
@@ -1597,8 +1725,8 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       }finally{await webHandle?.close();await rm(temp,{recursive:true,force:true})}
     })
   } finally {
-    await handle?.close();await Promise.all([identity?.end(),tenant?.end()])
-    await admin.query('ALTER ROLE arama_identity_runtime NOLOGIN PASSWORD NULL; ALTER ROLE arama_tenant_runtime NOLOGIN PASSWORD NULL')
+    await handle?.close();await Promise.all([identity?.end(),tenant?.end(),worker?.end(),ops?.close()])
+    await admin.query('ALTER ROLE arama_identity_runtime NOLOGIN PASSWORD NULL; ALTER ROLE arama_tenant_runtime NOLOGIN PASSWORD NULL; ALTER ROLE arama_worker_runtime NOLOGIN PASSWORD NULL')
     await Promise.all([admin.end(),owner.end()])
   }
 })

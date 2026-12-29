@@ -8,7 +8,7 @@ export function workerStatus(status: ProbeStatus): WorkerStatus {
   return 'idle_database_unavailable'
 }
 
-// Only sequential infrastructure probing; real leased outbox jobs land in B06-06.
+// Fallback when no explicit synthetic job-worker credential is configured.
 export async function runWorkerCycle(probe: DatabaseProbe): Promise<WorkerStatus> {
   return workerStatus(await probe.check())
 }

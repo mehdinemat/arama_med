@@ -69,3 +69,25 @@ test('private asset mock copies bytes, bounds capacity and deletes data', () => 
   assert.throws(() => store.put(Uint8Array.from([1, 2, 3])))
   store.clear()
 })
+
+test('OPS worker configuration requires an isolated loopback role and distinct password',()=>{
+  const workerUrl='postgresql://arama_worker_runtime:fixture-worker@127.0.0.1:55432/arama_test'
+  assert.equal(loadConfig({ARAMA_ENV:'test',ARAMA_WORKER_URL:workerUrl}).workerUrl,workerUrl)
+  for(const patch of [
+    {ARAMA_WORKER_URL:workerUrl.replace('127.0.0.1','example.invalid')},
+    {ARAMA_WORKER_URL:workerUrl.replace('arama_worker_runtime','arama_tenant_runtime')},
+    {ARAMA_WORKER_URL:workerUrl+'?options=unsafe'},
+    {ARAMA_DATABASE_URL:workerUrl.replace('arama_worker_runtime','arama_probe')},
+  ])assert.throws(()=>loadConfig({ARAMA_ENV:'test',ARAMA_WORKER_URL:workerUrl,...patch}),e=>e.name==='ConfigurationError'&&!e.message.includes('fixture-worker'))
+})
+test('one-shot OPS cycle isolates failed job, stops gracefully and closes once',async()=>{
+  const {runOpsWorker}=await import('../dist/platform/worker/ops.js')
+  const leases=[{id:'one',leaseToken:'one'},{id:'two',leaseToken:'two'}]
+  const controller=new AbortController(),statuses=[],calls=[]
+  let closes=0
+  const repo={async expire(n){assert.equal(n,20);return 0},async claim(_w,n){assert.equal(n,5);return leases},
+    async execute(_w,lease){calls.push(lease.id);if(lease.id==='one')throw new Error('fixture-private-error');controller.abort();return 'done'},
+    async close(){closes++}}
+  await runOpsWorker(repo,100,controller.signal,s=>statuses.push(s),true)
+  assert.deepEqual(calls,['one','two']);assert.deepEqual(statuses,['degraded']);assert.equal(closes,1)
+})
