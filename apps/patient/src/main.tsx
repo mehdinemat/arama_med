@@ -1,3 +1,4 @@
+import { WebGate } from '../../../packages/iam-session/web.generated.js'
 import { useEffect, useLayoutEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/vazirmatn'
@@ -645,4 +646,4 @@ function Root() {
   const id = hash.replace(/^#motion\//, '')
   return hasDemo(id) ? <Showcase id={id} /> : <App />
 }
-createRoot(document.getElementById('root')!).render(<Root />)
+createRoot(document.getElementById('root')!).render(<WebGate role="patient"><Root /></WebGate>)

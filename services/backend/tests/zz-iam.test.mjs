@@ -13,6 +13,7 @@ import { loadConfig } from '../dist/platform/config/config.js'
 import { createApi } from '../dist/app.js'
 import { routes, validateResponse, validateBody, validate, schemas } from '../../../packages/api-contracts/dist/index.js'
 import { AramaClient } from '../../../packages/api-client/dist/index.js'
+import { SessionController } from '../../../packages/iam-session/runtime.generated.mjs'
 import { digest } from '../dist/modules/iam/service.js'
 import { createOpsRepository,runOpsCycle } from '../dist/platform/worker/ops.js'
 
@@ -142,6 +143,27 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert.equal((await client.call('workspace',{id:practice.id,contextId})).id,practice.id)
       await assert.rejects(()=>client.call('workspace',{id:practice.id,contextId:randomUUID()}),e=>e.kind==='http'&&e.status===404)
       await assert.rejects(()=>client.call('createRecord',{contextId,id:randomUUID(),idempotencyKey:randomUUID(),body:{displayName:'Synthetic',reportedAgeMonths:10}}),e=>e.kind==='invalid_input')
+    })
+    await t.test('B07-01 native IAM controller against actual HTTP and PG',async()=>{
+      await seed('Synthetic IAM adapter therapist','fixture-iam-adapter',true)
+      const origin='http://127.0.0.1:'+handle.app.getHttpServer().address().port
+      let stored=null
+      const slot={get:async()=>stored,put:async v=>{stored=v},clear:async()=>{stored=null},newKey:async()=>randomUUID()}
+      const adapter=new SessionController({kind:'native',role:'therapist',origin,slot,deviceLabel:'Synthetic IAM adapter'})
+      await adapter.restore()
+      await adapter.requestCode('fixture-iam-adapter')
+      const otp=[...inbox.values()].find(x=>x.recipient==='fixture-iam-adapter').code
+      await adapter.verify(otp)
+      assert.equal(adapter.snapshot().phase,'connected')
+      assert.equal(adapter.snapshot().contexts.length,0)
+      await adapter.privatePractice('Synthetic adapter practice','Asia/Tehran')
+      const context=adapter.snapshot().contexts.find(x=>x.role==='T')
+      assert(context);await adapter.select(context.id)
+      assert.equal(adapter.snapshot().selected.id,context.id)
+      assert(stored);await adapter.restore()
+      assert.equal(adapter.snapshot().selected.id,context.id)
+      await adapter.logout()
+      assert.equal(stored,null);assert.equal(adapter.snapshot().phase,'signedOut')
     })
     let therapist,receptionToken,caregiver,outsider,managerToken
     let practice,privateContext,privateSite,record,clinicalCase,clinicRecord,grant

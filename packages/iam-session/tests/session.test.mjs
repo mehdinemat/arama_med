@@ -1,0 +1,110 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {SessionController} from '../runtime.generated.mjs'
+const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0')
+const account={id:uuid(1),displayName:'Synthetic account',revision:'1'}
+const contexts=['P','G','T','R','M','F','O'].map((role,i)=>({id:uuid(i+2),label:'Fixture '+role,role}))
+const pair={accessToken:'A'.repeat(43),refreshToken:'B'.repeat(43),accessExpiresAt:'2027-01-03T00:00:00Z'}
+const challenged={challengeId:uuid(20),expiresAt:'2027-01-03T00:00:00Z'}
+const csrf='a'.repeat(64), webSession={csrfToken:csrf,expiresAt:pair.accessExpiresAt}
+const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json'}})
+const unauth=()=>json({code:'unauthenticated',message:'fixture',correlationId:uuid(9)},401)
+function mock(role='therapist',kind='native'){
+  const history=[], data={stored:null,contexts,account,fail:null,fence:false}
+  const slot={get:async()=>data.stored,put:async v=>{data.stored=v},clear:async()=>{data.stored=null},newKey:async()=>uuid(60)}
+  const opts=kind==='native'?{kind,origin:'http://127.0.0.1:3100',slot}:{kind,lock:fn=>fn(),newKey:async()=>uuid(60),logoutFence:{get:()=>data.fence,set:v=>{data.fence=v}}}
+  const fetcher=async(url,init)=>{
+    const u=new URL(url,'https://127.0.0.1:3100'), p=u.pathname,body=init.body?JSON.parse(init.body):undefined
+    history.push({p,init,body})
+    if(data.fail){const r=await data.fail(p,init,body);if(r)return r}
+    if(p.endsWith('/challenges'))return json(challenged)
+    if(p.endsWith('/verify'))return json(kind==='native'?pair:webSession)
+    if(p.endsWith('/refresh')){if(kind==='native')assert.equal(data.stored,null);return json(kind==='native'?pair:webSession)}
+    if(p.endsWith('/csrf'))return json({csrfToken:csrf})
+    if(p.endsWith('/me'))return json(data.account)
+    if(p.endsWith('/contexts'))return json(u.searchParams.has('cursor')?{items:data.contexts.slice(3)}:{items:data.contexts.slice(0,3),nextCursor:uuid(99)})
+    if(p.endsWith('/sessions'))return json({items:[{id:uuid(44),current:true,expiresAt:pair.accessExpiresAt,deviceLabel:'Synthetic other'}]})
+    if(p.endsWith('/revoke'))return json({id:uuid(44)})
+    if(p.endsWith('/logout'))return json({ok:true})
+    if(p.endsWith('/private-practice'))return json({id:uuid(50),name:'Fixture',revision:'1',kind:'private_practice'})
+    if(p.endsWith('/onboarding/requests'))return json({id:uuid(51),kind:role==='clinic'?'clinic':'therapist',state:'pending'})
+    if(p.includes('/invitations/'))return json({id:uuid(52)})
+    throw Error('unexpected route '+p)
+  }
+  const options={role,deviceLabel:'Synthetic test',...opts}
+  const c=new SessionController(options,fetcher)
+  async function login(){await c.requestCode('fixture-test');await c.verify('123456');assert.equal(c.snapshot().phase,'connected')}
+  return {c,data,history,options,fetcher,login}
+}
+test('native login, paginated role filtering, context selection, secure slot and explicit logout',async()=>{
+  for(const [role,roles] of [['patient',['P','G']],['therapist',['T']],['clinic',['R','M','F']]]){
+    const {c,data,history,login}=mock(role)
+    await c.restore();assert.equal(c.snapshot().phase,'signedOut')
+    await c.requestCode('+49123456');assert.equal(history.length,0)
+    await login();assert.equal(data.stored,pair.refreshToken)
+    assert.deepEqual(c.snapshot().contexts.map(x=>x.role),roles)
+    assert(!JSON.stringify(c.snapshot()).includes(pair.accessToken));assert(!JSON.stringify(c.snapshot()).includes(pair.refreshToken))
+    await c.select(contexts[6].id);assert.equal(c.snapshot().selected,undefined)
+    await c.select(c.snapshot().contexts[0].id);assert(c.snapshot().selected)
+    data.contexts=[];await c.revalidate();assert.equal(c.snapshot().selected,undefined)
+    await c.logout();assert.equal(data.stored,null);assert.equal(c.snapshot().phase,'signedOut')
+    assert(history.some(x=>x.p.endsWith('/revoke')))
+  }
+})
+test('native refresh token removed before rotation; lost response cannot be replayed',async()=>{
+  const {c,data,history,options,fetcher,login}=mock();await c.restore();await login()
+  data.fail=p=>{if(p.endsWith('/refresh')){assert.equal(data.stored,null);throw Error('lost')}}
+  const restored=new SessionController(options,fetcher)
+  await restored.restore();assert.equal(restored.snapshot().phase,'locked');assert.equal(data.stored,null)
+  await restored.restore();assert.equal(restored.snapshot().phase,'signedOut')
+  assert.equal(history.filter(x=>x.p.endsWith('/refresh')).length,1)
+})
+test('unconfirmed revoke stays locally blocked and does not claim success',async()=>{
+  const {c,data,login}=mock();await c.restore();await login()
+  data.fail=p=>{if(p.endsWith('/revoke'))throw Error('lost')}
+  await c.logout();assert(c.snapshot().logoutPending);assert.equal(data.stored,null);assert.equal(c.snapshot().selected,undefined)
+  data.fail=null;await c.logout();assert.equal(c.snapshot().phase,'signedOut')
+})
+test('onboarding, private practice and unknown command outcome reuse only original key',async()=>{
+  const {c,data,history,login}=mock();await c.restore();await login()
+  let lost=true;data.fail=p=>{if(p.endsWith('/private-practice')&&lost){lost=false;throw Error('lost')}}
+  await c.privatePractice('Synthetic practice','Asia/Tehran');assert(c.snapshot().pendingCommand)
+  await c.onboarding('Synthetic request','Asia/Tehran')
+  assert.equal(history.filter(x=>x.p.endsWith('/onboarding/requests')).length,0)
+  await c.retryCommand();assert.equal(c.snapshot().pendingCommand,false)
+  const commands=history.filter(x=>x.p.endsWith('/private-practice'))
+  assert.equal(commands.length,2);assert.equal(commands[0].init.headers['Idempotency-Key'],commands[1].init.headers['Idempotency-Key']);assert.deepEqual(commands[0].body,commands[1].body)
+  await c.onboarding('Synthetic request','Asia/Tehran');assert.equal(c.snapshot().onboarding.id,uuid(51))
+})
+test('web uses same-origin cookies/CSRF, revalidates account and persists logout fence without secret',async()=>{
+  const {c,data,history,options,fetcher}=mock('clinic','web')
+  await c.restore();assert.equal(c.snapshot().phase,'connected')
+  await c.select(contexts[4].id);assert(c.snapshot().selected)
+  data.account={...account,id:uuid(90)};await c.revalidate();assert.equal(c.snapshot().selected,undefined)
+  await c.onboarding('Synthetic clinic','Asia/Tehran')
+  const command=history.find(x=>x.p.endsWith('/onboarding/requests'));assert.equal(command.init.headers['X-CSRF-Token'],csrf)
+  assert(history.every(x=>x.init.credentials==='same-origin'&&!x.init.headers.authorization))
+  data.fail=p=>{if(p.endsWith('/logout'))throw Error('lost')}
+  await c.logout();assert(data.fence);assert(c.snapshot().logoutPending)
+  const next=new SessionController(options,fetcher);await next.restore();assert(next.snapshot().logoutPending)
+  data.fail=null;await next.logout();assert.equal(data.fence,false);assert.equal(next.snapshot().phase,'signedOut')
+})
+test('web expired session rotates at most once and failed rotation locks reload',async()=>{
+  const {c,data,history,options,fetcher}=mock('patient','web')
+  data.fail=p=>{if(p.endsWith('/me'))return unauth();if(p.endsWith('/refresh'))throw Error('lost')}
+  await c.restore();assert(c.snapshot().logoutPending)
+  const next=new SessionController(options,fetcher);await next.restore()
+  assert(next.snapshot().logoutPending);assert.equal(history.filter(x=>x.p.endsWith('/refresh')).length,1)
+})
+test('revoked context, account switch and unknown pending command cannot cross account',async()=>{
+  const {c,data,history}=mock('therapist','web');await c.restore()
+  data.fail=p=>{if(p.endsWith('/private-practice'))throw Error('lost')}
+  await c.privatePractice('Synthetic practice','Asia/Tehran');assert(c.snapshot().pendingCommand)
+  data.account={...account,id:uuid(90)};data.fail=null
+  await c.retryCommand();assert.equal(c.snapshot().pendingCommand,false)
+  assert.equal(history.filter(x=>x.p.endsWith('/private-practice')).length,1)
+})
+test('native mode refuses non-loopback origins',()=>{
+  const {options,fetcher}=mock()
+  assert.throws(()=>new SessionController({...options,origin:'https://remote.example'},fetcher))
+})

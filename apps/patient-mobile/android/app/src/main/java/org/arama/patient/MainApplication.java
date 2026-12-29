@@ -15,7 +15,7 @@ public final class MainApplication extends Application implements ReactApplicati
         @Override public boolean getUseDeveloperSupport() { return false; }
         @Override protected String getJSMainModuleName() { return "index"; }
         @Override protected List<ReactPackage> getPackages() {
-            return Arrays.asList(new MainReactPackage(),new LocalRecords.Package());
+            return Arrays.asList(new MainReactPackage(),new LocalRecords.Package(),new AramaIamSession.Package());
         }
     };
     @Override public ReactNativeHost getReactNativeHost() { return host; }

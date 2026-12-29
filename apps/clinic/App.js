@@ -1,3 +1,6 @@
+import * as SecureStore from 'expo-secure-store';
+import * as Crypto from 'expo-crypto';
+import { ClinicGate } from './src/iam.generated';
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   View,
@@ -144,6 +147,15 @@ function Reception() {
     </Clinic.Provider>
   );
 }
+// Separate secure slot. Never use the demo store or browser storage for credentials.
+const slotKey = 'arama.fixture.iam.refresh.v1';
+const slotOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
+const fixtureSlot = {
+  get: () => SecureStore.getItemAsync(slotKey, slotOptions),
+  put: value => SecureStore.setItemAsync(slotKey, value, slotOptions),
+  clear: () => SecureStore.deleteItemAsync(slotKey, slotOptions),
+  newKey: async () => Crypto.randomUUID(),
+};
 export default function App() {
   const [ready, error] = useFonts({
     V400: require('./assets/V400.ttf'),
@@ -158,7 +170,7 @@ export default function App() {
     <SafeAreaProvider style={{ backgroundColor: '#e2efeb' }}>
       <StatusBar barStyle="dark-content" />
       {ready ? (
-        <Reception />
+        <ClinicGate enabled={__DEV__ && process.env.EXPO_PUBLIC_ARAMA_SYNTHETIC_IAM === '1'} slot={fixtureSlot}><Reception /></ClinicGate>
       ) : (
         <View style={[grow, center]}>
           {error ? <Text>{error.message}</Text> : <ActivityIndicator color={C.teal} />}

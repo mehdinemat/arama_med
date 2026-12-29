@@ -11,7 +11,7 @@
       "edgeToEdgeEnabled": true
     },
     "ios": { "bundleIdentifier": "com.arama.clinic", "supportsTablet": true },
-    "plugins": ["expo-font"],
+    "plugins": ["expo-font", "expo-secure-store"],
     "web": { "bundler": "metro" }
   }
 }

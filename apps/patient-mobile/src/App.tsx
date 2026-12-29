@@ -1,3 +1,4 @@
+import { AndroidGate } from '../../../packages/iam-session/native.generated.js'
 import React, { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
@@ -51,6 +52,9 @@ const records = NativeModules.AramaPatientRecords as {
   write(value: string): Promise<void>
 }
 export default function App() {
+  return <AndroidGate role="patient"><DemoApp /></AndroidGate>
+}
+function DemoApp() {
   const [saved, setSaved] = useState<Saved>(),
     [error, setError] = useState(false),
     [rev, retry] = useState(0)

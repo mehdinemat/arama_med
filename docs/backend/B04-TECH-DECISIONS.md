@@ -96,3 +96,7 @@ M021 role runtime worker جدا و فقط سه RPC محدود؛ claim sorted SKI
 ## T20 — قرارداد اجرایی جدا از طرح B05 (اجرای synthetic B06-07)
 
 T05/T12 REST/typed DTO حفظ شد؛ روش پیشنهادی Nest Swagger از decorator DTO در B04 برای این implementation با تولید OpenAPI 3.1 از AST مسیر/validator controller + allowlist صریح DTO و query mapping **جایگزین** شد. علت: migration/RPCهای synthetic و projectionهای variant واقعاً با B05 اختلاف دارند، نباید API غیرفعال در client تولید شود. هزینه نگهداری response schema/query صریح با CI drift و بررسی request/response actual همه ۱۵۰ route کنترل می‌شود؛ client از openapi-typescript 7.10.1 و Redocly CLI 2.99.0 pin شده استفاده می‌کند. B05 design حفظ، OpenAPI synthetic مرجع اجرا؛ server authority و deny در SQL/controller باقی؛ validation client و error/unknown-outcome بدون retry خودکار. حفظ Expo npm مستقل. [شواهد/گیت‌ها](B06-07-CONTRACT-CLIENT.md).
+
+## T21 — جداسازی حالت آزمایشی IAM از دموی آفلاین (B07-01)
+
+Controller مشترک typed با adapter native bearer/secure refresh و web cookie/CSRF + Web Locks؛ فقط role/context برگشتی سرور، هیچ fallback به داده demo در mode آزمایشی. Expo standalone با bundle deterministic و lock مستقل حفظ شد. Refresh rotation صریح fail-closed، marker غیرحساس وب برای خروج/rotation نامشخص، key در حافظه برای پیگیری همان intent. انتخاب فنی stage—not سیاست تولید؛ native/PG/browser/device و runner دستی هنوز گیت باز. [شواهد](B07-01-IAM-CLIENTS.md).

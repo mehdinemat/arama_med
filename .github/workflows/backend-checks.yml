@@ -7,6 +7,11 @@ on:
       - "infra/**"
       - "packages/api-contracts/**"
       - "packages/api-client/**"
+      - "packages/iam-session/**"
+      - "scripts/iam-bundle.mjs"
+      - "apps/clinic/src/iam.generated.js"
+      - "apps/patient/src/**"
+      - "apps/therapist/src/**"
       - "docs/backend/contracts/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -19,6 +24,11 @@ on:
       - "infra/**"
       - "packages/api-contracts/**"
       - "packages/api-client/**"
+      - "packages/iam-session/**"
+      - "scripts/iam-bundle.mjs"
+      - "apps/clinic/src/iam.generated.js"
+      - "apps/patient/src/**"
+      - "apps/therapist/src/**"
       - "docs/backend/contracts/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -39,9 +49,13 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - uses: pnpm/action-setup@v4
-      - run: pnpm install --filter arama --filter @arama/backend --filter @arama/api-client... --frozen-lockfile
+      - run: pnpm install --filter arama --filter @arama/backend --filter @arama/api-client... --filter @arama/patient... --filter @arama/therapist... --frozen-lockfile
       - run: pnpm api:check
       - run: pnpm --filter @arama/api-client test
+      - run: pnpm iam:check
+      - run: pnpm iam:test
+      - run: pnpm --filter @arama/patient build
+      - run: pnpm --filter @arama/therapist build
       - run: pnpm backend:typecheck
       - name: Run migration and synthetic IAM tests on disposable PostgreSQL 17
         shell: bash
@@ -64,6 +78,7 @@ jobs:
           fi
           test -x "$browser"
           export ARAMA_TEST_BROWSER_BINARY="$browser"
+          pnpm iam:browser
           ARAMA_TEST_ADMIN_URL="postgresql://arama_local_admin:$admin@127.0.0.1:55432/arama_test" ARAMA_TEST_MIGRATION_URL="postgresql://arama_migrator:$migrator@127.0.0.1:55432/arama_test" ARAMA_TEST_PROBE_URL="postgresql://arama_probe:$probe@127.0.0.1:55432/arama_test" pnpm backend:test
       - name: Remove disposable CI database
         if: always()

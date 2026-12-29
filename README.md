@@ -49,7 +49,7 @@ npm test
 
 ## بک‌اند مشترک (توسعه محلی)
 
-[راهنمای اجرا و تست بک‌اند](services/backend/README.md) · [تحویل مرحله B06-01](docs/backend/B06-01-SCAFFOLD.md) · [تحویل مرحله B06-02](docs/backend/B06-02-MIGRATIONS.md) · [تحویل مرحله B06-03a](docs/backend/B06-03-IAM-ORG-PAT.md) · [تحویل مرحله B06-03b](docs/backend/B06-03b-ONBOARDING-REVIEW-CATALOG.md) · [تحویل مرحله B06-03c](docs/backend/B06-03c-IAM-SECURITY-LIFECYCLE.md) · [تحویل مرحله B06-04a](docs/backend/B06-04a-SCHEDULE-CORE.md) · [تحویل مرحله B06-04b](docs/backend/B06-04b-SCHEDULE-LIFECYCLE.md) · [تحویل مرحله B06-04c](docs/backend/B06-04c-SCHEDULE-ADMIN.md) · [تحویل مرحله B06-05a](docs/backend/B06-05a-CARE-CORE.md) · [تحویل مرحله B06-05b](docs/backend/B06-05b-COM-CORE.md) · [تحویل مرحله B06-06a](docs/backend/B06-06a-FIN-CORE.md) · [تحویل مرحله B06-06b](docs/backend/B06-06b-OPS-CORE.md). [تحویل مرحله B06-07](docs/backend/B06-07-CONTRACT-CLIENT.md). بک‌اند به Node.js 24 نیاز دارد؛ نصب workspace برای اپ‌های قبلی با Node.js 22.12+ حفظ شده. از ریشه:
+[راهنمای اجرا و تست بک‌اند](services/backend/README.md) · [تحویل مرحله B06-01](docs/backend/B06-01-SCAFFOLD.md) · [تحویل مرحله B06-02](docs/backend/B06-02-MIGRATIONS.md) · [تحویل مرحله B06-03a](docs/backend/B06-03-IAM-ORG-PAT.md) · [تحویل مرحله B06-03b](docs/backend/B06-03b-ONBOARDING-REVIEW-CATALOG.md) · [تحویل مرحله B06-03c](docs/backend/B06-03c-IAM-SECURITY-LIFECYCLE.md) · [تحویل مرحله B06-04a](docs/backend/B06-04a-SCHEDULE-CORE.md) · [تحویل مرحله B06-04b](docs/backend/B06-04b-SCHEDULE-LIFECYCLE.md) · [تحویل مرحله B06-04c](docs/backend/B06-04c-SCHEDULE-ADMIN.md) · [تحویل مرحله B06-05a](docs/backend/B06-05a-CARE-CORE.md) · [تحویل مرحله B06-05b](docs/backend/B06-05b-COM-CORE.md) · [تحویل مرحله B06-06a](docs/backend/B06-06a-FIN-CORE.md) · [تحویل مرحله B06-06b](docs/backend/B06-06b-OPS-CORE.md). [تحویل مرحله B06-07](docs/backend/B06-07-CONTRACT-CLIENT.md). [اتصال IAM پنج کلاینت B07-01 و گیت‌های باز](docs/backend/B07-01-IAM-CLIENTS.md). بک‌اند به Node.js 24 نیاز دارد؛ نصب workspace برای اپ‌های قبلی با Node.js 22.12+ حفظ شده. از ریشه:
 
 ```sh
 pnpm api:check
@@ -70,6 +70,7 @@ API محلی در 127.0.0.1:3100، مسیرهای health و در صورت تنظ
 | مسیر | کاربرد |
 | --- | --- |
 | [api-contracts](packages/api-contracts/) و [api-client](packages/api-client/) | قرارداد اجرایی /v1 و کلاینت TypeScript مشترک، synthetic تا B07 |
+| [iam-session](packages/iam-session/) | اتصال آزمایشی ورود، نشست و انتخاب context پنج کلاینت، بدون داده واقعی |
 | [types](packages/types/) | مدل‌های برنامه، بیمار، جلسه و گزارش |
 | [services](packages/services/) | داده‌های نمونه، ذخیره‌سازی محلی، فایل‌ها و قواعد برنامه‌ریزی |
 | [utils](packages/utils/) | تقویم شمسی، اعداد فارسی و ابزارهای عمومی |

@@ -1,0 +1,44 @@
+import React,{useEffect,useState} from 'react'
+import {ActivityIndicator, AppState, NativeModules, Platform, ScrollView, Text, TextInput, TouchableOpacity, View, StyleSheet} from 'react-native'
+import {modeRequested,webOptions,blocked,useIam,useFields,screen,roleNames} from './ui'
+const styles=StyleSheet.create({
+  root:{flex:1,backgroundColor:'#edf5f2'},wrap:{padding:22,paddingTop:38,paddingBottom:48,gap:12},
+  brand:{color:'#196b60',fontSize:29,fontWeight:'700',textAlign:'right'},heading:{color:'#17362f',fontSize:19,fontWeight:'700',textAlign:'right'},
+  text:{color:'#435b55',fontSize:14,lineHeight:24,textAlign:'right'},panel:{backgroundColor:'#fff',borderRadius:20,padding:16,gap:10},
+  input:{height:48,borderColor:'#ccdcd6',borderWidth:1,borderRadius:12,paddingHorizontal:12,color:'#17362f',backgroundColor:'#fafdfb',textAlign:'right'},
+  button:{padding:13,borderRadius:12,backgroundColor:'#196b60'},buttonText:{color:'#fff',fontWeight:'600',textAlign:'center'},choice:{padding:12,borderWidth:1,borderColor:'#bad4ca',borderRadius:12},status:{color:'#8a4c24',textAlign:'right',lineHeight:24}
+})
+function Button({label,press,disabled}){return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={press} style={[styles.button,disabled&&{opacity:.5}]}><Text style={styles.buttonText}>{label}</Text></TouchableOpacity>}
+function NativeScreen({options}){
+  const [c,s]=useIam(options);const f=useFields()
+  useEffect(()=>{if(options.kind!=='native')return;const sub=AppState.addEventListener('change',next=>{if(next==='active')void c.revalidate()});return()=>sub.remove()},[c,options.kind])
+  useEffect(()=>{if(s.phase!=='connected'){f.setInviteToken('');f.setInviteId('');f.setName('');f.setOnboardingId('')}},[s.phase])
+  return <ScrollView style={styles.root} contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
+    <Text style={styles.brand}>آراما · {roleNames[options.role]}</Text><Text style={styles.text}>اتصال محلی آزمایشی · بدون داده واقعی</Text>
+    {s.busy||s.phase==='boot'?<ActivityIndicator color="#196b60" accessibilityLabel="در حال بررسی نشست"/>:null}
+    {s.error?<Text accessibilityRole="alert" style={styles.status}>{s.error}</Text>:null}
+    {s.notice?<Text style={styles.text}>{s.notice}</Text>:null}
+    {screen(c,s,f,options).map(section=><View key={section.title} style={styles.panel}>
+      <Text style={styles.heading}>{section.title}</Text>{section.text?<Text selectable style={styles.text}>{section.text}</Text>:null}
+      {section.empty?<Text style={styles.text}>{section.empty}</Text>:null}
+      {section.choices?.map(choice=><TouchableOpacity key={choice.id} accessibilityRole="button" accessibilityState={{selected:choice.selected}} disabled={s.busy} style={[styles.choice,choice.selected&&{backgroundColor:'#dceee7',borderColor:'#196b60'}]} onPress={choice.press}><Text style={styles.text}>{choice.label}</Text></TouchableOpacity>)}
+      {section.fields?.map(field=><View key={field.label}><Text style={styles.text}>{field.label}</Text><TextInput accessibilityLabel={field.label} autoCapitalize="none" autoCorrect={false} editable={!s.busy} secureTextEntry={field.secret} keyboardType={field.numeric?'number-pad':'default'} value={field.value} onChangeText={field.change} style={styles.input}/></View>)}
+      {section.actions?.map(a=><Button key={a.label} {...a} disabled={s.busy}/>)}
+    </View>)}
+  </ScrollView>
+}
+function BlockedScreen(){return <View style={[styles.root,styles.wrap]}><Text style={styles.brand}>آراما</Text><Text style={styles.text}>{blocked}</Text></View>}
+export function ClinicGate({role='clinic',enabled=false,slot,children}){
+  if(Platform.OS==='web'){if(!modeRequested())return children;const options=webOptions(role);return options?<NativeScreen options={options}/>:<BlockedScreen/>}
+  if(!enabled)return children
+  return <NativeScreen options={{kind:'native',role,deviceLabel:'Synthetic clinic Expo',origin:Platform.OS==='android'?'http://10.0.2.2:3100':'http://127.0.0.1:3100',slot}}/>
+}
+export function AndroidGate({role,children}){
+  const [enabled,setEnabled]=useState(null)
+  const slot=NativeModules.AramaIamSession
+  useEffect(()=>{let mounted=true;if(!slot){setEnabled(false);return}slot.isEnabled().then(v=>{if(mounted)setEnabled(v)},()=>{if(mounted)setEnabled('blocked')});return()=>{mounted=false}},[slot])
+  if(enabled===null)return <View style={styles.root}><ActivityIndicator color="#196b60"/></View>
+  if(enabled==='blocked')return <View style={[styles.root,styles.wrap]}><Text style={styles.text}>حالت آزمایشی قابل بررسی نیست.</Text></View>
+  if(!enabled)return children
+  return <NativeScreen options={{kind:'native',role,deviceLabel:'Synthetic '+role+' Android',origin:'http://10.0.2.2:3100',slot:{get:()=>slot.get(),put:v=>slot.put(v),clear:()=>slot.clear(),newKey:()=>slot.newKey()}}}/>
+}

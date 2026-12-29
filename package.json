@@ -32,7 +32,11 @@
     "api:generate": "pnpm --filter @arama/api-contracts generate",
     "api:build": "pnpm --filter @arama/api-client... build",
     "api:check": "pnpm --filter @arama/api-contracts check && pnpm api:build && pnpm --filter @arama/api-client typecheck",
-    "api:test": "pnpm api:build && pnpm --filter @arama/api-client test"
+    "api:test": "pnpm api:build && pnpm --filter @arama/api-client test",
+    "iam:build": "pnpm api:build && node scripts/iam-bundle.mjs",
+    "iam:check": "pnpm api:build && tsc -p packages/iam-session/tsconfig.json && node scripts/iam-bundle.mjs --check",
+    "iam:test": "node --test packages/iam-session/tests/*.test.mjs",
+    "iam:browser": "node packages/iam-session/tests/browser-smoke.mjs"
   },
   "devDependencies": {
     "react": "19.3.1",

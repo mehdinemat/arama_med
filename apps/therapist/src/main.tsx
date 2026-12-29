@@ -1,3 +1,4 @@
+import { WebGate } from '../../../packages/iam-session/web.generated.js'
 import { useLayoutEffect, useState, useEffect, useRef, useCallback } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Info, WifiOff, TriangleAlert } from 'lucide-react'
@@ -170,4 +171,4 @@ function App() {
     </div>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(<WebGate role="therapist"><App /></WebGate>)

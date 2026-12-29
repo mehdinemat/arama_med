@@ -51,3 +51,5 @@
 **وضعیت اجرایی D05/D12/D14/D15 در B06-06b:** [M021 OPS synthetic](B06-06b-OPS-CORE.md) فقط expiry deadline ذخیره‌شده و lease/retry/dead-letter محدود، اعلان درون‌اپ و followup با revalidation، refresh و operation recovery محدود؛ هیچ سیاست جدید رزرو/بالینی/مالی، SMS/push، retention، cache واقعی یا backup/restore تصویب نشده. تمدید خودکار درمان و تغییر روز/زمان اجرای واقعی نیازمند تایید مستقل است.
 
 **وضعیت اجرایی B06-07:** [قرارداد/کلاینت synthetic](B06-07-CONTRACT-CLIENT.md) هر ۱۵۰ مسیر فعلی را با DTO محدود و TypeScript تطبیق داد؛ تست محلی browser session و HTTP/PG تکمیل شد. هیچ تصمیم محصول/سیاست D جدید تصویب نشده؛ مسیرهای وابسته به policy یا P1، audit/support و recovery خارج allowlist هنوز غیرفعال‌اند. B07 اتصال تدریجی پس از تایید مالک؛ تولید واقعی ممنوع.
+
+**وضعیت اجرایی B07-01:** مالک اتصال synthetic IAM را تایید کرد. ورود OTP fixture، درخواست بررسی ثبت‌نام حرفه‌ای/کلینیک، مطب مستقل برای درمانگر verified، دعوت و انتخاب context در پنج کلاینت پیاده‌سازی شدند؛ تصمیم محصول جدید D تصویب نشد. ثبت شماره تلفن واقعی، تایید سرپرستی، provider، onboarding production و گیت اجرایی واقعی هنوز بازند. [شواهد و حدود](B07-01-IAM-CLIENTS.md).

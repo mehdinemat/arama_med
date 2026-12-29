@@ -42,10 +42,13 @@ const uuidSchema:WireSchema=schemas.Id.properties.id
 const own=(o:object,k:string)=>Object.prototype.hasOwnProperty.call(o,k)
 function input():never{throw new ApiError('invalid_input')}
 function nativePrefix(transport:Extract<Transport,{kind:'native'}>):string{
+  // React Native has a partial URL implementation; parse only exact fixture loopback origins here.
+  const local=/^http:\/\/(localhost|127\.0\.0\.1|\[::1\]|10\.0\.2\.2)(?::([1-9][0-9]{0,4}))?\/?$/.exec(transport.origin)
+  if(transport.allowInsecureLocal&&local&&(!local[2]||Number(local[2])<=65535))return transport.origin.replace(/\/$/,'')+'/v1'
   let u:URL
   try{u=new URL(transport.origin)}catch{return input()}
   if(u.username||u.password||u.pathname!=='/'||u.search||u.hash)return input()
-  if(u.protocol!=='https:'&&!(u.protocol==='http:'&&transport.allowInsecureLocal&&['localhost','127.0.0.1','[::1]','10.0.2.2'].includes(u.hostname)))return input()
+  if(u.protocol!=='https:')return input()
   return u.origin+'/v1'
 }
 const acceptedErrorCodes=new Set(['invalid_request','unauthenticated','forbidden','not_found','invalid_transition','revision_conflict','limit_exceeded','rate_limited','temporarily_unavailable','slot_unavailable'])
