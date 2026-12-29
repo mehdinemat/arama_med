@@ -4,7 +4,7 @@ import { IamService, fail, type Json } from './service.js'
 export const IAM_SERVICE=Symbol('IAM_SERVICE')
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const date=/^\d{4}-\d{2}-\d{2}$/
-type Field='text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'|'staffRole'|'onboardingKind'|'decision'|'boolean'|'modality'|'durations'|'timestamp'|'membershipRevokeReason'|'inviteRevokeReason'|'time'|'weekday'|'duration'|'recurrenceCount'|'slot'|'recurrence'|'exceptionKind'|'cancelScope'|'cancelReason'|'requestKind'|'requestReason'|'requestState'|'revision'|'windows'|'buffer'|'batchLimit'|'careShort'|'careLong'|'dose'|'weekdays'|'planItems'|'goalState'|'outcomeResult'|'versionNumber'
+type Field='text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'|'staffRole'|'onboardingKind'|'decision'|'boolean'|'modality'|'durations'|'timestamp'|'membershipRevokeReason'|'inviteRevokeReason'|'time'|'weekday'|'duration'|'recurrenceCount'|'slot'|'recurrence'|'exceptionKind'|'cancelScope'|'cancelReason'|'requestKind'|'requestReason'|'requestState'|'revision'|'windows'|'buffer'|'batchLimit'|'careShort'|'careLong'|'dose'|'weekdays'|'planItems'|'goalState'|'outcomeResult'|'versionNumber'|'attachmentSize'|'parentKind'|'followupKind'|'followupState'|'notificationChannel'
 function check(value:unknown,type:Field):boolean {
   if(type==='dose'){
     if(!value||typeof value!=='object'||Array.isArray(value))return false
@@ -17,6 +17,7 @@ function check(value:unknown,type:Field):boolean {
     const x=v as Json
     return Object.keys(x).every(k=>['exerciseVersionId','weekdays','dose','instructions'].includes(k))&&check(x.exerciseVersionId,'uuid')&&check(x.weekdays,'weekdays')&&check(x.dose,'dose')&&(!Object.hasOwn(x,'instructions')||check(x.instructions,'careLong'))
   })
+  if(type==='attachmentSize')return Number.isSafeInteger(value)&&Number(value)>=1&&Number(value)<=8192
   if(type==='versionNumber')return Number.isSafeInteger(value)&&Number(value)>=1&&Number(value)<=2147483647
   if(type==='uuids')return Array.isArray(value)&&value.length>=1&&value.length<=100&&value.every(v=>typeof v==='string'&&uuid.test(v))&&new Set(value).size===value.length
   if(type==='actions')return Array.isArray(value)&&value.length>=0&&value.length<=100&&value.every(v=>typeof v==='string'&&v.length>0&&v.length<=100)&&new Set(value).size===value.length
@@ -33,6 +34,10 @@ function check(value:unknown,type:Field):boolean {
   if(type==='age')return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=2400
   if(typeof value!=='string')return false
   switch(type) {
+    case 'parentKind':return ['conversation','message','note_revision','exercise_version','prescription_item','record'].includes(value)
+    case 'followupKind':return ['message','outcome','renewal','reminder'].includes(value)
+    case 'followupState':return ['pending','reviewed','completed','dismissed'].includes(value)
+    case 'notificationChannel':return ['in_app','push','sms'].includes(value)
     case 'careShort':return value.trim().length>0&&value.length<=500
     case 'careLong':return value.trim().length>0&&value.length<=10000
     case 'goalState':return ['active','achieved','ended'].includes(value)
@@ -289,6 +294,60 @@ export class IamController {
   @Post('notes/:id/revisions') @HttpCode(200) noteRevise(@Req() req:FastifyRequest){return this.scoped(req,'careNoteRevise',{id:target(req),...body(req,{body:'careLong',reason:'careShort'}),...mutation(req,true)})}
   @Post('notes/:id/shares') @HttpCode(200) noteShare(@Req() req:FastifyRequest){const b=body(req,{version:'versionNumber',sharedExcerpt:'careLong'},{patientGrantId:'uuid',teamAssignmentId:'uuid',expiresAt:'timestamp'});if(Number(!!b.patientGrantId)+Number(!!b.teamAssignmentId)!==1)fail(400);return this.scoped(req,'careShareCreate',{id:target(req),...b,...mutation(req)})}
   @Post('shares/:id/revoke') @HttpCode(200) shareRevoke(@Req() req:FastifyRequest){return this.scoped(req,'careShareRevoke',{id:target(req),...body(req,{reason:'careShort'}),...mutation(req)})}
+  @Get('cases/:id/conversations') conversations(@Req() req:FastifyRequest){return this.scoped(req,'comConversationList',{id:target(req),...page(req)})}
+  @Get('cases/:id/conversation-peers') conversationPeers(@Req() req:FastifyRequest){return this.scoped(req,'comConversationPeers',{id:target(req),...page(req)})}
+  @Post('cases/:id/conversations') @HttpCode(200) conversationCreate(@Req() req:FastifyRequest){return this.scoped(req,'comConversationCreate',{id:target(req),...body(req,{peerContextId:'uuid'}),...mutation(req)})}
+  @Get('conversations/:id/messages') messages(@Req() req:FastifyRequest){return this.scoped(req,'comMessageList',{id:target(req),...page(req)})}
+  @Post('conversations/:id/messages') @HttpCode(200) messageSend(@Req() req:FastifyRequest){
+    const b=body(req,{},{body:'careLong',assetIds:'uuids'},true);if(Array.isArray(b.assetIds)&&b.assetIds.length>8)fail(400)
+    return this.scoped(req,'comMessageSend',{id:target(req),...b,...mutation(req)})
+  }
+  @Post('messages/:id/read') @HttpCode(200) messageRead(@Req() req:FastifyRequest){body(req);return this.scoped(req,'comMessageRead',{id:target(req),...mutation(req)})}
+  @Get('followups') followups(@Req() req:FastifyRequest){return this.scoped(req,'comFollowupList',page(req))}
+  @Post('cases/:id/followups') @HttpCode(200) followupCreate(@Req() req:FastifyRequest){return this.scoped(req,'comFollowupCreate',{id:target(req),...body(req,{sourceKind:'followupKind',sourceId:'uuid',dueAt:'timestamp'}),...mutation(req)})}
+  @Patch('followups/:id') followupUpdate(@Req() req:FastifyRequest){return this.scoped(req,'comFollowupUpdate',{id:target(req),...body(req,{state:'followupState'},{dueAt:'timestamp'}),...mutation(req,true)})}
+  @Get('reminders') reminders(@Req() req:FastifyRequest){return this.scoped(req,'comReminderList',page(req))}
+  @Post('reminders/preview') @HttpCode(200) reminderPreview(@Req() req:FastifyRequest){
+    return this.scoped(req,'comReminderPreview',body(req,{scheduledAt:'timestamp',timezone:'zone'},{appointmentId:'uuid',planId:'uuid'}))
+  }
+  @Post('reminders') @HttpCode(200) reminderCreate(@Req() req:FastifyRequest){
+    return this.scoped(req,'comReminderCreate',{...body(req,{scheduledAt:'timestamp',timezone:'zone'},{appointmentId:'uuid',planId:'uuid'}),...mutation(req)})
+  }
+  @Patch('reminders/:id') reminderUpdate(@Req() req:FastifyRequest){
+    const b=body(req,{},{scheduledAt:'timestamp',cancel:'boolean'},true)
+    if((b.cancel===true)===(b.scheduledAt!==undefined)||b.cancel===false)fail(400)
+    return this.scoped(req,'comReminderUpdate',{id:target(req),...b,...mutation(req,true)})
+  }
+  @Post('attachments') @HttpCode(200) attachmentCreate(@Req() req:FastifyRequest){
+    return this.scoped(req,'comAssetCreate',{...body(req,{expectedBytes:'attachmentSize',mime:'careShort',parentKind:'parentKind',parentId:'uuid'}),...mutation(req)})
+  }
+  @Put('attachments/:id/content') attachmentContent(@Req() req:FastifyRequest){
+    if(req.headers['content-type']!=='application/octet-stream'||!Buffer.isBuffer(req.body))fail(415)
+    if(req.body.byteLength<1||req.body.byteLength>8192)fail(413)
+    return this.scoped(req,'comAssetContent',{id:target(req),content:req.body.toString('base64')})
+  }
+  @Get('attachments/:id/state') attachmentState(@Req() req:FastifyRequest){return this.scoped(req,'comAssetState',{id:target(req)})}
+  @Get('attachment-links') attachmentLinks(@Req() req:FastifyRequest){
+    const {parentKind,parentId,...rest}=(req.query??{}) as Json
+    if(!check(parentKind,'parentKind')||!check(parentId,'uuid'))fail(400)
+    return this.scoped(req,'comLinkList',{parentKind,parentId,...page({query:rest} as FastifyRequest)})
+  }
+  @Post('attachments/:id/links') @HttpCode(200) attachmentLink(@Req() req:FastifyRequest){
+    return this.scoped(req,'comLinkCreate',{id:target(req),...body(req,{parentKind:'parentKind',parentId:'uuid'}),...mutation(req)})
+  }
+  @Get('attachment-links/:id/content') async attachmentDownload(@Req() req:FastifyRequest,@Res() reply:FastifyReply){
+    const v=await this.scoped(req,'comAssetDownload',{id:target(req)})
+    if(typeof v.content!=='string'||!['text/plain','image/png'].includes(String(v.mime)))fail(503)
+    const bytes=Buffer.from(v.content,'base64');if(bytes.length<1||bytes.length>8192)fail(503)
+    return reply.type('application/octet-stream').header('content-disposition','attachment; filename="synthetic-fixture"').send(bytes)
+  }
+  @Post('attachment-links/:id/revoke') @HttpCode(200) attachmentRevoke(@Req() req:FastifyRequest){
+    return this.scoped(req,'comLinkRevoke',{id:target(req),...body(req,{reason:'careShort'}),...mutation(req)})
+  }
+  @Get('notifications') notifications(@Req() req:FastifyRequest){return this.scoped(req,'comNotificationList',page(req))}
+  @Post('notifications/:id/read') @HttpCode(200) notificationRead(@Req() req:FastifyRequest){body(req);return this.scoped(req,'comNotificationRead',{id:target(req),...mutation(req)})}
+  @Get('notification-preferences') notificationPreferences(@Req() req:FastifyRequest){page(req);return this.scoped(req,'comPreferenceList')}
+  @Put('notification-preferences') notificationPreference(@Req() req:FastifyRequest){return this.scoped(req,'comPreferenceUpdate',{...body(req,{eventType:'careShort',channel:'notificationChannel',enabled:'boolean'}),...mutation(req,true)})}
   @Get('cases/:id') readCase(@Req() req:FastifyRequest){return this.scoped(req,'case',{id:target(req)})}
   @Post('records/:id/access-invitations') @HttpCode(200) async invitePatient(@Req() req:FastifyRequest){
     return this.iam.invite(await this.iam.credential(req),req.headers['x-context-id'],{id:target(req),...body(req,{recipient:'text',kind:'kind',actionIds:'actions'}),...mutation(req)},req.id)

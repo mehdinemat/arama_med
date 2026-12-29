@@ -80,3 +80,7 @@
 ## T16 — رخدادهای materialized و cutoff append-only (اجرای synthetic B06-05a)
 
 M018 از snapshot نسخه تمرین و نسخه تجویز برای materialize رخدادهای مستقل در تراکنش publish استفاده می‌کند. cutoff تاریخ اثر و provenance را جدا و append-only ثبت می‌کند؛ snapshot و نتیجه گذشته تغییر نمی‌کنند، فقط رخداد آینده eligible→superseded می‌شود. قفل parent plan گزارش، amend و تغییر نسخه را سریال می‌کند؛ tradeoff: contention در پرونده‌های پرتعداد و سقف materialization فنی ۱۰٬۰۰۰ در هر نسخه، به‌جای تولید تنبل در این مرحله. D07 unresolved: فقط گزارش/اصلاح امروز، اصلاح همان actor/role و جایگزینی/پایان از فردا؛ این guard فنی synthetic است و سیاست واقعی تصویب نشده است. [شواهد و حدود](B06-05a-CARE-CORE.md).
+
+## T17 — رابطه دقیق گفت‌وگو و outbox مرجع‌محور (اجرای synthetic B06-05b)
+
+M019 pair یکتا (case, grant, team assignment) و دو context صریح؛ read/send/replay هر بار رابطه جاری، نه عضویت مرکز. بایت fixture ثابت private در PG فقط برای آزمون تراکنش scan/link/revoke؛ هیچ storage عمومی یا scanner واقعی جایگزین نشده است. Event version و outbox consumer dedupe در تراکنش دامنه، اعلان in-app حداقلی در scope؛ job موعد و follow-up هنوز آماده و بدون lease/dispatch. منبع reminder revision/cutoff و revalidation worker ضروری است. [شواهد و محدودیت‌ها](B06-05b-COM-CORE.md).

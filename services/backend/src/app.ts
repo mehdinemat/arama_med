@@ -35,6 +35,7 @@ export async function createApi(config: Readonly<Config>, database = createDatab
     requestIdHeader: false,
     genReqId: () => randomUUID(),
   })
+  if(config.iam) adapter.getInstance().addContentTypeParser('application/octet-stream',{parseAs:'buffer',bodyLimit:8192},(_request,body,done)=>done(null,body))
   // Register before Nest routes; CORS remains disabled; cookie sessions are explicitly TLS/Origin gated.
   adapter.getInstance().addHook('onRequest', async (request, reply) => {
     reply.header('x-correlation-id', request.id)

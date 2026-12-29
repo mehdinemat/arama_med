@@ -61,7 +61,7 @@ export class IamService {
     try { response=await pool.query(query,params) } catch(error) {
       const code=typeof error==='object'&&error&&'code' in error?String(error.code):''
       if(code==='AR406'||code==='23P01')throw new SlotUnavailableError()
-      const expected:Record<string,number>={AR400:400,AR403:403,AR404:404,AR409:409,AR412:412,AR422:422,'23505':409,'23514':400,'22007':400,'22008':400,'22P02':400,'40P01':409,'40001':409}
+      const expected:Record<string,number>={AR400:400,AR403:403,AR404:404,AR409:409,AR412:412,AR422:422,AR429:429,'23505':409,'23514':400,'22007':400,'22008':400,'22P02':400,'40P01':409,'40001':409}
       fail(expected[code]??503)
     }
     const value=response.rows[0]?.value
@@ -219,7 +219,7 @@ export class IamService {
         contactFingerprint:this.hash('contact-intent',recordId.toLowerCase()+':'+value),
         contactEnvelope:sealContact(this.contact,recordId,value)}
     }
-    const result=await this.invoke(this.tenant,['invitePatient','verifyGrant'].includes(op)?'SELECT arama.b605_grant($1,$2::bytea,$3::uuid,$4::jsonb,$5::uuid) AS value':'SELECT arama.b607_dispatch($1,$2::bytea,$3::uuid,$4::jsonb,$5::uuid) AS value',
+    const result=await this.invoke(this.tenant,['invitePatient','verifyGrant'].includes(op)?'SELECT arama.b605_grant($1,$2::bytea,$3::uuid,$4::jsonb,$5::uuid) AS value':'SELECT arama.b608_dispatch($1,$2::bytea,$3::uuid,$4::jsonb,$5::uuid) AS value',
       [op,access,context,JSON.stringify(input),correlation])
     const {contactEnvelope,...view}=result
     if(contactEnvelope!==undefined&&this.contact){
