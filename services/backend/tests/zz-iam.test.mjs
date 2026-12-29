@@ -68,10 +68,10 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     assert.equal((await q("SELECT count(*)::int n FROM permission_grant WHERE membership_id=$1 AND action_id IN ('service.read','service.manage','practitioner.profile.read','practitioner.profile.update')",[oldMember])).rows[0].n,4)
     assert(catalogResult.some(r=>r.migrationName==='012_iam_review_team'&&r.status==='Success'))
     assert(catalogResult.some(r=>r.migrationName==='013_catalog'&&r.status==='Success'))
-    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success']])
+    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success']])
     assert.equal((await q("SELECT convalidated FROM pg_constraint WHERE conname='contact_envelope_v1'")).rows[0].convalidated,true)
     assert.equal((await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:migrationUrl})).length,0)
-    assert.equal((await q("SELECT count(*)::int n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='arama' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].n,83)
+    assert.equal((await q("SELECT count(*)::int n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='arama' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].n,85)
     assert.equal((await q("SELECT rolcanlogin OR rolsuper OR rolbypassrls AS privileged FROM pg_roles WHERE rolname='arama_iam_owner'")).rows[0].privileged,false)
 
     // URL is validated by previous real DB test; these are explicitly local, synthetic roles.
@@ -376,9 +376,10 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert.equal((await req('GET','/cases/'+newCase.id,{token:applicantToken,context:teamContext})).status,404)
       assert.equal((await req('GET','/records/'+newRecord.id,{token:applicantToken,context:teamContext})).status,404)
     })
+    let scheduleReviewerToken
     await t.test('independent evidence-bound patient review, grant, and authority revocation',async()=>{
       const reviewerId=await seed('Synthetic independent reviewer','fixture-independent-reviewer')
-      const reviewerToken=(await login('fixture-independent-reviewer')).accessToken
+      const reviewerToken=scheduleReviewerToken=(await login('fixture-independent-reviewer')).accessToken
       const reviewerMember=await ins("INSERT INTO membership(workspace_id,account_id,state) VALUES($1,$2,'active')",[newClinic,reviewerId])
       await ins("INSERT INTO membership_scope(workspace_id,membership_id,site_id) VALUES($1,$2,$3)",[newClinic,reviewerMember,newSite])
       for(const action of ['workspace.read','identity.link.review','patient.access.verify_grant','patient.access.revoke'])
@@ -587,6 +588,149 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       const agenda=await req('GET','/agenda?from='+date+'&to='+date,managerActor);assert.equal(agenda.status,200,JSON.stringify(agenda.body));assert(!JSON.stringify(agenda.body).includes(record.id))
       for(const client of [identity,tenant])for(const table of ['appointment','occupancy','private_block','resource_guard'])await assert.rejects(()=>client.query('SELECT * FROM arama.'+table),e=>e.code==='42501')
       await assert.rejects(()=>tenant.query("SELECT arama.b604_available(NULL,NULL,NULL,now(),now(),'UTC','online')"),e=>e.code==='42501')
+    })
+    await t.test('B06-04b series changes are atomic, revision checked and replay safe',async()=>{
+      const actor={token:therapist.accessToken,context:privateContext}
+      const rows=(await q("SELECT id,series_id,starts_at,local_date::text,revision::text FROM appointment WHERE workspace_id=$1 AND series_id IS NOT NULL ORDER BY starts_at",[practice.id])).rows
+      assert.equal(rows.length,2)
+      const [first,second]=rows
+      const local=(date,hour)=>({localDate:date,localTime:hour,timezone:'Asia/Tehran',startsAt:new Date(date+'T'+hour+':00+03:30').toISOString(),durationMinutes:45})
+      const block=await req('POST','/me/private-blocks',{...actor,key:randomUUID(),payload:{startsAt:local(second.local_date,'14:00').startsAt,endsAt:local(second.local_date,'14:45').startsAt}})
+      assert.equal(block.status,200,JSON.stringify(block.body))
+      const move=(slot,seriesRevision,key=randomUUID())=>req('POST','/appointments/'+first.id+'/reschedule',{...actor,key,revision:first.revision,payload:{scope:'all',slot,seriesRevision}})
+      assert.equal((await move(local(first.local_date,'14:00'),'1')).status,409)
+      assert.deepEqual((await q("SELECT revision::text FROM appointment WHERE series_id=$1 ORDER BY starts_at",[first.series_id])).rows.map(x=>x.revision),['1','1'])
+      assert.equal((await move(local(first.local_date,'10:00'),'99')).status,412)
+      const moveKey=randomUUID(),moved=await move(local(first.local_date,'10:00'),'1',moveKey)
+      assert.equal(moved.status,200,JSON.stringify(moved.body))
+      assert.equal(moved.body.items.length,2);assert.equal(moved.body.items[0].seriesRevision,'2')
+      assert.deepEqual((await move(local(first.local_date,'10:00'),'1',moveKey)).body,moved.body)
+      const cancel=await req('POST','/appointments/'+second.id+'/cancel',{...actor,key:randomUUID(),revision:'2',payload:{scope:'later',seriesRevision:'2',reason:'patient_request'}})
+      assert.equal(cancel.status,200,JSON.stringify(cancel.body));assert.deepEqual(cancel.body.items.map(x=>x.id),[second.id])
+      assert.equal((await q("SELECT state FROM appointment WHERE id=$1",[first.id])).rows[0].state,'scheduled')
+      assert.equal((await q("SELECT count(*)::int n FROM occupancy WHERE appointment_id=$1",[second.id])).rows[0].n,0)
+    })
+    await t.test('B06-04b reviewed caregiver schedule grant, request queue, approval and withdrawal',async()=>{
+      const managerActor={token:clinicOwnerToken,context:ownerContext}
+      const reviewer=(await q("SELECT c.id,c.account_id FROM actor_context c JOIN permission_grant g ON g.membership_id=c.membership_id WHERE c.workspace_id=$1 AND g.action_id='identity.link.review' AND c.account_id<>$2",[newClinic,clinicOwner])).rows[0]
+      const reviewerToken=scheduleReviewerToken
+      const reviewerActor={token:reviewerToken,context:reviewer.id}
+      const recipientAccount=await seed('Synthetic scheduling caregiver','fixture-lifecycle-caregiver')
+      const recipientToken=(await login('fixture-lifecycle-caregiver')).accessToken
+      const actionIds=['patient.identity.read','schedule.agenda.read','schedule.availability.preview','booking_request.create','booking_request.read','booking_request.withdraw']
+      const invite=await req('POST','/records/'+newRecord.id+'/access-invitations',{...managerActor,key:randomUUID(),payload:{recipient:'fixture-lifecycle-caregiver',kind:'caregiver',actionIds}})
+      assert.equal(invite.status,200,JSON.stringify(invite.body))
+      const accepted=await req('POST','/invitations/'+invite.body.id+'/accept',{token:recipientToken,key:randomUUID(),payload:{token:invitations.get(invite.body.id).token}})
+      assert.equal(accepted.status,200,JSON.stringify(accepted.body))
+      const reviewId=(await q('SELECT id FROM identity_link_review WHERE invitation_id=$1',[invite.body.id])).rows[0].id
+      const evidenceRef=await approveFixture('identity_review',reviewId,recipientAccount,reviewer.account_id)
+      const reviewed=await req('POST','/identity-reviews/'+reviewId+'/decide',{...reviewerActor,key:randomUUID(),payload:{decision:'approve',evidenceRef,reason:'Synthetic scheduling review'}})
+      assert.equal(reviewed.status,200,JSON.stringify(reviewed.body))
+      const grantPath='/records/'+newRecord.id+'/access-grants'
+      assert.equal((await req('POST',grantPath,{...reviewerActor,key:randomUUID(),payload:{invitationId:invite.body.id,reviewId,actionIds:actionIds.slice(0,-1)}})).status,422)
+      const granted=await req('POST',grantPath,{...reviewerActor,key:randomUUID(),payload:{invitationId:invite.body.id,reviewId,actionIds}})
+      assert.equal(granted.status,200,JSON.stringify(granted.body))
+      const context=(await req('GET','/me/contexts',{token:recipientToken})).body.items[0].id
+      const patientActor={token:recipientToken,context}
+      const serviceId=(await q('SELECT service_id FROM site_service WHERE site_id=$1',[newSite])).rows[0].service_id
+      const date=new Date(Date.now()+7*86400000).toISOString().slice(0,10)
+      const slot=(time)=>({localDate:date,localTime:time,timezone:'Asia/Tehran',startsAt:new Date(date+'T'+time+':00+03:30').toISOString(),durationMinutes:45})
+      const window=(start,end)=>[{startsAt:slot(start).startsAt,endsAt:slot(end).startsAt}]
+      const create=(payload,key=randomUUID())=>req('POST','/booking-requests',{...patientActor,key,payload:{siteId:newSite,recordId:newRecord.id,reason:'patient_request',...payload}})
+      const wanted={kind:'new',serviceId,desiredWindows:window('10:00','10:45')}
+      assert.equal((await create(wanted)).status,422)
+      await q('INSERT INTO site_booking_request_policy(site_id,workspace_id,allow_new_requests) VALUES($1,$2,true)',[newSite,newClinic])
+      assert.equal((await req('POST','/appointments',{...patientActor,key:randomUUID(),payload:{siteId:newSite,recordId:newRecord.id,practitionerId:profileId,serviceId,slot:slot('10:00')}})).status,404)
+      const preview=await req('POST','/availability/preview',{...patientActor,payload:{siteId:newSite,recordId:newRecord.id,practitionerId:profileId,serviceId,from:date,to:date,durationMinutes:45}})
+      assert.equal(preview.status,200,JSON.stringify(preview.body));assert(preview.body.windows.some(x=>Date.parse(x.startsAt)===Date.parse(slot('10:00').startsAt)))
+      const before=(await q('SELECT count(*)::int n FROM occupancy')).rows[0].n
+      const newKey=randomUUID(),pending=await create(wanted,newKey)
+      assert.equal(pending.status,200,JSON.stringify(pending.body));assert.equal(pending.body.state,'pending')
+      assert.deepEqual((await create(wanted,newKey)).body,pending.body)
+      assert.equal((await q('SELECT count(*)::int n FROM occupancy')).rows[0].n,before)
+      assert.deepEqual((await req('GET','/booking-requests',patientActor)).body.items.map(x=>x.id),[pending.body.id])
+      assert.equal((await req('GET','/booking-requests?siteId='+newSite,managerActor)).body.items[0].id,pending.body.id)
+      const decide=(r,payload,key=randomUUID())=>req('POST','/booking-requests/'+r.id+'/decide',{...managerActor,key,revision:r.revision,payload})
+      assert.equal((await decide(pending.body,{decision:'approve',practitionerId:profileId,slot:slot('09:00')})).status,422)
+      const approveKeys=[randomUUID(),randomUUID()],approvePayload={decision:'approve',practitionerId:profileId,slot:slot('10:00')}
+      const race=await Promise.all(approveKeys.map(k=>decide(pending.body,approvePayload,k)))
+      assert.deepEqual(race.map(r=>r.status).sort(),[200,412],JSON.stringify(race))
+      const winner=race.findIndex(r=>r.status===200),approved=race[winner],approveKey=approveKeys[winner]
+      assert.equal(approved.body.state,'approved')
+      assert.deepEqual((await decide(pending.body,{decision:'approve',practitionerId:profileId,slot:slot('10:00')},approveKey)).body,approved.body)
+      const appointmentId=approved.body.resultAppointmentId
+      const agenda=await req('GET','/agenda?from='+date+'&to='+date,patientActor)
+      assert.equal(agenda.status,200,JSON.stringify(agenda.body));assert(agenda.body.items.some(x=>x.id===appointmentId));assert(!JSON.stringify(agenda.body).includes(record.id))
+      const reschedule=await create({kind:'reschedule',appointmentId,baseRevision:'1',desiredWindows:window('10:45','11:30')})
+      assert.equal(reschedule.status,200,JSON.stringify(reschedule.body))
+      assert.equal((await q('SELECT revision::text FROM appointment WHERE id=$1',[appointmentId])).rows[0].revision,'1')
+      const rescheduled=await decide(reschedule.body,{decision:'approve',slot:slot('10:45')})
+      assert.equal(rescheduled.status,200,JSON.stringify(rescheduled.body));assert.equal(rescheduled.body.resultAppointmentId,appointmentId)
+      assert.equal((await q('SELECT starts_at FROM appointment WHERE id=$1',[appointmentId])).rows[0].starts_at.toISOString(),slot('10:45').startsAt)
+      const obsolete=await create({kind:'cancel',appointmentId,baseRevision:'2'})
+      assert.equal(obsolete.status,200,JSON.stringify(obsolete.body))
+      assert.equal((await req('POST','/appointments/'+appointmentId+'/confirm',{...managerActor,key:randomUUID(),revision:'2',payload:{}})).status,200)
+      const expired=await req('GET','/booking-requests/'+obsolete.body.id,patientActor);assert.equal(expired.status,200,JSON.stringify(expired.body));assert.equal(expired.body.state,'expired')
+      const cancellation={kind:'cancel',appointmentId,baseRevision:'3'}
+      const cancel=await create(cancellation)
+      assert.equal(cancel.status,200,JSON.stringify(cancel.body))
+      const rejected=await decide(cancel.body,{decision:'reject',reason:'other'})
+      assert.equal(rejected.status,200,JSON.stringify(rejected.body));assert.equal(rejected.body.state,'rejected')
+      const again=await create(cancellation);assert.equal(again.status,200,JSON.stringify(again.body))
+      const withdrawn=await req('POST','/booking-requests/'+again.body.id+'/withdraw',{...patientActor,key:randomUUID(),revision:'1',payload:{}})
+      assert.equal(withdrawn.status,200,JSON.stringify(withdrawn.body));assert.equal(withdrawn.body.state,'withdrawn')
+      const final=await create(cancellation);assert.equal(final.status,200,JSON.stringify(final.body))
+      const canceled=await decide(final.body,{decision:'approve'})
+      assert.equal(canceled.status,200,JSON.stringify(canceled.body));assert.equal(canceled.body.state,'approved')
+      assert.equal((await q("SELECT state FROM appointment WHERE id=$1",[appointmentId])).rows[0].state,'canceled')
+      assert.equal((await q("SELECT count(*)::int n FROM occupancy WHERE appointment_id=$1",[appointmentId])).rows[0].n,0)
+      assert.equal((await req('POST','/access-grants/'+granted.body.id+'/revoke',{...reviewerActor,key:randomUUID(),revision:'1',payload:{reason:'Synthetic consent withdrawal'}})).status,200)
+      assert.equal((await req('GET','/booking-requests',patientActor)).status,404)
+      for(const client of [identity,tenant]) for(const table of ['booking_request','booking_decision','clinical_encounter','attendance_event','schedule_operation_item','site_booking_request_policy']) await assert.rejects(()=>client.query('SELECT * FROM arama.'+table),e=>e.code==='42501')
+      await assert.rejects(()=>tenant.query("SELECT arama.b604_schedule('schAgenda',NULL,NULL,'{}',NULL)"),e=>e.code==='42501')
+    })
+    await t.test('B06-04b clinical start and completion require assigned treating practitioner',async()=>{
+      const actor={token:therapist.accessToken,context:privateContext},managerActor={token:clinicOwnerToken,context:ownerContext}
+      const p=(await q('SELECT pp.id FROM practitioner_profile pp JOIN account a ON a.person_id=pp.person_id WHERE a.id=$1',[therapistAccount])).rows[0].id
+      const serviceId=(await q('SELECT service_id FROM site_service WHERE site_id=$1',[privateSite])).rows[0].service_id
+      const subject=(await q('SELECT subject_id FROM patient_record WHERE id=$1',[record.id])).rows[0].subject_id
+      // Only the disposable fixture clock/appointment is seeded in the active appointment interval.
+      await q("UPDATE service_provider_assignment SET valid_from=now()-interval '1 day' WHERE site_id=$1 AND practitioner_id=$2",[privateSite,p])
+      const appointmentId=await ins("INSERT INTO appointment(workspace_id,site_id,record_id,subject_id,service_id,practitioner_id,service_name_snapshot,modality,starts_at,ends_at,timezone,local_date,state) VALUES($1,$2,$3,$4,$5,$6,'Synthetic clinical fixture','in_person',now()-interval '1 minute',now()+interval '44 minutes','Asia/Tehran',(now() AT TIME ZONE 'Asia/Tehran')::date,'scheduled')",[practice.id,privateSite,record.id,subject,serviceId,p])
+      await q("INSERT INTO occupancy(guard_id,appointment_id,occupied) SELECT g.id,a.id,tstzrange(a.starts_at,a.ends_at,'[)') FROM resource_guard g, appointment a WHERE a.id=$1 AND (g.practitioner_id=a.practitioner_id OR g.subject_id=a.subject_id)",[appointmentId])
+      const start=(a,caseId=clinicalCase.id)=>req('POST','/appointments/'+appointmentId+'/clinical-start',{...a,key:randomUUID(),revision:'1',payload:{caseId}})
+      assert.equal((await start(managerActor)).status,404)
+      assert.equal((await start(actor,newCase.id)).status,404)
+      const started=await start(actor);assert.equal(started.status,200,JSON.stringify(started.body));assert.equal(started.body.state,'in_progress')
+      assert.equal((await q('SELECT state FROM clinical_encounter WHERE appointment_id=$1',[appointmentId])).rows[0].state,'in_progress')
+      assert.equal((await q('SELECT count(*)::int n FROM occupancy WHERE appointment_id=$1',[appointmentId])).rows[0].n,2)
+      const complete=await req('POST','/appointments/'+appointmentId+'/clinical-complete',{...actor,key:randomUUID(),revision:'2',payload:{}})
+      assert.equal(complete.status,200,JSON.stringify(complete.body));assert.equal(complete.body.state,'completed')
+      assert.equal((await q('SELECT state FROM clinical_encounter WHERE appointment_id=$1',[appointmentId])).rows[0].state,'completed')
+      assert.equal((await q('SELECT count(*)::int n FROM occupancy WHERE appointment_id=$1',[appointmentId])).rows[0].n,0)
+    })
+    await t.test('B06-04b clinic reception arrival is distinct from clinical start',async()=>{
+      const managerActor={token:clinicOwnerToken,context:ownerContext}, treatingActor={token:applicantToken,context:teamContext}
+      // Explicit synthetic provisioning only, not a grant from the appointment.
+      for(const action of ['appointment.clinical.start','appointment.clinical.complete']) await q("INSERT INTO permission_grant(workspace_id,membership_id,site_id,action_id,grantor_account_id) VALUES($1,$2,$3,$4,$5)",[newClinic,teamMember,newSite,action,clinicOwner])
+      await q("INSERT INTO care_team_assignment(workspace_id,case_id,membership_id,practitioner_id,actions,grantor_id) VALUES($1,$2,$3,$4,ARRAY['care.case.clinical.read'],$5)",[newClinic,newCase.id,teamMember,profileId,clinicOwner])
+      const service=(await q('SELECT service_id FROM site_service WHERE site_id=$1',[newSite])).rows[0].service_id
+      const subject=(await q('SELECT subject_id FROM patient_record WHERE id=$1',[newRecord.id])).rows[0].subject_id
+      await q("UPDATE service_provider_assignment SET valid_from=now()-interval '1 day' WHERE site_id=$1 AND practitioner_id=$2",[newSite,profileId])
+      const id=await ins("INSERT INTO appointment(workspace_id,site_id,record_id,subject_id,service_id,practitioner_id,service_name_snapshot,modality,starts_at,ends_at,timezone,local_date,state) VALUES($1,$2,$3,$4,$5,$6,'Synthetic clinic fixture','in_person',now()-interval '1 minute',now()+interval '44 minutes','Asia/Tehran',(now() AT TIME ZONE 'Asia/Tehran')::date,'scheduled')",[newClinic,newSite,newRecord.id,subject,service,profileId])
+      await q("INSERT INTO occupancy(guard_id,appointment_id,occupied) SELECT g.id,a.id,tstzrange(a.starts_at,a.ends_at,'[)') FROM resource_guard g, appointment a WHERE a.id=$1 AND (g.practitioner_id=a.practitioner_id OR g.subject_id=a.subject_id)",[id])
+      const mutate=(actor,op,revision,payload={},key=randomUUID())=>req('POST','/appointments/'+id+'/'+op,{...actor,key,revision,payload})
+      assert.equal((await mutate(treatingActor,'clinical-start','1',{caseId:newCase.id})).status,409)
+      assert.equal((await mutate(treatingActor,'arrival','1')).status,404)
+      const key=randomUUID(),arrived=await mutate(managerActor,'arrival','1',{},key)
+      assert.equal(arrived.status,200,JSON.stringify(arrived.body));assert.equal(arrived.body.state,'scheduled');assert(arrived.body.arrivalAt)
+      assert.deepEqual((await mutate(managerActor,'arrival','1',{},key)).body,arrived.body)
+      assert.equal((await q("SELECT count(*)::int n FROM clinical_encounter WHERE appointment_id=$1",[id])).rows[0].n,0)
+      assert.equal((await mutate(managerActor,'clinical-start','2',{caseId:newCase.id})).status,404)
+      const started=await mutate(treatingActor,'clinical-start','2',{caseId:newCase.id})
+      assert.equal(started.status,200,JSON.stringify(started.body));assert.equal(started.body.state,'in_progress')
+      const complete=await mutate(treatingActor,'clinical-complete','3')
+      assert.equal(complete.status,200,JSON.stringify(complete.body));assert.equal(complete.body.state,'completed')
     })
     await t.test('encrypted record contacts: retry, record binding, rotation, projections and fail-closed tamper',async()=>{
       const actor={token:therapist.accessToken,context:privateContext},path='/sites/'+privateSite+'/records'
