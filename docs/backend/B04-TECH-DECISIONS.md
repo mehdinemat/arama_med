@@ -72,3 +72,7 @@
 ## تایید و تغییر
 
 در صورت تایید B04، T01–T14 جهت B05 خواهند بود. اگر provider/market/scale/requirement جدید تغییر دهد، ADR قبلی حذف نشود: status superseded + دلیل + مرجع تصمیم جدید، اثر بر migration/contract/security و تست ثبت شود. این سند هیچ package جدید، DB server، cluster یا حساب خارجی ایجاد نکرده است.
+
+## T15 — قفل هماهنگی تغییر سیاست ظرفیت (اجرای synthetic B06-04c)
+
+در M017، برای جلوگیری از race بین اعمال سیاست سفر/کاتالوگ/لغو eligibility و commit رزرو، advisory lock تراکنشی shared/exclusive در لایه تخصیص فرمان tenant اضافه شد؛ رزروهای عادی shared و همزمان باقی می‌مانند، تغییرات مدیریتی اثرگذار exclusive و پیش از guardهای موجود هستند. جایگزین قید GiST، scope، row lock و revision نیست. گزینه قفل per-site به دلیل درمانگر و travel میان مراکز به تنهایی کافی نیست؛ بهینه‌سازی ظریف‌تر تا اندازه‌گیری contention، lock-order و load به تعویق افتاد. این تصمیم فقط implementation local synthetic است، نه تایید مقیاس تولید. Expiry دسته‌ای scope و deadline مشخص دارد؛ worker دوره‌ای در B06-06 با نقش محدود. شواهد و حدود در [B06-04c](B06-04c-SCHEDULE-ADMIN.md).

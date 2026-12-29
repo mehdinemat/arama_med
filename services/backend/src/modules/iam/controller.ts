@@ -4,7 +4,7 @@ import { IamService, fail, type Json } from './service.js'
 export const IAM_SERVICE=Symbol('IAM_SERVICE')
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const date=/^\d{4}-\d{2}-\d{2}$/
-type Field='text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'|'staffRole'|'onboardingKind'|'decision'|'boolean'|'modality'|'durations'|'timestamp'|'membershipRevokeReason'|'inviteRevokeReason'|'time'|'weekday'|'duration'|'recurrenceCount'|'slot'|'recurrence'|'exceptionKind'|'cancelScope'|'cancelReason'|'requestKind'|'requestReason'|'requestState'|'revision'|'windows'
+type Field='text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'|'staffRole'|'onboardingKind'|'decision'|'boolean'|'modality'|'durations'|'timestamp'|'membershipRevokeReason'|'inviteRevokeReason'|'time'|'weekday'|'duration'|'recurrenceCount'|'slot'|'recurrence'|'exceptionKind'|'cancelScope'|'cancelReason'|'requestKind'|'requestReason'|'requestState'|'revision'|'windows'|'buffer'|'batchLimit'
 function check(value:unknown,type:Field):boolean {
   if(type==='uuids')return Array.isArray(value)&&value.length>=1&&value.length<=100&&value.every(v=>typeof v==='string'&&uuid.test(v))&&new Set(value).size===value.length
   if(type==='actions')return Array.isArray(value)&&value.length>=0&&value.length<=100&&value.every(v=>typeof v==='string'&&v.length>0&&v.length<=100)&&new Set(value).size===value.length
@@ -12,6 +12,8 @@ function check(value:unknown,type:Field):boolean {
   if(type==='windows')return Array.isArray(value)&&value.length<=12&&value.every(v=>objectFields(v,{startsAt:'timestamp',endsAt:'timestamp'}))
   if(type==='slot')return objectFields(value,{localDate:'date',localTime:'time',timezone:'zone',startsAt:'timestamp',durationMinutes:'duration'})
   if(type==='recurrence')return objectFields(value,{kind:'text',count:'recurrenceCount'})&&['daily','weekly','biweekly'].includes((value as Json).kind as string)
+  if(type==='buffer')return Number.isInteger(value)&&Number(value)>=0&&Number(value)<=1440
+  if(type==='batchLimit')return Number.isInteger(value)&&Number(value)>=1&&Number(value)<=100
   if(type==='weekday')return Number.isInteger(value)&&Number(value)>=1&&Number(value)<=7
   if(type==='duration')return [30,45,60,90].includes(value as number)
   if(type==='recurrenceCount')return Number.isInteger(value)&&Number(value)>=2&&Number(value)<=12
@@ -138,6 +140,19 @@ export class IamController {
   @Get('booking-requests/:id') bookingRequest(@Req() req:FastifyRequest){return this.scoped(req,'schRequestGet',{id:target(req)})}
   @Post('booking-requests/:id/decide') @HttpCode(200) decideBooking(@Req() req:FastifyRequest){return this.scoped(req,'schRequestDecide',{id:target(req),...body(req,{decision:'decision'},{slot:'slot',practitionerId:'uuid',reason:'requestReason'}),...mutation(req,true)})}
   @Post('booking-requests/:id/withdraw') @HttpCode(200) withdrawBooking(@Req() req:FastifyRequest){body(req);return this.scoped(req,'schRequestWithdraw',{id:target(req),...mutation(req,true)})}
+  @Post('shifts/:id/impact') @HttpCode(200) scheduleShiftImpact(@Req() req:FastifyRequest){return this.scoped(req,'schShiftPreview',{id:target(req),...body(req,{...shiftFields,revision:'revision'},{effectiveTo:'date'})})}
+  @Get('sites/:id/availability-exceptions') scheduleExceptions(@Req() req:FastifyRequest){return this.scoped(req,'schExceptionList',{siteId:target(req),...scheduleQuery(req,false)})}
+  @Patch('availability-exceptions/:id') scheduleExceptionUpdate(@Req() req:FastifyRequest){return this.scoped(req,'schExceptionUpdate',{id:target(req),...body(req,{kind:'exceptionKind',startsAt:'timestamp',endsAt:'timestamp'}),...mutation(req,true)})}
+  @Post('availability-exceptions/:id/revoke') @HttpCode(200) scheduleExceptionRevoke(@Req() req:FastifyRequest){body(req);return this.scoped(req,'schExceptionRevoke',{id:target(req),...mutation(req,true)})}
+  @Get('me/private-blocks') scheduleBlocks(@Req() req:FastifyRequest){return this.scoped(req,'schBlockList',page(req))}
+  @Patch('me/private-blocks/:id') scheduleBlockUpdate(@Req() req:FastifyRequest){return this.scoped(req,'schBlockUpdate',{id:target(req),...body(req,{startsAt:'timestamp',endsAt:'timestamp'}),...mutation(req,true)})}
+  @Post('me/private-blocks/:id/revoke') @HttpCode(200) scheduleBlockRevoke(@Req() req:FastifyRequest){body(req);return this.scoped(req,'schBlockRevoke',{id:target(req),...mutation(req,true)})}
+  @Get('sites/:id/travel-policy') travelPolicy(@Req() req:FastifyRequest){return this.scoped(req,'schTravelGet',{siteId:target(req)})}
+  @Post('sites/:id/travel-policy/impact') @HttpCode(200) travelImpact(@Req() req:FastifyRequest){return this.scoped(req,'schTravelPreview',{siteId:target(req),...body(req,{bufferMinutes:'buffer'})})}
+  @Post('sites/:id/travel-policy') @HttpCode(200) travelCreate(@Req() req:FastifyRequest){return this.scoped(req,'schTravelCreate',{siteId:target(req),...body(req,{bufferMinutes:'buffer'}),...mutation(req)})}
+  @Patch('travel-policies/:id') travelUpdate(@Req() req:FastifyRequest){return this.scoped(req,'schTravelUpdate',{id:target(req),...body(req,{bufferMinutes:'buffer'}),...mutation(req,true)})}
+  @Post('booking-requests/:id/expire') @HttpCode(200) expireRequest(@Req() req:FastifyRequest){body(req);return this.scoped(req,'schExpireRequest',{id:target(req),...mutation(req,true)})}
+  @Post('sites/:id/booking-requests/expire') @HttpCode(200) expireDue(@Req() req:FastifyRequest){return this.scoped(req,'schExpireDue',{siteId:target(req),...body(req,{},{limit:'batchLimit'}),...mutation(req)})}
   @Get('sites/:id/shifts') scheduleShifts(@Req() req:FastifyRequest){return this.scoped(req,'schShiftList',{siteId:target(req),...scheduleQuery(req,false)})}
   @Post('sites/:id/shifts') @HttpCode(200) scheduleShiftCreate(@Req() req:FastifyRequest){return this.scoped(req,'schShiftCreate',{siteId:target(req),...body(req,shiftFields,{effectiveTo:'date'}),...mutation(req)})}
   @Patch('shifts/:id') scheduleShiftUpdate(@Req() req:FastifyRequest){return this.scoped(req,'schShiftUpdate',{id:target(req),...body(req,shiftFields,{effectiveTo:'date'}),...mutation(req,true)})}
@@ -196,6 +211,11 @@ export class IamController {
   @Patch('services/:id') updateService(@Req() req:FastifyRequest) {
     return this.scoped(req,'updateService',{id:target(req),...body(req,{},{name:'text',durationsMinutes:'durations',active:'boolean'},true),...mutation(req,true)})
   }
+  @Get('sites/:id/services/admin') adminServices(@Req() req:FastifyRequest){return this.scoped(req,'adminServices',{id:target(req),...page(req)})}
+  @Post('services/:id/impact') @HttpCode(200) serviceImpact(@Req() req:FastifyRequest){return this.scoped(req,'previewService',{id:target(req),...body(req,{revision:'revision'},{durationsMinutes:'durations',active:'boolean'})})}
+  @Get('services/:id/providers') providers(@Req() req:FastifyRequest){return this.scoped(req,'listProviders',{id:target(req),...page(req)})}
+  @Post('service-providers/:id/revoke-impact') @HttpCode(200) providerImpact(@Req() req:FastifyRequest){return this.scoped(req,'previewProviderRevoke',{id:target(req),...body(req,{revision:'revision'})})}
+  @Post('service-providers/:id/revoke') @HttpCode(200) providerRevoke(@Req() req:FastifyRequest){body(req);return this.scoped(req,'revokeProvider',{id:target(req),...mutation(req,true)})}
   @Post('services/:id/providers') @HttpCode(200) assignProvider(@Req() req:FastifyRequest) {
     return this.scoped(req,'assignProvider',{id:target(req),...body(req,{siteId:'uuid',practitionerId:'uuid',membershipId:'uuid',startsAt:'timestamp'}),...mutation(req)})
   }

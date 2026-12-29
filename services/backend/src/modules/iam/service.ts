@@ -219,7 +219,7 @@ export class IamService {
         contactFingerprint:this.hash('contact-intent',recordId.toLowerCase()+':'+value),
         contactEnvelope:sealContact(this.contact,recordId,value)}
     }
-    const result=await this.invoke(this.tenant,op.startsWith('sch')?'SELECT arama.b605_schedule($1,$2::bytea,$3::uuid,$4::jsonb,$5::uuid) AS value':['invitePatient','verifyGrant'].includes(op)?'SELECT arama.b605_grant($1,$2::bytea,$3::uuid,$4::jsonb,$5::uuid) AS value':'SELECT arama.b603d_tenant($1,$2::bytea,$3::uuid,$4::jsonb,$5::uuid) AS value',
+    const result=await this.invoke(this.tenant,['invitePatient','verifyGrant'].includes(op)?'SELECT arama.b605_grant($1,$2::bytea,$3::uuid,$4::jsonb,$5::uuid) AS value':'SELECT arama.b606_dispatch($1,$2::bytea,$3::uuid,$4::jsonb,$5::uuid) AS value',
       [op,access,context,JSON.stringify(input),correlation])
     const {contactEnvelope,...view}=result
     if(contactEnvelope!==undefined&&this.contact){

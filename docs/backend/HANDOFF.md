@@ -1,8 +1,8 @@
 # Arama — نقطه شروع و تحویل کار به مدل بعدی
 
-**وضعیت: ۲۹ دسامبر ۲۰۲۶ · B01–B05 تاییدشده؛ B06-01/02 و B06-03a/b/c تکمیل synthetic و push تاییدشده؛ B06-04a هسته ظرفیت و B06-04b درخواست/تغییر/حضور و encounter اجرا و آزمون شدند؛ SCH کامل نیست. کار بعد B06-04c (مدیریت تقویم، کاتالوگ و eligibility). Browser E2E و policy تولید باز.**
+**وضعیت: ۲۹ دسامبر ۲۰۲۶ · B01–B05 تاییدشده؛ B06-01/02 و B06-03a/b/c تکمیل synthetic و push تاییدشده؛ B06-04a/b/c ظرفیت، درخواست/تغییر/حضور و encounter و مدیریت تقویم/کاتالوگ آزمون شده‌اند؛ SCH در حدود synthetic تحویل شد. کار بعد B06-05 (CARE/COM). Browser E2E و policy تولید باز.**
 
-این سند منبع جاری وضعیت پروژه است. مدل جدید با خواندن آن و لینک‌های زیر، بدون تاریخچه چت می‌تواند ادامه بدهد. مبنای تغییرات شاخه main همین مخزن است؛ قبل از تغییر، وضعیت واقعی Git و مسیرهای سورس را بررسی کنید. B06-01/02/03a/03b/03c در GitHub شاخه main تا `f9a02dc` تایید و همگام شدند. B06-04a در main@104ca9a تایید شد؛ B06-04b بر همین مبنا اجرا شد؛ وضعیت remote را قبل از ادامه با `git status` و `git ls-remote` تطبیق دهید.
+این سند منبع جاری وضعیت پروژه است. مدل جدید با خواندن آن و لینک‌های زیر، بدون تاریخچه چت می‌تواند ادامه بدهد. مبنای تغییرات شاخه main همین مخزن است؛ قبل از تغییر، وضعیت واقعی Git و مسیرهای سورس را بررسی کنید. B06-01/02/03a/03b/03c در GitHub شاخه main تا `f9a02dc` تایید و همگام شدند. B06-04a در main@104ca9a تایید شد؛ B06-04b در main@81d3e26 تایید شد؛ B06-04c بر همین مبنا اجرا شد؛ وضعیت remote را قبل از ادامه با `git status` و `git ls-remote` تطبیق دهید.
 
 ## ۱. ترتیب مطالعه
 
@@ -21,7 +21,8 @@
 | ۱۱ | [B06-03b onboarding/review/catalog](B06-03b-ONBOARDING-REVIEW-CATALOG.md) | M012–M013، ۸۳ FORCE RLS، ۵۰ تست؛ تاریخی |
 | ۱۲ | [B06-03c IAM security/lifecycle](B06-03c-IAM-SECURITY-LIFECYCLE.md) | M014، ۵۵ پاس/۱ skip؛ تماس رمزنگاری و HTTPS cookie/CSRF آزمایشی، revoke و queue؛ browser E2E و D03 واقعی گیت باز |
 | ۱۳ | [B06-04a Schedule core](B06-04a-SCHEDULE-CORE.md) | M015، ۵۶ پاس/۱ skip؛ ظرفیت سراسری، شیفت، سری ایجاد، preview، تایید/لغو تک، اثر revoke |
-| ۱۴ | [B06-04b Schedule lifecycle](B06-04b-SCHEDULE-LIFECYCLE.md) | M016؛ ۶۰ پاس/۱ skip؛ P/G grant و درخواست، تغییر سری، حضور و encounter؛ 04c باز |
+| ۱۴ | [B06-04b Schedule lifecycle](B06-04b-SCHEDULE-LIFECYCLE.md) | M016؛ ۶۰ پاس/۱ skip؛ P/G grant و درخواست، تغییر سری، حضور و encounter |
+| ۱۵ | [B06-04c Schedule admin](B06-04c-SCHEDULE-ADMIN.md) | M017؛ ۶۲ پاس/۱ skip؛ impact/شیفت/exception/block/travel/catalog/grant/expiry؛ گیت‌های policy/worker باز |
 
 در صورت نیاز به جزئیات تجربه کاربری، از مستندات لینک‌شده در README ریشه و [قرارداد قدیمی پیشنهادی API](../API_SPEC.md) و سورس واقعی استفاده کنید. در تعارض، نیازمندی/تصمیم تاییدشده و طراحی جدید مقدم بر mock یا پیشنهاد تاریخی است. هر تعارض حل‌نشده را ثبت کنید؛ حدس را به تصمیم تاییدشده تبدیل نکنید.
 
@@ -35,7 +36,7 @@
 | بیمار وب | apps/patient |
 | درمانگر وب | apps/therapist |
 
-مدل و خدمات فعلی در packages/types و packages/services هستند؛ نمونه داده و storage محلی منبع حقیقت سرور نیستند. کلینیک Expo با npm مستقل و خارج از pnpm workspace است. اسکلت بک‌اند در services/backend ایجاد شده، API/worker محلی و health قابل اجرا هستند. اپ‌ها هنوز به آن متصل نیستند؛ schema محلی و migration اجرایی موجود است، و IAM/ORG/PAT محلی با OTP/دعوت آزمایشی، onboarding/review fixture، مطب/پرونده و کاتالوگ خدمت فعال است؛ پردازش بالینی واقعی وجود ندارد. امنیت تماس fixture/HTTPS و لغو عضویت در B06-03c محلی اضافه شده است؛ B06-04a هسته نوبت‌دهی مشترک و B06-04b گردش درخواست/تغییر و حضور و encounter را با داده مصنوعی فعال کردند.
+مدل و خدمات فعلی در packages/types و packages/services هستند؛ نمونه داده و storage محلی منبع حقیقت سرور نیستند. کلینیک Expo با npm مستقل و خارج از pnpm workspace است. اسکلت بک‌اند در services/backend ایجاد شده، API/worker محلی و health قابل اجرا هستند. اپ‌ها هنوز به آن متصل نیستند؛ schema محلی و migration اجرایی موجود است، و IAM/ORG/PAT محلی با OTP/دعوت آزمایشی، onboarding/review fixture، مطب/پرونده و کاتالوگ خدمت فعال است؛ پردازش بالینی واقعی وجود ندارد. امنیت تماس fixture/HTTPS و لغو عضویت در B06-03c محلی اضافه شده است؛ B06-04a هسته نوبت‌دهی مشترک و B06-04b گردش درخواست/تغییر و حضور و encounter را با داده مصنوعی فعال کردند؛ B06-04c مدیریت ظرفیت، کاتالوگ، grants و expiry محدود را اضافه کرد.
 
 ## ۳. تاریخچه و تاییدها
 
@@ -54,7 +55,8 @@
 | B06-03c | مالک ادامه را تایید کرد؛ M014 و IAM local encryption/TLS/lifecycle؛ [شواهد](B06-03c-IAM-SECURITY-LIFECYCLE.md)؛ ۵۵ پاس/۱ skip browser |
 | B06-04a | مالک ادامه را تایید کرد؛ هسته نوبت‌دهی، M015، ۵۶ پاس/۱ skip؛ [شواهد](B06-04a-SCHEDULE-CORE.md) |
 | B06-04b | مالک ادامه را تایید کرد؛ M016، ۶۰ پاس/۱ skip؛ [شواهد و حدود](B06-04b-SCHEDULE-LIFECYCLE.md) |
-| B06-04c تا B08 | شروع نشده؛ ادامه SCH مدیریتی بعد از تایید این تحویل |
+| B06-04c | مالک ادامه را تایید کرد؛ M017، ۶۲ پاس/۱ skip؛ [شواهد و حدود](B06-04c-SCHEDULE-ADMIN.md) |
+| B06-05 تا B08 | شروع نشده؛ CARE/COM بعد از تایید این تحویل |
 
 ## ۴. تصمیم‌های ضروری برای حفظ
 
@@ -66,9 +68,9 @@
 - مالی کلینیک در P0 دفتر عملیاتی قابل حسابرسی، دریافت/بازپرداخت و صندوق است؛ نه پردازش بانکی واقعی. سیاست‌های قیمت/مالیات/درصد و اصلاح هنوز به تایید دقیق نیاز دارند.
 - مبنای معماری B04: modular monolith TypeScript/NestJS/Fastify، PostgreSQL 17 و Kysely/pg، REST /v1 و OpenAPI، worker و outbox در DB، storage خصوصی و authorization server-side + RLS. Redis/Kafka/Kubernetes/microservices اولیه جزء طرح نیستند. این انتخاب با تایید ادامه مرحله مبنای طراحی B05 است؛ نسخه دقیق dependencies، policy gates و runtime tests در B06.
 
-## ۵. کار بعدی: B06-04c — تکمیل مدیریت تقویم و ظرفیت
+## ۵. کار بعدی: B06-05 — برنامه درمان و ارتباطات (CARE/COM)
 
-**گیت ورود:** B05 برای ورود به B06 تایید شد؛ B06-01 و B06-02 تحویل داده شده و مالک شروع B06-03 را تایید کرد؛ هسته و گردش‌های محدود B06-03a/b/c آزمون شده‌اند؛ رمز تماس synthetic و web HTTPS/CSRF سمت سرور و revoke آزمون شده؛ D03 واقعی، browser E2E و امنیت تولید گیت بازند. مالک شروع B06-04 را تایید کرد؛ B06-04a هسته نوبت‌دهی synthetic تحویل شد. مالک ادامه B06-04b را تایید کرد؛ بخش چرخه نوبت و encounter تحویل شد. مدیریت تقویم و کاتالوگ به 04c منتقل شده تا جداگانه آزمون و تحویل شود؛ مطابق چک‌لیست [B06-04b](B06-04b-SCHEDULE-LIFECYCLE.md#۴-کار-بعدی-b06-04c-قبل-از-carecom). B05 شامل چهار سند، DDL مرجع، OpenAPI JSON، نگاشت ۷۲ مفهوم دامنه به ۷۹ جدول، ۸۳ action، ۵۵ معیار پذیرش و ۵۸۱ حالت پایه نقش است. تست ایستا ۹ مثال DTO پاس شد؛ این نتیجه جای اجرای SQL، full OpenAPI lint، unit/integration/security یا race tests نیست. فایل [contracts/README](contracts/README.md) دستور اعتبارسنجی را دارد. تمام test matrixها planned هستند.
+**گیت ورود:** B05 برای ورود به B06 تایید شد؛ B06-01 و B06-02 تحویل داده شده و مالک شروع B06-03 را تایید کرد؛ هسته و گردش‌های محدود B06-03a/b/c آزمون شده‌اند؛ رمز تماس synthetic و web HTTPS/CSRF سمت سرور و revoke آزمون شده؛ D03 واقعی، browser E2E و امنیت تولید گیت بازند. مالک شروع B06-04 را تایید کرد؛ B06-04a هسته نوبت‌دهی synthetic تحویل شد. مالک ادامه B06-04b را تایید کرد؛ بخش چرخه نوبت و encounter تحویل شد. مالک B06-04c را هم تایید کرد؛ مدیریت تقویم/کاتالوگ، تفویض SCH و expiry در M017 آزمون شده‌اند. worker خودکار expiry و D04 واقعی بسته‌اند. پس از تأیید تحویل، مطابق [B06-04c](B06-04c-SCHEDULE-ADMIN.md) شروع CARE/COM. B05 شامل چهار سند، DDL مرجع، OpenAPI JSON، نگاشت ۷۲ مفهوم دامنه به ۷۹ جدول، ۸۳ action، ۵۵ معیار پذیرش و ۵۸۱ حالت پایه نقش است. تست ایستا ۹ مثال DTO پاس شد؛ این نتیجه جای اجرای SQL، full OpenAPI lint، unit/integration/security یا race tests نیست. فایل [contracts/README](contracts/README.md) دستور اعتبارسنجی را دارد. تمام test matrixها planned هستند.
 
 خروجی‌های B06 به ترتیب وابستگی و commitهای کوچک:
 
@@ -79,9 +81,9 @@
 - [x] B06-03c contact encryption synthetic، web TLS cookie/CSRF، revoke کل عضویت R/T و دعوت pending، queue reviewer؛ ۵۵ پاس/۱ skip مرورگر؛ [شواهد و حدود](B06-03c-IAM-SECURITY-LIFECYCLE.md). Browser E2E قبل از B07، D03 و سیاست تولید جداگانه بسته شوند.
 - [x] B06-04a SCH core: guard+occupancy GiST، travel fixture، shift/exception/block، preview، سری ایجاد اتمیک، تایید/لغو تک، اثر revoke و race؛ [شواهد/حدود](B06-04a-SCHEDULE-CORE.md).
 - [x] B06-04b SCH lifecycle: request P/G و queue/decide، reschedule/cancel one/later/all، attendance/encounter atomic؛ M016 و ۶۰ پاس/۱ skip؛ [شواهد/حدود](B06-04b-SCHEDULE-LIFECYCLE.md).
-- [ ] B06-04c SCH administration: shift preview و policy impact، exception/block edit، تغییر duration/activation و مدیریت eligibility و grants، expiration queue، گیت D04 باز و آزمون‌های رقابت/مجوز.
+- [x] B06-04c SCH administration: shift preview و travel policy impact، exception/block edit، تغییر duration/activation و provider revoke/reassign و grants، expiry با sweep مجاز و lazy replacement، آزمون رقابت/مجوز؛ [شواهد/حدود](B06-04c-SCHEDULE-ADMIN.md). گیت D04 و worker دوره‌ای باز.
 - [ ] B06-05 CARE/COM: plan version + materialized occurrences + outcome event، clinical notes/share، messaging/attachment/quarantine/reminder/outbox؛ tests provenance/immutable/revocation.
-- [ ] B06-06 FIN/OPS: quote/charge, receipt/refund/closure، idempotency/ledger/day locks، audit, worker lease and sync؛ policy-gated real actions deny unless approved, synthetic fixture policy explicit.
+- [ ] B06-06 FIN/OPS: quote/charge, receipt/refund/closure، idempotency/ledger/day locks، audit, worker lease و bounded automatic booking-request expiry و sync؛ policy-gated real actions deny unless approved, synthetic fixture policy explicit.
 - [ ] B06-07 OpenAPI official lint + generated typed client packages/api-contracts/api-client، DTO runtime validation و API contract parity؛ fixture seed تنها ساختگی، run scripts و tests against real PG، actual test results including skipped. Integration frontend در B07.
 - [ ] به‌روزرسانی مستندات، accepted/revised ADRها، traceable test evidence و handoff؛ دریافت تایید B06 پیش از تغییر کلاینت‌ها.
 
@@ -89,13 +91,13 @@
 
 ## ۶. مراحل پس از آن
 
-B06: 01 و 02 و 03a/03b/03c و 04a/04b تکمیل در حدود synthetic؛ ادامه از B06-04c پس از تایید این تحویل؛ ابتدا [B06-04b](B06-04b-SCHEDULE-LIFECYCLE.md)، [B06-04a](B06-04a-SCHEDULE-CORE.md)، B02 D04–D06، B03 lifecycle/auth/domain، B04 consistency و B05 API را بررسی کنید.
+B06: 01 و 02 و 03a/03b/03c و 04a/04b/04c تکمیل در حدود synthetic؛ ادامه از B06-05 پس از تایید این تحویل؛ ابتدا [B06-04c](B06-04c-SCHEDULE-ADMIN.md)، B02 CARE/COM، B03 lifecycle/auth/domain، B05 API/DDL؛ همچنین [B06-04b](B06-04b-SCHEDULE-LIFECYCLE.md)، [B06-04a](B06-04a-SCHEDULE-CORE.md)، B02 D04–D06، B03 lifecycle/auth/domain، B04 consistency و B05 API را بررسی کنید.
 B07: ابتدا اجرای browser E2E نشست وب، سپس اتصال تدریجی سه اپ موبایل و دو وب به API، جایگزینی mock به صورت کنترل‌شده، حفظ طراحی و مسیرهای کاربری.
 B08: آزمون یکپارچه، امنیت، عملیات، بازیابی، پایلوت کنترل‌شده پس از رفع گیت‌های انتشار.
 
 ## ۷. موارد باز و توقف‌گاه
 
-- D03: شواهد و قواعد تایید سرپرستی/رضایت؛ D07: پنجره و اختیار اصلاح؛ D08–D11: جزئیات تخفیف، قیمت، مالیات، سهم، اصلاح/refund طبق سند B02.
+- D03: شواهد و قواعد تایید سرپرستی/رضایت؛ D04: grace/no-show/terminal correction و استثنای arrival؛ D05/D06: expiry worker و سیاست عملیاتی travel؛ D07: پنجره و اختیار اصلاح؛ D08–D11: جزئیات تخفیف، قیمت، مالیات، سهم، اصلاح/refund طبق سند B02.
 - hosting، region، هزینه، providerهای پیامک/اعلان و ذخیره‌سازی، retention، اهداف بازیابی و سیاست‌های قانونی/بالینی هنوز انتخاب نهایی ندارند.
 - فقط داده مصنوعی. انتشار بالینی واقعی منوط به تایید سیاست‌ها، آزمون و بازبینی مستقل است. از طراحی مستند نتیجه نگیرید که سرور یا تست/backups واقعی آماده است.
 - اگر تصمیمی برای مرحله بعد لازم است و در اسناد تایید نشده، آن را به عنوان پیشنهاد یا سوال ثبت کنید؛ سیاست مصوب را بدون تایید تغییر ندهید.

@@ -49,7 +49,7 @@ npm test
 
 ## بک‌اند مشترک (توسعه محلی)
 
-[راهنمای اجرا و تست بک‌اند](services/backend/README.md) · [تحویل مرحله B06-01](docs/backend/B06-01-SCAFFOLD.md) · [تحویل مرحله B06-02](docs/backend/B06-02-MIGRATIONS.md) · [تحویل مرحله B06-03a](docs/backend/B06-03-IAM-ORG-PAT.md) · [تحویل مرحله B06-03b](docs/backend/B06-03b-ONBOARDING-REVIEW-CATALOG.md) · [تحویل مرحله B06-03c](docs/backend/B06-03c-IAM-SECURITY-LIFECYCLE.md) · [تحویل مرحله B06-04a](docs/backend/B06-04a-SCHEDULE-CORE.md) · [تحویل مرحله B06-04b](docs/backend/B06-04b-SCHEDULE-LIFECYCLE.md). بک‌اند به Node.js 24 نیاز دارد؛ نصب workspace برای اپ‌های قبلی با Node.js 22.12+ حفظ شده. از ریشه:
+[راهنمای اجرا و تست بک‌اند](services/backend/README.md) · [تحویل مرحله B06-01](docs/backend/B06-01-SCAFFOLD.md) · [تحویل مرحله B06-02](docs/backend/B06-02-MIGRATIONS.md) · [تحویل مرحله B06-03a](docs/backend/B06-03-IAM-ORG-PAT.md) · [تحویل مرحله B06-03b](docs/backend/B06-03b-ONBOARDING-REVIEW-CATALOG.md) · [تحویل مرحله B06-03c](docs/backend/B06-03c-IAM-SECURITY-LIFECYCLE.md) · [تحویل مرحله B06-04a](docs/backend/B06-04a-SCHEDULE-CORE.md) · [تحویل مرحله B06-04b](docs/backend/B06-04b-SCHEDULE-LIFECYCLE.md) · [تحویل مرحله B06-04c](docs/backend/B06-04c-SCHEDULE-ADMIN.md). بک‌اند به Node.js 24 نیاز دارد؛ نصب workspace برای اپ‌های قبلی با Node.js 22.12+ حفظ شده. از ریشه:
 
 ```sh
 pnpm backend:build

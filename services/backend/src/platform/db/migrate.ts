@@ -7,7 +7,7 @@ import { ConfigurationError, loadConfig } from '../config/config.js'
 
 export const migrationNames = [
   '001_bootstrap', '002_identity_org', '003_patient', '004_schedule', '005_clinical',
-  '006_communication', '007_finance', '008_operations', '009_policies_invariants', '010_schema_ready', '011_iam_org_pat', '012_iam_review_team', '013_catalog', '014_iam_security', '015_schedule_core', '016_schedule_lifecycle',
+  '006_communication', '007_finance', '008_operations', '009_policies_invariants', '010_schema_ready', '011_iam_org_pat', '012_iam_review_team', '013_catalog', '014_iam_security', '015_schedule_core', '016_schedule_lifecycle', '017_schedule_admin',
 ] as const
 export type MigrationName = typeof migrationNames[number]
 export function loadMigrationUrl(env: NodeJS.ProcessEnv = process.env): string {
