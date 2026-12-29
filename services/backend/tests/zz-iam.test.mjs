@@ -68,10 +68,10 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     assert.equal((await q("SELECT count(*)::int n FROM permission_grant WHERE membership_id=$1 AND action_id IN ('service.read','service.manage','practitioner.profile.read','practitioner.profile.update')",[oldMember])).rows[0].n,4)
     assert(catalogResult.some(r=>r.migrationName==='012_iam_review_team'&&r.status==='Success'))
     assert(catalogResult.some(r=>r.migrationName==='013_catalog'&&r.status==='Success'))
-    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success']])
+    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success'],['018_care_core','Success']])
     assert.equal((await q("SELECT convalidated FROM pg_constraint WHERE conname='contact_envelope_v1'")).rows[0].convalidated,true)
     assert.equal((await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:migrationUrl})).length,0)
-    assert.equal((await q("SELECT count(*)::int n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='arama' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].n,85)
+    assert.equal((await q("SELECT count(*)::int n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='arama' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].n,86)
     assert.equal((await q("SELECT rolcanlogin OR rolsuper OR rolbypassrls AS privileged FROM pg_roles WHERE rolname='arama_iam_owner'")).rows[0].privileged,false)
 
     // URL is validated by previous real DB test; these are explicitly local, synthetic roles.
@@ -903,6 +903,147 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       for(const client of [identity,tenant])for(const table of ['travel_policy','availability_exception','service_provider_assignment','permission_grant'])await assert.rejects(()=>client.query('SELECT * FROM arama.'+table),e=>e.code==='42501')
       for(const name of ['b605_schedule','b603d_tenant'])await assert.rejects(()=>tenant.query("SELECT arama."+name+"('schAgenda',NULL,NULL,'{}',NULL)"),e=>e.code==='42501')
       await assert.rejects(()=>tenant.query('SELECT arama.b606_travel_impact(NULL,0)'),e=>e.code==='42501')
+    })
+    await t.test('B06-05a CARE: scoped exercise and goal, immutable plan, concurrent outcome, progress, explicit note sharing',async()=>{
+      const managerActor={token:clinicOwnerToken,context:ownerContext}
+      const actor={token:applicantToken,context:teamContext}
+      const privateActor={token:therapist.accessToken,context:privateContext}
+      const reviewer=(await q("SELECT c.id,c.account_id FROM actor_context c JOIN permission_grant g ON g.membership_id=c.membership_id WHERE c.workspace_id=$1 AND g.action_id='identity.link.review' AND c.account_id<>$2",[newClinic,clinicOwner])).rows[0]
+      const reviewerActor={token:scheduleReviewerToken,context:reviewer.id}
+      const get=async(path,who=actor)=>req('GET',path,who)
+      const write=(path,payload,revision,who=actor,method='POST',key=randomUUID())=>req(method,path,{...who,key,revision,payload})
+      const ok=r=>{assert.equal(r.status,200,JSON.stringify(r.body));return r.body}
+      const exercise={title:'Synthetic exercise one',instructions:'Synthetic placeholder instruction',category:'OT',dose:{repetitions:3}}
+      const own=ok(await write('/exercises',{...exercise,title:'Synthetic independent catalog'},undefined,privateActor))
+      const ownerGoal=ok(await write('/cases/'+clinicalCase.id+'/goals',{title:'Synthetic private goal',target:'Synthetic target'},undefined,privateActor))
+      assert.equal(ok(await get('/cases/'+clinicalCase.id+'/goals',privateActor)).items[0].id,ownerGoal.id)
+      assert.equal((await get('/cases/'+clinicalCase.id+'/goals',actor)).status,404)
+      assert.equal((await get('/cases/'+newCase.id+'/goals')).status,404)
+      const grants=['clinical.goal.manage','clinical.note.write','clinical.note.read','clinical.share.manage','exercise.catalog.read','exercise.personal.write','exercise.favorite.manage','plan.draft.write','plan.publish_renew_end','plan.published.read','occurrence.outcome.read','occurrence.outcome.report','occurrence.outcome.amend','clinical.progress.read']
+      const memberRev=(await q('SELECT revision::text FROM membership WHERE id=$1',[teamMember])).rows[0].revision
+      ok(await write('/memberships/'+teamMember+'/permissions',{siteIds:[newSite],reason:'Synthetic care delegation',grantActionIds:grants},memberRev,managerActor))
+      assert.equal(ok(await get('/cases/'+newCase.id+'/goals')).items.length,0)
+      assert.equal((await get('/cases/'+newCase.id+'/goals',managerActor)).status,404)
+      assert.equal((await get('/exercises',managerActor)).status,404)
+      const ex=ok(await write('/exercises',exercise))
+      assert.equal(ex.revision,'1')
+      assert(!(ok(await get('/exercises')).items.some(x=>x.id===own.id)))
+      assert.equal((await write('/exercises/'+own.id+'/favorite',{favorite:true},undefined,actor,'PUT')).status,404)
+      ok(await write('/exercises/'+ex.id+'/favorite',{favorite:true},undefined,actor,'PUT'))
+      assert.equal((await q('SELECT count(*)::int n FROM exercise_favorite WHERE exercise_id=$1',[ex.id])).rows[0].n,1)
+      assert.equal(ok(await get('/exercises')).items.find(x=>x.id===ex.id).favorite,true)
+      const goal=ok(await write('/cases/'+newCase.id+'/goals',{title:'Synthetic goal',target:'Synthetic target'}))
+      const assessed=ok(await write('/goals/'+goal.id+'/assessments',{stage:'baseline',observation:'Synthetic observation',assessedAt:new Date().toISOString()},goal.revision))
+      assert.equal(assessed.stage,'baseline')
+      const recipient=await seed('Synthetic care caregiver','fixture-care-g')
+      const token=(await login('fixture-care-g')).accessToken
+      const actionIds=['patient.identity.read','plan.published.read','occurrence.outcome.read','occurrence.outcome.report','occurrence.outcome.amend','clinical.progress.read','clinical.note.read']
+      const invite=ok(await write('/records/'+newRecord.id+'/access-invitations',{recipient:'fixture-care-g',kind:'caregiver',actionIds},undefined,managerActor))
+      ok(await write('/invitations/'+invite.id+'/accept',{token:invitations.get(invite.id).token},undefined,{token}))
+      const reviewId=(await q('SELECT id FROM identity_link_review WHERE invitation_id=$1',[invite.id])).rows[0].id
+      const evidenceRef=await approveFixture('identity_review',reviewId,recipient,reviewer.account_id)
+      ok(await write('/identity-reviews/'+reviewId+'/decide',{decision:'approve',evidenceRef,reason:'Synthetic identity review'},undefined,reviewerActor))
+      const granted=ok(await write('/records/'+newRecord.id+'/access-grants',{invitationId:invite.id,reviewId,actionIds},undefined,reviewerActor))
+      const patient={token,context:ok(await get('/me/contexts',{token})).items[0].id}
+      const today=new Date(Date.now()+3.5*3600000).toISOString().slice(0,10)
+      const later=n=>new Date(Date.parse(today+'T00:00:00Z')+n*86400000).toISOString().slice(0,10)
+      const tomorrow=later(1),end=later(2)
+      const planData={title:'Synthetic plan',effectiveFrom:today,effectiveTo:end,timezone:'Asia/Tehran',items:[1,2,3].map(n=>({exerciseVersionId:ex.versionId,weekdays:[1,2,3,4,5,6,7],dose:{repetitions:n}}))}
+      const personalPlan=ok(await write('/cases/'+clinicalCase.id+'/plans',{...planData,items:[{...planData.items[0],exerciseVersionId:own.versionId}]},undefined,privateActor))
+      const personalPublished=ok(await write('/plans/'+personalPlan.id+'/publish',{effectiveFrom:today},personalPlan.revision,privateActor))
+      assert.equal((await get('/plans/'+personalPlan.id+'/published',actor)).status,404)
+      const personalDraft=ok(await write('/plans/'+personalPlan.id+'/draft',{...planData,effectiveFrom:tomorrow,items:[{...planData.items[0],exerciseVersionId:own.versionId}]},personalPublished.planRevision,privateActor,'PATCH'))
+      ok(await write('/plans/'+personalPlan.id+'/discard-draft',{},personalDraft.revision,privateActor))
+      assert.equal(ok(await get('/plans/'+personalPlan.id+'/published',privateActor)).revisionId,personalPublished.revisionId)
+      assert.equal((await write('/cases/'+newCase.id+'/plans',{...planData,items:[{...planData.items[0],exerciseVersionId:own.versionId}]})).status,404)
+      const draft=ok(await write('/cases/'+newCase.id+'/plans',planData))
+      const base='/plans/'+draft.id
+      assert.equal(ok(await get(base+'/draft')).revision,'1')
+      assert.equal((await get(base+'/draft',patient)).status,404)
+      assert.equal(ok(await get('/records/'+newRecord.id+'/plans',patient)).items.length,0)
+      const patched=ok(await write(base+'/draft',{...planData,title:'Synthetic draft changed'},draft.revision,actor,'PATCH'))
+      const pub=ok(await write(base+'/publish',{effectiveFrom:today},patched.revision))
+      assert.equal(pub.planRevision,'3')
+      assert.equal(ok(await get(base+'/published',patient)).title,'Synthetic draft changed')
+      assert.equal((await get(base+'/published',managerActor)).status,404)
+      const path=base+'/occurrences?from='+today+'&to='+end
+      const occurrences=ok(await get(path,patient)).items
+      assert.equal(occurrences.length,9)
+      const due=occurrences.filter(o=>o.date===today)
+      assert.equal(due.length,3)
+      assert.deepEqual(ok(await get('/records/'+newRecord.id+'/progress?from='+today+'&to='+end,patient)),{due:3,reported:0,completed:0,missing:3,completionPercent:null})
+      const report=(o,result,who,key=randomUUID())=>write('/occurrences/'+o.id+'/outcomes',{result,feedback:'Synthetic report'},o.revision,who,'POST',key)
+      assert.equal((await report(occurrences.find(o=>o.date===tomorrow),'independent',patient)).status,422)
+      ok(await report(due[0],'independent',actor))
+      const k1=randomUUID(),k2=randomUUID()
+      const results=await Promise.all([report(due[1],'partial',patient,k1),report(due[1],'partial',patient,k2)])
+      assert.deepEqual(results.map(x=>x.status).sort(),[200,409],JSON.stringify(results))
+      const winner=results.findIndex(x=>x.status===200)
+      assert.deepEqual(ok(await report(due[1],'partial',patient,winner===0?k1:k2)),results[winner].body)
+      const progressPath='/records/'+newRecord.id+'/progress?from='+today+'&to='+end
+      assert.deepEqual(ok(await get(progressPath,patient)),{due:3,reported:2,completed:1,missing:1,completionPercent:50})
+      const amendment='/occurrences/'+due[1].id+'/outcome-amendments'
+      assert.equal((await write(amendment,{result:'assisted',reason:'Synthetic correction'},'1',actor)).status,403)
+      assert.equal(ok(await write(amendment,{result:'assisted',reason:'Synthetic correction'},'1',patient)).revision,'2')
+      assert.equal((await write(amendment,{result:'partial',reason:'Synthetic correction'},'1',patient)).status,412)
+      assert.deepEqual(ok(await get(progressPath,patient)),{due:3,reported:2,completed:2,missing:1,completionPercent:100})
+      assert.equal(ok(await get('/cases/'+newCase.id+'/goals')).items[0].stage,'baseline')
+      assert.equal((await get('/cases/'+newCase.id+'/goals',patient)).status,404)
+      const v2=ok(await write('/exercises/'+ex.id+'/versions',{title:'Synthetic exercise two',instructions:'Synthetic new version',dose:{repetitions:2}},ex.revision))
+      assert.notEqual(v2.versionId,ex.versionId)
+      assert.equal(ok(await get(path,patient)).items.find(o=>o.id===due[0].id).item.title,exercise.title)
+      const renewed=ok(await write(base+'/renew',{...planData,effectiveFrom:tomorrow,title:'Synthetic renewal',items:planData.items.map(i=>({...i,exerciseVersionId:v2.versionId}))},pub.planRevision))
+      assert.equal(renewed.planRevision,'4')
+      const after=ok(await get(path,patient)).items
+      assert.equal(after.filter(o=>o.eligible&&o.date>=tomorrow).length,6)
+      assert.equal(after.filter(o=>!o.eligible).length,6)
+      assert.equal(ok(await get(base+'/published',patient)).revisionId,pub.revisionId)
+      ok(await write(base+'/end',{effectiveFrom:tomorrow,reason:'Synthetic end'},renewed.planRevision))
+      assert.equal(ok(await get(path,patient)).items.filter(o=>o.eligible).length,3)
+      assert.deepEqual(ok(await get(progressPath,patient)),{due:3,reported:2,completed:2,missing:1,completionPercent:100})
+      await assert.rejects(()=>q("UPDATE plan_revision SET title_snapshot='Synthetic tamper' WHERE id=$1",[pub.revisionId]),e=>e.code==='23514')
+      await assert.rejects(()=>q("UPDATE exercise_occurrence SET snapshot='{}' WHERE id=$1",[due[0].id]),e=>e.code==='23514')
+      await assert.rejects(()=>q("UPDATE outcome_event SET result='not_done' WHERE outcome_id=(SELECT id FROM outcome_record WHERE occurrence_id=$1)",[due[0].id]),e=>e.code==='23514')
+      const notePath='/cases/'+newCase.id+'/notes'
+      const note=ok(await write(notePath,{body:'Synthetic private note'}))
+      assert.equal(ok(await get(notePath,patient)).items.length,0)
+      assert.equal((await write(notePath,{body:'Synthetic forbidden'},undefined,patient)).status,404)
+      assert.equal((await get(notePath,managerActor)).status,404)
+      const sharePath='/notes/'+note.id+'/shares'
+      const share=ok(await write(sharePath,{version:1,patientGrantId:granted.id,sharedExcerpt:'Synthetic selected excerpt'}))
+      const shared=ok(await get(notePath,patient)).items[0]
+      assert.equal(shared.shareId,share.shareId);assert.equal(shared.sharedExcerpt,'Synthetic selected excerpt');assert(!('body' in shared));assert(!('id' in shared))
+      ok(await write('/notes/'+note.id+'/revisions',{body:'Synthetic revised private note',reason:'Synthetic update'},note.revision))
+      assert.deepEqual(ok(await get(notePath,patient)).items,[shared])
+      ok(await write('/shares/'+share.shareId+'/revoke',{reason:'Synthetic withdrawn'}))
+      assert.equal(ok(await get(notePath,patient)).items.length,0)
+      ok(await write(sharePath,{version:2,patientGrantId:granted.id,sharedExcerpt:'Synthetic second excerpt'}))
+      // Canonical self patient on the same record: separate exact grant and share isolation.
+      const selfId=await seed('Synthetic care self patient','fixture-care-self')
+      const selfToken=(await login('fixture-care-self')).accessToken
+      const selfInvite=ok(await write('/records/'+newRecord.id+'/access-invitations',{recipient:'fixture-care-self',kind:'self',actionIds},undefined,managerActor))
+      ok(await write('/invitations/'+selfInvite.id+'/accept',{token:invitations.get(selfInvite.id).token},undefined,{token:selfToken}))
+      const selfReview=(await q('SELECT id FROM identity_link_review WHERE invitation_id=$1',[selfInvite.id])).rows[0].id
+      const selfEvidence=await approveFixture('identity_review',selfReview,selfId,reviewer.account_id)
+      ok(await write('/identity-reviews/'+selfReview+'/decide',{decision:'approve',evidenceRef:selfEvidence,reason:'Synthetic identity review'},undefined,reviewerActor))
+      const selfGrant=()=>write('/records/'+newRecord.id+'/access-grants',{invitationId:selfInvite.id,reviewId:selfReview,actionIds},undefined,reviewerActor)
+      assert.equal((await selfGrant()).status,422)
+      await q("UPDATE patient_subject SET person_id=(SELECT person_id FROM account WHERE id=$1),identity_state='verified' WHERE id=(SELECT subject_id FROM patient_record WHERE id=$2)",[selfId,newRecord.id])
+      const selfGranted=ok(await selfGrant())
+      const self={token:selfToken,context:ok(await get('/me/contexts',{token:selfToken})).items[0].id}
+      assert.equal(ok(await get(base+'/published',self)).revisionId,pub.revisionId)
+      assert.equal(ok(await get(notePath,self)).items.length,0)
+      assert.equal((await get(base+'/draft',self)).status,404)
+      assert.equal(ok(await report(due[2],'not_done',self)).reporterKind,'patient')
+      assert.equal((await write('/occurrences/'+due[2].id+'/outcome-amendments',{result:'assisted',reason:'Synthetic unauthorized correction'},'1',patient)).status,403)
+      assert.deepEqual(ok(await get(progressPath,self)),{due:3,reported:3,completed:2,missing:0,completionPercent:66.67})
+      ok(await write('/access-grants/'+selfGranted.id+'/revoke',{reason:'Synthetic consent withdrawal'},'1',reviewerActor))
+      assert.equal((await get(base+'/published',self)).status,404)
+      ok(await write('/access-grants/'+granted.id+'/revoke',{reason:'Synthetic consent withdrawal'},'1',reviewerActor))
+      for(const path of [notePath,base+'/published',progressPath])assert.equal((await get(path,patient)).status,404)
+      assert.equal((await report(due[1],'partial',patient,winner===0?k1:k2)).status,404)
+      for(const client of [identity,tenant])for(const table of ['plan_cutoff','exercise_occurrence','clinical_note','outcome_event'])await assert.rejects(()=>client.query('SELECT * FROM arama.'+table),e=>e.code==='42501')
+      await assert.rejects(()=>tenant.query("SELECT arama.b606_dispatch('schAgenda',NULL,NULL,'{}',NULL)"),e=>e.code==='42501')
     })
     await t.test('encrypted record contacts: retry, record binding, rotation, projections and fail-closed tamper',async()=>{
       const actor={token:therapist.accessToken,context:privateContext},path='/sites/'+privateSite+'/records'

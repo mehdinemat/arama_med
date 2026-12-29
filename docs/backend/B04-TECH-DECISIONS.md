@@ -76,3 +76,7 @@
 ## T15 — قفل هماهنگی تغییر سیاست ظرفیت (اجرای synthetic B06-04c)
 
 در M017، برای جلوگیری از race بین اعمال سیاست سفر/کاتالوگ/لغو eligibility و commit رزرو، advisory lock تراکنشی shared/exclusive در لایه تخصیص فرمان tenant اضافه شد؛ رزروهای عادی shared و همزمان باقی می‌مانند، تغییرات مدیریتی اثرگذار exclusive و پیش از guardهای موجود هستند. جایگزین قید GiST، scope، row lock و revision نیست. گزینه قفل per-site به دلیل درمانگر و travel میان مراکز به تنهایی کافی نیست؛ بهینه‌سازی ظریف‌تر تا اندازه‌گیری contention، lock-order و load به تعویق افتاد. این تصمیم فقط implementation local synthetic است، نه تایید مقیاس تولید. Expiry دسته‌ای scope و deadline مشخص دارد؛ worker دوره‌ای در B06-06 با نقش محدود. شواهد و حدود در [B06-04c](B06-04c-SCHEDULE-ADMIN.md).
+
+## T16 — رخدادهای materialized و cutoff append-only (اجرای synthetic B06-05a)
+
+M018 از snapshot نسخه تمرین و نسخه تجویز برای materialize رخدادهای مستقل در تراکنش publish استفاده می‌کند. cutoff تاریخ اثر و provenance را جدا و append-only ثبت می‌کند؛ snapshot و نتیجه گذشته تغییر نمی‌کنند، فقط رخداد آینده eligible→superseded می‌شود. قفل parent plan گزارش، amend و تغییر نسخه را سریال می‌کند؛ tradeoff: contention در پرونده‌های پرتعداد و سقف materialization فنی ۱۰٬۰۰۰ در هر نسخه، به‌جای تولید تنبل در این مرحله. D07 unresolved: فقط گزارش/اصلاح امروز، اصلاح همان actor/role و جایگزینی/پایان از فردا؛ این guard فنی synthetic است و سیاست واقعی تصویب نشده است. [شواهد و حدود](B06-05a-CARE-CORE.md).

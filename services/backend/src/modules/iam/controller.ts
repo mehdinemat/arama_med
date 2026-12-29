@@ -1,11 +1,23 @@
-import { Controller, Get, Post, Patch, Req, Res, Inject, HttpCode } from '@nestjs/common'
+import { Controller, Get, Post, Patch, Put, Req, Res, Inject, HttpCode } from '@nestjs/common'
 import type { FastifyRequest, FastifyReply } from 'fastify'
 import { IamService, fail, type Json } from './service.js'
 export const IAM_SERVICE=Symbol('IAM_SERVICE')
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const date=/^\d{4}-\d{2}-\d{2}$/
-type Field='text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'|'staffRole'|'onboardingKind'|'decision'|'boolean'|'modality'|'durations'|'timestamp'|'membershipRevokeReason'|'inviteRevokeReason'|'time'|'weekday'|'duration'|'recurrenceCount'|'slot'|'recurrence'|'exceptionKind'|'cancelScope'|'cancelReason'|'requestKind'|'requestReason'|'requestState'|'revision'|'windows'|'buffer'|'batchLimit'
+type Field='text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'|'staffRole'|'onboardingKind'|'decision'|'boolean'|'modality'|'durations'|'timestamp'|'membershipRevokeReason'|'inviteRevokeReason'|'time'|'weekday'|'duration'|'recurrenceCount'|'slot'|'recurrence'|'exceptionKind'|'cancelScope'|'cancelReason'|'requestKind'|'requestReason'|'requestState'|'revision'|'windows'|'buffer'|'batchLimit'|'careShort'|'careLong'|'dose'|'weekdays'|'planItems'|'goalState'|'outcomeResult'|'versionNumber'
 function check(value:unknown,type:Field):boolean {
+  if(type==='dose'){
+    if(!value||typeof value!=='object'||Array.isArray(value))return false
+    const entries=Object.entries(value)
+    return entries.length>=1&&entries.every(([k,v])=>['repetitions','sets','durationSeconds'].includes(k)&&Number.isSafeInteger(v)&&Number(v)>0&&Number(v)<=(k==='durationSeconds'?86400:k==='sets'?100:1000))
+  }
+  if(type==='weekdays')return Array.isArray(value)&&value.length>=1&&value.length<=7&&value.every(v=>Number.isInteger(v)&&v>=1&&v<=7)&&new Set(value).size===value.length
+  if(type==='planItems')return Array.isArray(value)&&value.length<=100&&value.every(v=>{
+    if(!v||typeof v!=='object'||Array.isArray(v))return false
+    const x=v as Json
+    return Object.keys(x).every(k=>['exerciseVersionId','weekdays','dose','instructions'].includes(k))&&check(x.exerciseVersionId,'uuid')&&check(x.weekdays,'weekdays')&&check(x.dose,'dose')&&(!Object.hasOwn(x,'instructions')||check(x.instructions,'careLong'))
+  })
+  if(type==='versionNumber')return Number.isSafeInteger(value)&&Number(value)>=1&&Number(value)<=2147483647
   if(type==='uuids')return Array.isArray(value)&&value.length>=1&&value.length<=100&&value.every(v=>typeof v==='string'&&uuid.test(v))&&new Set(value).size===value.length
   if(type==='actions')return Array.isArray(value)&&value.length>=0&&value.length<=100&&value.every(v=>typeof v==='string'&&v.length>0&&v.length<=100)&&new Set(value).size===value.length
   if(type==='durations')return Array.isArray(value)&&value.length>=1&&value.length<=100&&value.every(v=>Number.isSafeInteger(v)&&v>0)&&new Set(value).size===value.length
@@ -21,6 +33,10 @@ function check(value:unknown,type:Field):boolean {
   if(type==='age')return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=2400
   if(typeof value!=='string')return false
   switch(type) {
+    case 'careShort':return value.trim().length>0&&value.length<=500
+    case 'careLong':return value.trim().length>0&&value.length<=10000
+    case 'goalState':return ['active','achieved','ended'].includes(value)
+    case 'outcomeResult':return ['independent','assisted','partial','unable','not_done'].includes(value)
     case 'time':return /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(value)
     case 'exceptionKind':return ['break','leave','override'].includes(value)
     case 'cancelScope':return ['one','later','all'].includes(value)
@@ -70,6 +86,17 @@ function body(req:FastifyRequest, required:Record<string,Field>={},optional:Reco
   if(nonempty&&!Object.keys(o).length)fail(400)
   for(const [k,v] of Object.entries(o)) if(!check(v,required[k]??optional[k]!))fail(400)
   return o
+}
+const planFields:Record<string,Field>={title:'careShort',effectiveFrom:'date',effectiveTo:'date',timezone:'zone',items:'planItems'}
+function careRange(req:FastifyRequest,withPage:boolean):Json {
+  const {from,to,...rest}=(req.query??{}) as Json
+  if(!check(from,'date')||!check(to,'date')||(!withPage&&Object.keys(rest).length))fail(400)
+  return {from,to,...(withPage?page({query:rest} as FastifyRequest):{})}
+}
+function exerciseQuery(req:FastifyRequest):Json{
+  const {q,category,ageMonths,...rest}=(req.query??{}) as Json
+  if(q!==undefined&&!check(q,'careShort')||category!==undefined&&!check(category,'careShort')||ageMonths!==undefined&&(typeof ageMonths!=='string'||!/^\d{1,4}$/.test(ageMonths)||!check(+ageMonths,'age')))fail(400)
+  return {...page({query:rest} as FastifyRequest),...(q?{q}:{}),...(category?{category}:{}),...(ageMonths!==undefined?{ageMonths:Number(ageMonths)}:{})}
 }
 function target(req:FastifyRequest):string {
   const id=(req.params as Record<string,unknown>)?.id
@@ -236,6 +263,32 @@ export class IamController {
   @Patch('records/:id') updateRecord(@Req() req:FastifyRequest){return this.scoped(req,'updateRecord',{id:target(req),...recordBody(req,false),...mutation(req,true)})}
   @Post('records/:id/sites') @HttpCode(200) linkSite(@Req() req:FastifyRequest){return this.scoped(req,'linkSite',{id:target(req),...body(req,{siteId:'uuid',reason:'text'}),...mutation(req)})}
   @Post('records/:id/cases') @HttpCode(200) createCase(@Req() req:FastifyRequest){return this.scoped(req,'createCase',{id:target(req),...body(req,{category:'text'}),...mutation(req)})}
+  @Get('exercises') exerciseList(@Req() req:FastifyRequest){return this.scoped(req,'careExerciseList',exerciseQuery(req))}
+  @Post('exercises') @HttpCode(200) exerciseCreate(@Req() req:FastifyRequest){return this.scoped(req,'careExerciseCreate',{...body(req,{title:'careShort',instructions:'careLong',category:'careShort',dose:'dose'},{difficulty:'careShort',ageMinMonths:'age',ageMaxMonths:'age'}),...mutation(req)})}
+  @Post('exercises/:id/versions') @HttpCode(200) exerciseVersion(@Req() req:FastifyRequest){return this.scoped(req,'careExerciseVersion',{id:target(req),...body(req,{title:'careShort',instructions:'careLong',dose:'dose'},{difficulty:'careShort'}),...mutation(req,true)})}
+  @Put('exercises/:id/favorite') exerciseFavorite(@Req() req:FastifyRequest){return this.scoped(req,'careExerciseFavorite',{id:target(req),...body(req,{favorite:'boolean'}),...mutation(req)})}
+  @Get('cases/:id/goals') goals(@Req() req:FastifyRequest){return this.scoped(req,'careGoalList',{id:target(req),...page(req)})}
+  @Post('cases/:id/goals') @HttpCode(200) goalCreate(@Req() req:FastifyRequest){return this.scoped(req,'careGoalCreate',{id:target(req),...body(req,{title:'careShort',target:'careLong'}),...mutation(req)})}
+  @Patch('goals/:id') goalChange(@Req() req:FastifyRequest){return this.scoped(req,'careGoalUpdate',{id:target(req),...body(req,{state:'goalState'}),...mutation(req,true)})}
+  @Post('goals/:id/assessments') @HttpCode(200) goalAssess(@Req() req:FastifyRequest){return this.scoped(req,'careGoalAssess',{id:target(req),...body(req,{stage:'careShort',observation:'careLong',assessedAt:'timestamp'}),...mutation(req,true)})}
+  @Post('cases/:id/plans') @HttpCode(200) planCreate(@Req() req:FastifyRequest){return this.scoped(req,'carePlanCreate',{id:target(req),...body(req,planFields),...mutation(req)})}
+  @Get('plans/:id/draft') planDraft(@Req() req:FastifyRequest){return this.scoped(req,'carePlanDraft',{id:target(req)})}
+  @Patch('plans/:id/draft') planPatch(@Req() req:FastifyRequest){return this.scoped(req,'carePlanPatch',{id:target(req),...body(req,planFields),...mutation(req,true)})}
+  @Post('plans/:id/discard-draft') @HttpCode(200) planDiscard(@Req() req:FastifyRequest){body(req);return this.scoped(req,'carePlanDiscard',{id:target(req),...mutation(req,true)})}
+  @Post('plans/:id/publish') @HttpCode(200) planPublish(@Req() req:FastifyRequest){return this.scoped(req,'carePlanPublish',{id:target(req),...body(req,{effectiveFrom:'date'}),...mutation(req,true)})}
+  @Post('plans/:id/renew') @HttpCode(200) planRenew(@Req() req:FastifyRequest){return this.scoped(req,'carePlanRenew',{id:target(req),...body(req,planFields),...mutation(req,true)})}
+  @Post('plans/:id/end') @HttpCode(200) planEnd(@Req() req:FastifyRequest){return this.scoped(req,'carePlanEnd',{id:target(req),...body(req,{effectiveFrom:'date',reason:'careShort'}),...mutation(req,true)})}
+  @Get('records/:id/plans') plans(@Req() req:FastifyRequest){return this.scoped(req,'carePlanList',{id:target(req),...page(req)})}
+  @Get('plans/:id/published') planPublished(@Req() req:FastifyRequest){return this.scoped(req,'carePlanPublished',{id:target(req)})}
+  @Get('plans/:id/occurrences') planOccurrences(@Req() req:FastifyRequest){return this.scoped(req,'careOccurrences',{id:target(req),...careRange(req,true)})}
+  @Post('occurrences/:id/outcomes') @HttpCode(200) outcomeReport(@Req() req:FastifyRequest){return this.scoped(req,'careOutcomeReport',{id:target(req),...body(req,{result:'outcomeResult'},{feedback:'careLong'}),...mutation(req,true)})}
+  @Post('occurrences/:id/outcome-amendments') @HttpCode(200) outcomeAmend(@Req() req:FastifyRequest){return this.scoped(req,'careOutcomeAmend',{id:target(req),...body(req,{result:'outcomeResult',reason:'careShort'},{feedback:'careLong'}),...mutation(req,true)})}
+  @Get('records/:id/progress') progress(@Req() req:FastifyRequest){return this.scoped(req,'careProgress',{id:target(req),...careRange(req,false)})}
+  @Get('cases/:id/notes') notes(@Req() req:FastifyRequest){return this.scoped(req,'careNoteList',{id:target(req),...page(req)})}
+  @Post('cases/:id/notes') @HttpCode(200) noteCreate(@Req() req:FastifyRequest){return this.scoped(req,'careNoteCreate',{id:target(req),...body(req,{body:'careLong'},{encounterId:'uuid'}),...mutation(req)})}
+  @Post('notes/:id/revisions') @HttpCode(200) noteRevise(@Req() req:FastifyRequest){return this.scoped(req,'careNoteRevise',{id:target(req),...body(req,{body:'careLong',reason:'careShort'}),...mutation(req,true)})}
+  @Post('notes/:id/shares') @HttpCode(200) noteShare(@Req() req:FastifyRequest){const b=body(req,{version:'versionNumber',sharedExcerpt:'careLong'},{patientGrantId:'uuid',teamAssignmentId:'uuid',expiresAt:'timestamp'});if(Number(!!b.patientGrantId)+Number(!!b.teamAssignmentId)!==1)fail(400);return this.scoped(req,'careShareCreate',{id:target(req),...b,...mutation(req)})}
+  @Post('shares/:id/revoke') @HttpCode(200) shareRevoke(@Req() req:FastifyRequest){return this.scoped(req,'careShareRevoke',{id:target(req),...body(req,{reason:'careShort'}),...mutation(req)})}
   @Get('cases/:id') readCase(@Req() req:FastifyRequest){return this.scoped(req,'case',{id:target(req)})}
   @Post('records/:id/access-invitations') @HttpCode(200) async invitePatient(@Req() req:FastifyRequest){
     return this.iam.invite(await this.iam.credential(req),req.headers['x-context-id'],{id:target(req),...body(req,{recipient:'text',kind:'kind',actionIds:'actions'}),...mutation(req)},req.id)
