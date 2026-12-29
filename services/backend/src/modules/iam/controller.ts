@@ -4,8 +4,10 @@ import { IamService, fail, type Json } from './service.js'
 export const IAM_SERVICE=Symbol('IAM_SERVICE')
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const date=/^\d{4}-\d{2}-\d{2}$/
-type Field='text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'|'staffRole'|'onboardingKind'|'decision'|'boolean'|'modality'|'durations'|'timestamp'|'membershipRevokeReason'|'inviteRevokeReason'|'time'|'weekday'|'duration'|'recurrenceCount'|'slot'|'recurrence'|'exceptionKind'|'cancelScope'|'cancelReason'|'requestKind'|'requestReason'|'requestState'|'revision'|'windows'|'buffer'|'batchLimit'|'careShort'|'careLong'|'dose'|'weekdays'|'planItems'|'goalState'|'outcomeResult'|'versionNumber'|'attachmentSize'|'parentKind'|'followupKind'|'followupState'|'notificationChannel'
+type Field='text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'|'staffRole'|'onboardingKind'|'decision'|'boolean'|'modality'|'durations'|'timestamp'|'membershipRevokeReason'|'inviteRevokeReason'|'time'|'weekday'|'duration'|'recurrenceCount'|'slot'|'recurrence'|'exceptionKind'|'cancelScope'|'cancelReason'|'requestKind'|'requestReason'|'requestState'|'revision'|'windows'|'buffer'|'batchLimit'|'careShort'|'careLong'|'dose'|'weekdays'|'planItems'|'goalState'|'outcomeResult'|'versionNumber'|'attachmentSize'|'parentKind'|'followupKind'|'followupState'|'notificationChannel'|'minor'|'signedMinor'|'currencyCode'|'money'|'movementMethod'|'allocations'
 function check(value:unknown,type:Field):boolean {
+  if(type==='money')return objectFields(value,{amountMinor:'minor',currencyCode:'currencyCode'})
+  if(type==='allocations')return Array.isArray(value)&&value.length>=1&&value.length<=100&&value.every(v=>objectFields(v,{originalMovementId:'uuid',amountMinor:'minor'}))
   if(type==='dose'){
     if(!value||typeof value!=='object'||Array.isArray(value))return false
     const entries=Object.entries(value)
@@ -34,6 +36,10 @@ function check(value:unknown,type:Field):boolean {
   if(type==='age')return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=2400
   if(typeof value!=='string')return false
   switch(type) {
+    case 'minor':return /^(0|[1-9][0-9]{0,12})$/.test(value)&&BigInt(value)<=1000000000000n
+    case 'signedMinor':return /^(0|-?[1-9][0-9]{0,12})$/.test(value)&&BigInt(value)>=-1000000000000n&&BigInt(value)<=1000000000000n
+    case 'currencyCode':return /^[A-Z]{3}$/.test(value)
+    case 'movementMethod':return ['cash','card_terminal'].includes(value)
     case 'parentKind':return ['conversation','message','note_revision','exercise_version','prescription_item','record'].includes(value)
     case 'followupKind':return ['message','outcome','renewal','reminder'].includes(value)
     case 'followupState':return ['pending','reviewed','completed','dismissed'].includes(value)
@@ -158,9 +164,25 @@ export class IamController {
   @Post('auth/web/logout') @HttpCode(200) webLogout(@Req() req:FastifyRequest,@Res({passthrough:true}) reply:FastifyReply) {
     body(req);return this.iam.webLogout(req,reply)
   }
+  @Post('price-quotes') @HttpCode(200) finQuote(@Req() req:FastifyRequest){return this.scoped(req,'finQuote',{...body(req,{siteId:'uuid',serviceId:'uuid',durationMinutes:'duration',currencyCode:'currencyCode'},{discountMinor:'minor'}),...mutation(req)})}
+  @Post('sites/:id/price-versions') @HttpCode(200) finPriceCreate(@Req() req:FastifyRequest){return this.scoped(req,'finPriceCreate',{id:target(req),...body(req,{serviceId:'uuid',durationMinutes:'duration',price:'money',effectiveFrom:'timestamp',policyRef:'careShort'},{effectiveTo:'timestamp'}),...mutation(req)})}
+  @Get('appointments/:id/charge') finChargeGet(@Req() req:FastifyRequest){return this.scoped(req,'finChargeGet',{id:target(req)})}
+  @Post('charges/:id/adjustments') @HttpCode(200) finAdjust(@Req() req:FastifyRequest){return this.scoped(req,'finChargeAdjust',{id:target(req),...body(req,{deltaMinor:'signedMinor',reason:'careShort',policyRef:'careShort'}),...mutation(req,true)})}
+  @Post('charges/:id/payments') @HttpCode(200) finPayment(@Req() req:FastifyRequest){return this.scoped(req,'finPayment',{id:target(req),...body(req,{amount:'money',method:'movementMethod',businessDate:'date'}),...mutation(req,true)})}
+  @Post('charges/:id/refunds') @HttpCode(200) finRefund(@Req() req:FastifyRequest){return this.scoped(req,'finRefund',{id:target(req),...body(req,{amount:'money',method:'movementMethod',businessDate:'date',allocations:'allocations',reason:'careShort'}),...mutation(req,true)})}
+  @Post('charges/:id/corrections') @HttpCode(200) finCorrection(@Req() req:FastifyRequest){return this.scoped(req,'finCorrection',{id:target(req),...body(req,{deltaMinor:'signedMinor',currencyCode:'currencyCode',method:'movementMethod',businessDate:'date',originalMovementId:'uuid',reason:'careShort'}),...mutation(req,true)})}
+  @Get('receipts/:id') finReceipt(@Req() req:FastifyRequest){return this.scoped(req,'finReceiptGet',{id:target(req)})}
+  @Get('charges/:id/receipts') finChargeReceipts(@Req() req:FastifyRequest){return this.scoped(req,'finChargeReceipts',{id:target(req),...page(req)})}
+  @Get('cash-days/:id/receipts') finDayReceipts(@Req() req:FastifyRequest){return this.scoped(req,'finDayReceipts',{id:target(req),...page(req)})}
+  @Get('sites/:id/cash-days') finCashList(@Req() req:FastifyRequest){
+    const {businessDate,currencyCode,...rest}=(req.query??{}) as Json
+    if(!check(businessDate,'date')||!check(currencyCode,'currencyCode'))fail(400)
+    return this.scoped(req,'finCashList',{id:target(req),...(businessDate?{businessDate}:{}),...(currencyCode?{currencyCode}:{}),...page({query:rest} as FastifyRequest)})
+  }
+  @Post('cash-days/:id/close') @HttpCode(200) finCashClose(@Req() req:FastifyRequest){return this.scoped(req,'finCashClose',{id:target(req),...body(req,{actualCashMinor:'minor',actualCardMinor:'minor'},{reason:'careShort'}),...mutation(req,true)})}
   @Get('agenda') agenda(@Req() req:FastifyRequest){return this.scoped(req,'schAgenda',scheduleQuery(req,true))}
   @Post('availability/preview') @HttpCode(200) schedulePreview(@Req() req:FastifyRequest){return this.scoped(req,'schPreview',body(req,{siteId:'uuid',practitionerId:'uuid',serviceId:'uuid',from:'date',to:'date',durationMinutes:'duration'},{recordId:'uuid'}))}
-  @Post('appointments') @HttpCode(200) scheduleBook(@Req() req:FastifyRequest){return this.scoped(req,'schBook',{...body(req,{siteId:'uuid',recordId:'uuid',practitionerId:'uuid',serviceId:'uuid',slot:'slot'},{caseId:'uuid',recurrence:'recurrence'}),...mutation(req)})}
+  @Post('appointments') @HttpCode(200) scheduleBook(@Req() req:FastifyRequest){return this.scoped(req,'schBook',{...body(req,{siteId:'uuid',recordId:'uuid',practitionerId:'uuid',serviceId:'uuid',slot:'slot'},{caseId:'uuid',recurrence:'recurrence',quoteId:'uuid'}),...mutation(req)})}
   @Post('appointments/:id/confirm') @HttpCode(200) scheduleConfirm(@Req() req:FastifyRequest){body(req);return this.scoped(req,'schConfirm',{id:target(req),...mutation(req,true)})}
   @Post('appointments/:id/cancel') @HttpCode(200) scheduleCancel(@Req() req:FastifyRequest){return this.scoped(req,'schCancel',{id:target(req),...body(req,{scope:'cancelScope',reason:'cancelReason'},{seriesRevision:'revision'}),...mutation(req,true)})}
   @Post('appointments/:id/reschedule') @HttpCode(200) scheduleReschedule(@Req() req:FastifyRequest){return this.scoped(req,'schReschedule',{id:target(req),...body(req,{slot:'slot',scope:'cancelScope'},{seriesRevision:'revision',reason:'requestReason'}),...mutation(req,true)})}

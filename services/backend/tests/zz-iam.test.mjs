@@ -68,10 +68,10 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     assert.equal((await q("SELECT count(*)::int n FROM permission_grant WHERE membership_id=$1 AND action_id IN ('service.read','service.manage','practitioner.profile.read','practitioner.profile.update')",[oldMember])).rows[0].n,4)
     assert(catalogResult.some(r=>r.migrationName==='012_iam_review_team'&&r.status==='Success'))
     assert(catalogResult.some(r=>r.migrationName==='013_catalog'&&r.status==='Success'))
-    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success'],['018_care_core','Success'],['019_com_core','Success']])
+    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success'],['018_care_core','Success'],['019_com_core','Success'],['020_fin_core','Success']])
     assert.equal((await q("SELECT convalidated FROM pg_constraint WHERE conname='contact_envelope_v1'")).rows[0].convalidated,true)
     assert.equal((await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:migrationUrl})).length,0)
-    assert.equal((await q("SELECT count(*)::int n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='arama' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].n,87)
+    assert.equal((await q("SELECT count(*)::int n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='arama' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].n,88)
     assert.equal((await q("SELECT rolcanlogin OR rolsuper OR rolbypassrls AS privileged FROM pg_roles WHERE rolname='arama_iam_owner'")).rows[0].privileged,false)
 
     // URL is validated by previous real DB test; these are explicitly local, synthetic roles.
@@ -281,7 +281,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     // B06-03b: all approval records below are provisioned by the disposable DB
     // fixture owner, never by HTTP callers or runtime database roles.
     let clinicOwner, clinicOwnerToken, operatorToken, operatorContext, applicantToken, applicantId
-    let newClinic, newSite, ownerContext, newRecord, newCase, teamMember, teamContext, profileId
+    let newClinic, newSite, ownerContext, newRecord, newCase, teamMember, teamContext, profileId, financeReception
     const approveFixture=(purpose,target,subject,reviewer,allow=true,expiry='1 day')=>ins(
       'INSERT INTO synthetic_approval(purpose,target_id,subject_id,reviewer_id,allow,expires_at) VALUES($1,$2,$3,$4,$5,now()+$6::interval)',
       [purpose,target,subject,reviewer,allow,expiry])
@@ -506,6 +506,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert.equal((await req('POST','/invitations/'+receptionInvite.body.id+'/accept',{token:schedulingReception,key:randomUUID(),payload:{token:invitations.get(receptionInvite.body.id).token}})).status,200)
       const receptionContexts=await req('GET','/me/contexts',{token:schedulingReception})
       const receptionActor={token:schedulingReception,context:receptionContexts.body.items.find(c=>c.workspaceId===newClinic).id}
+      financeReception=receptionActor
 
       const invite=await req('POST','/workspaces/'+newClinic+'/invitations',{...managerActor,key:randomUUID(),payload:{recipient:'fixture-therapist',role:'T',siteIds:[newSite],actionIds:['workspace.read','schedule.agenda.read','schedule.availability.preview']}})
       assert.equal(invite.status,200,JSON.stringify(invite.body))
@@ -1208,6 +1209,8 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       ok(await write('/appointments/'+ap.id+'/cancel',{scope:'one',reason:'patient_request'},ap.revision,managerActor))
       assert.equal(ok(await get('/reminders',patient)).items.find(x=>x.id===appointmentReminder.id).state,'cancelled')
       assert(ok(await get(nPath,patient)).items.some(x=>x.resourceId===ap.id&&x.category==='appointment.changed'))
+      assert.equal((await get('/appointments/'+ap.id+'/charge',patient)).status,404)
+      assert.equal((await get('/appointments/'+ap.id+'/charge',selfActor)).status,404)
       // Transactional event/outbox dedupe; no raw table or superseded dispatcher access.
       assert.equal((await q("SELECT count(*)::int n FROM domain_event e JOIN outbox_job j ON j.event_id=e.id WHERE e.resource_id=$1 AND e.event_type='message.created'",[first.id])).rows[0].n,1)
       assert.equal((await q("SELECT count(*)::int n FROM domain_event e JOIN outbox_job j ON j.event_id=e.id WHERE e.resource_id=$1 AND j.consumer='followup-v1'",[reply.id])).rows[0].n,1)
@@ -1222,6 +1225,150 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert.equal((await send({body:'Synthetic after revoke'})).status,404)
       assert.equal(ok(await get('/conversations/'+selfConversation.id+'/messages',selfActor)).items[0].id,selfMsg.id)
       ok(await write('/access-grants/'+self.granted.id+'/revoke',{reason:'Synthetic consent withdrawal'},'1',reviewerActor))
+    })
+    await t.test('B06-06a FIN: policy gate, scoped quote, immutable ledger, idempotency, allocations and cash closure',async()=>{
+      const actor={token:clinicOwnerToken,context:ownerContext}
+      const clinician={token:applicantToken,context:teamContext}
+      const privateActor={token:therapist.accessToken,context:privateContext}
+      const get=(path,who=actor)=>req('GET',path,who)
+      const write=(path,payload,revision,who=actor,key=randomUUID())=>req('POST',path,{...who,key,revision,payload})
+      const ok=r=>{assert.equal(r.status,200,JSON.stringify(r.body));return r.body}
+      const old=(await q("SELECT appointment_id FROM visit_charge WHERE workspace_id=$1 AND state='needs_policy' LIMIT 1",[newClinic])).rows[0]
+      assert(old)
+      const chargePath=id=>'/appointments/'+id+'/charge'
+      const oldCharge=ok(await get(chargePath(old.appointment_id)))
+      assert.equal(oldCharge.state,'needs_policy');assert(!('assessedMinor' in oldCharge))
+      assert.equal((await get(chargePath(old.appointment_id),clinician)).status,404)
+      assert.equal((await get(chargePath(old.appointment_id),privateActor)).status,404)
+      assert.equal((await get(chargePath(old.appointment_id),{token:managerToken.accessToken,context:manager.context})).status,404)
+      assert.equal((await get(chargePath(old.appointment_id),financeReception)).status,404)
+      const receptionMember=(await q('SELECT membership_id FROM actor_context WHERE id=$1',[financeReception.context])).rows[0].membership_id
+      const receptionRev=(await q('SELECT revision::text FROM membership WHERE id=$1',[receptionMember])).rows[0].revision
+      const delegated=ok(await write('/memberships/'+receptionMember+'/permissions',{siteIds:[newSite],reason:'Synthetic finance delegation',grantActionIds:['finance.charge.read','finance.receipt.read']},receptionRev))
+      assert.equal(ok(await get(chargePath(old.appointment_id),financeReception)).id,oldCharge.id)
+      assert.equal((await write('/memberships/'+receptionMember+'/permissions',{siteIds:[newSite],reason:'Synthetic forbidden price grant',grantActionIds:['finance.price.manage']},delegated.revision)).status,422)
+      // A therapist cannot receive a finance grant even from the owner.
+      const memberRev=(await q('SELECT revision::text FROM membership WHERE id=$1',[teamMember])).rows[0].revision
+      assert.equal((await write('/memberships/'+teamMember+'/permissions',{siteIds:[newSite],reason:'Synthetic forbidden finance grant',grantActionIds:['finance.charge.read']},memberRev)).status,422)
+      const service=ok(await write('/sites/'+newSite+'/services',{name:'Synthetic ledger service',category:'OT',modality:'in_person',durationsMinutes:[45]}))
+      ok(await write('/services/'+service.id+'/providers',{siteId:newSite,membershipId:teamMember,practitionerId:profileId,startsAt:new Date().toISOString()}))
+      const quotePayload={siteId:newSite,serviceId:service.id,durationMinutes:45,currencyCode:'IRR',discountMinor:'10000'}
+      const money=amountMinor=>({amountMinor,currencyCode:'IRR'})
+      const publish=amount=>write('/sites/'+newSite+'/price-versions',{serviceId:service.id,durationMinutes:45,price:money(amount),effectiveFrom:new Date().toISOString(),policyRef:'synthetic-fin-v1'})
+      assert.equal((await publish('100000')).status,422)
+      assert.equal((await write('/price-quotes',quotePayload)).status,422)
+      const businessDate=(await q("SELECT (now() AT TIME ZONE timezone)::date::text AS day FROM site WHERE id=$1",[newSite])).rows[0].day
+      const payment=(amount,method='cash')=>({amount:money(amount),method,businessDate})
+      assert.equal((await write('/charges/'+oldCharge.id+'/payments',payment('100'),oldCharge.revision)).status,422)
+      await q("INSERT INTO synthetic_finance_policy(workspace_id,site_id,policy_ref,currency,enabled,max_discount_bps,allow_adjustment_after_receipt,allow_refund,allow_correction,allow_close) VALUES($1,$2,'synthetic-fin-v1','IRR',true,2000,true,true,true,true)",[newClinic,newSite])
+      const version=ok(await publish('100000'))
+      assert.equal((await write('/price-quotes',{...quotePayload,discountMinor:'20001'})).status,422)
+      assert.equal((await write('/price-quotes',quotePayload,undefined,clinician)).status,404)
+      const key=randomUUID(),quote=ok(await write('/price-quotes',quotePayload,undefined,actor,key))
+      assert.equal(quote.total.amountMinor,'90000')
+      assert.deepEqual(ok(await write('/price-quotes',quotePayload,undefined,actor,key)),quote)
+      const from=new Date(Date.now()+14*86400000).toISOString().slice(0,10),to=new Date(Date.now()+28*86400000).toISOString().slice(0,10)
+      const booking=async(quoteId)=>{
+        const slots=ok(await write('/availability/preview',{siteId:newSite,recordId:newRecord.id,practitionerId:profileId,serviceId:service.id,from,to,durationMinutes:45})).windows
+        assert(slots.length,'Synthetic finance appointment capacity')
+        const startsAt=new Date(slots[0].startsAt).toISOString(),local=new Date(Date.parse(startsAt)+210*60000).toISOString()
+        return {siteId:newSite,recordId:newRecord.id,practitionerId:profileId,serviceId:service.id,slot:{localDate:local.slice(0,10),localTime:local.slice(11,16),timezone:'Asia/Tehran',startsAt,durationMinutes:45},...(quoteId?{quoteId}:{})}
+      }
+      const bookPayload=await booking(quote.id),bookKey=randomUUID()
+      const ap=ok(await write('/appointments',bookPayload,undefined,actor,bookKey)).items[0]
+      assert.equal(ok(await write('/appointments',bookPayload,undefined,actor,bookKey)).items[0].id,ap.id)
+      assert.equal((await write('/appointments',await booking(quote.id))).status,409)
+      let ch=ok(await get(chargePath(ap.id)));const path='/charges/'+ch.id
+      assert.equal(ch.assessedMinor,'90000');assert.equal(ch.balanceMinor,'90000')
+      const nextQuote=ok(await write('/price-quotes',quotePayload))
+      ok(await publish('120000'))
+      assert.equal((await write('/appointments',await booking(nextQuote.id))).status,409)
+      const ap2=ok(await write('/appointments',await booking())).items[0]
+      const ch2=ok(await get(chargePath(ap2.id)))
+      assert.equal(ch2.assessedMinor,'120000')
+      assert.equal(ok(await get(chargePath(ap.id))).assessedMinor,'90000')
+      await assert.rejects(()=>q("UPDATE price_rule_version SET amount_minor=1 WHERE id=$1",[version.priceVersionId]),e=>e.code==='23514')
+      const payKey=randomUUID(),firstRequest=()=>write(path+'/payments',payment('40000'),ch.revision,actor,payKey)
+      const both=await Promise.all([firstRequest(),firstRequest()])
+      const first=ok(both[0]);assert.deepEqual(ok(both[1]),first)
+      assert.equal((await write(path+'/payments',payment('40001'),ch.revision,actor,payKey)).status,409)
+      assert.equal((await write(path+'/payments',payment('1000'),ch.revision,financeReception)).status,404)
+      assert.deepEqual(ok(await get('/receipts/'+first.id,financeReception)),first)
+      ok(await write('/memberships/'+receptionMember+'/permissions',{siteIds:[newSite],reason:'Synthetic finance revocation',revokeActionIds:['finance.charge.read','finance.receipt.read']},delegated.revision))
+      assert.equal((await get('/receipts/'+first.id,financeReception)).status,404)
+      assert.equal((await write(path+'/payments',payment('1000'),ch.revision)).status,412)
+      ch=ok(await get(chargePath(ap.id)));assert.equal(ch.netReceivedMinor,'40000')
+      assert.equal((await write(path+'/payments',payment('50001'),ch.revision)).status,422)
+      assert.equal((await write(path+'/payments',{...payment('100'),businessDate:'2000-01-01'},ch.revision)).status,422)
+      const card=ok(await write(path+'/payments',payment('20000','card_terminal'),ch.revision))
+      ch=ok(await get(chargePath(ap.id)))
+      ch=ok(await write(path+'/adjustments',{deltaMinor:'-5000',reason:'Synthetic discount',policyRef:'synthetic-fin-v1'},ch.revision))
+      assert.equal(ch.assessedMinor,'85000');assert.equal(ch.balanceMinor,'25000')
+      const refund={...payment('10000'),allocations:[{originalMovementId:first.movementId,amountMinor:'10000'}],reason:'Synthetic refund'}
+      assert.equal((await write(path+'/refunds',{...refund,method:'card_terminal'},ch.revision)).status,422)
+      assert.equal((await write('/charges/'+ch2.id+'/refunds',refund,ch2.revision)).status,422)
+      const refunded=ok(await write(path+'/refunds',refund,ch.revision));assert.equal(refunded.signedAmountMinor,'-10000')
+      ch=ok(await get(chargePath(ap.id)))
+      const correction={deltaMinor:'-5000',currencyCode:'IRR',method:'cash',originalMovementId:first.movementId,reason:'Synthetic correction',businessDate}
+      assert.equal((await write(path+'/corrections',{...correction,deltaMinor:'-30001'},ch.revision)).status,422)
+      const corrected=ok(await write(path+'/corrections',correction,ch.revision));assert.equal(corrected.signedAmountMinor,'-5000')
+      ch=ok(await get(chargePath(ap.id)));assert.equal(ch.netReceivedMinor,'45000');assert.equal(ch.balanceMinor,'40000')
+      assert.equal(ok(await get(path+'/receipts')).items.length,4)
+      assert.deepEqual(ok(await get('/receipts/'+card.id)),card)
+      assert.equal((await get('/receipts/'+card.id,clinician)).status,404)
+      const dayPath='/sites/'+newSite+'/cash-days?businessDate='+businessDate+'&currencyCode=IRR'
+      // Refund race: two different keys on the same payment cannot both spend its remaining value.
+      const secondPayment=ok(await write('/charges/'+ch2.id+'/payments',payment('3000'),ch2.revision))
+      const secondCharge=ok(await get(chargePath(ap2.id)))
+      const r2={...payment('2000'),allocations:[{originalMovementId:secondPayment.movementId,amountMinor:'2000'}],reason:'Synthetic allocation race'}
+      const refundRace=await Promise.all([write('/charges/'+ch2.id+'/refunds',r2,secondCharge.revision),write('/charges/'+ch2.id+'/refunds',r2,secondCharge.revision)])
+      assert.deepEqual(refundRace.map(r=>r.status).sort(),[200,412],JSON.stringify(refundRace))
+      const afterRace=ok(await get(chargePath(ap2.id)))
+      assert.equal((await write('/charges/'+ch2.id+'/refunds',r2,afterRace.revision)).status,422)
+      assert.equal(afterRace.netReceivedMinor,'1000')
+      let day=ok(await get(dayPath)).items[0]
+      assert.equal(day.expectedCashMinor,'26000');assert.equal(day.expectedCardMinor,'20000')
+      assert.equal(ok(await get('/cash-days/'+day.id+'/receipts')).items.length,6)
+      // Two distinct changes using one revision: only one commits.
+      const concurrent=await Promise.all([write(path+'/payments',payment('1000'),ch.revision),write(path+'/payments',payment('1000'),ch.revision)])
+      assert.deepEqual(concurrent.map(r=>r.status).sort(),[200,412],JSON.stringify(concurrent))
+      const closePath='/cash-days/'+day.id+'/close',closeData={actualCashMinor:'27000',actualCardMinor:'20000'}
+      assert.equal((await write(closePath,closeData,day.revision)).status,412)
+      day=ok(await get(dayPath)).items[0]
+      assert.equal((await write(closePath,{...closeData,actualCashMinor:'26999'},day.revision)).status,422)
+      // Race closing a day with a payment on a different charge: exactly one transaction wins.
+      const closeKey=randomUUID(),closePayload={...closeData,actualCashMinor:'26999',reason:'Synthetic variance'}
+      const [closing,paying]=await Promise.all([write(closePath,closePayload,day.revision,actor,closeKey),write('/charges/'+ch2.id+'/payments',payment('1000'),afterRace.revision)])
+      let closed
+      if(closing.status===200){
+        assert.equal(paying.status,409,JSON.stringify(paying));closed=closing.body
+        assert.equal(closed.cashVarianceMinor,'-1')
+        assert.deepEqual(ok(await write(closePath,closePayload,day.revision,actor,closeKey)),closed)
+      }else{
+        assert.equal(closing.status,412,JSON.stringify(closing));ok(paying)
+        day=ok(await get(dayPath)).items[0];assert.equal(day.expectedCashMinor,'28000')
+        closed=ok(await write(closePath,{actualCashMinor:'27999',actualCardMinor:'20000',reason:'Synthetic variance'},day.revision))
+        assert.equal(closed.cashVarianceMinor,'-1')
+      }
+      assert.equal(closed.state,'closed')
+      ch=ok(await get(chargePath(ap.id)))
+      assert.equal((await write(path+'/payments',payment('1000'),ch.revision)).status,409)
+      assert.equal((await write(closePath,closeData,closed.revision)).status,409)
+      // Historical receipt persists after day closure; original request must use original revision.
+      assert.deepEqual(ok(await write(path+'/payments',payment('40000'),'1',actor,payKey)),first)
+      ok(await write('/appointments/'+ap.id+'/cancel',{scope:'one',reason:'patient_request'},ap.revision))
+      const reviewed=ok(await get(chargePath(ap.id)))
+      assert.equal(reviewed.reviewRequired,true);assert.equal(reviewed.reviewReason,'terminal');assert.equal(reviewed.assessedMinor,'85000')
+      assert.equal((await write(path+'/payments',payment('1000'),reviewed.revision)).status,422)
+      assert.equal((await q("SELECT count(*)::int n FROM money_movement WHERE charge_id=$1",[ch.id])).rows[0].n,5)
+      assert.equal((await q("SELECT count(*)::int n FROM cash_closure WHERE cash_day_id=$1",[day.id])).rows[0].n,1)
+      assert.equal((await q("SELECT count(*)::int n FROM domain_event e JOIN outbox_job j ON j.event_id=e.id WHERE j.consumer='finance-sync-v1' AND e.resource_id=$1",[first.movementId])).rows[0].n,1)
+      await assert.rejects(()=>q("UPDATE receipt SET receipt_number='tampered' WHERE id=$1",[first.id]),e=>e.code==='23514')
+      for(const client of [identity,tenant])for(const table of ['synthetic_finance_policy','price_rule_version','price_quote','visit_charge','money_movement','refund_allocation','receipt','cash_closure'])await assert.rejects(()=>client.query('SELECT * FROM arama.'+table),e=>e.code==='42501')
+      await assert.rejects(()=>tenant.query("SELECT arama.b608_dispatch('comNotificationList',NULL,NULL,'{}',NULL)"),e=>e.code==='42501')
+      await q('UPDATE synthetic_finance_policy SET enabled=false WHERE site_id=$1',[newSite])
+      assert.equal((await write('/price-quotes',quotePayload)).status,422)
+      assert.deepEqual(ok(await get('/receipts/'+first.id)),first)
     })
     await t.test('encrypted record contacts: retry, record binding, rotation, projections and fail-closed tamper',async()=>{
       const actor={token:therapist.accessToken,context:privateContext},path='/sites/'+privateSite+'/records'

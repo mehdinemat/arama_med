@@ -1,4 +1,4 @@
-# Arama backend — B06-05b
+# Arama backend — B06-06a
 
 Local development scaffold for the common backend. Node.js 24, pnpm 10.32.1 (repository pin), TypeScript, NestJS/Fastify, Kysely and node-postgres. **Not a clinical system, not a production deployment.** At this stage the schema plus local opt-in IAM/ORG/PAT core exists. Domain routes register only with all IAM configuration set; OTP and invite delivery are synthetic only. Local scheduling, encounter lifecycle CARE core and COM core are synthetic; no real onboarding, real clinical processing, job/outbox consumer or real provider. Other domain routes remain fail-closed.
 
@@ -21,7 +21,7 @@ corepack pnpm backend:worker:once
 ```
 
 - `/health/live` → 200 if API running.
-- `/health/ready` → 503 if no usable local DB, 200 only after M010 marker (health-only) or M019 marker (IAM configured) is readable by the probe-only role. This is infrastructure readiness only.
+- `/health/ready` → 503 if no usable local DB, 200 only after M010 marker (health-only) or M020 marker (IAM configured) is readable by the probe-only role. This is infrastructure readiness only.
 - `/v1/me`, appointment and other business endpoints → 404; no unauthorized dummy successful responses.
 - `backend:worker` runs a separate, abortable, sequential probe loop. `backend:worker:once` probes once and exits. Neither runs jobs or contacts providers.
 - No production/staging, public binds, remote database URLs, query string overrides or privileged database users accepted by the B06-01 config. No raw secrets/errors/request payloads logged. HTTP CORS intentionally disabled; future transport/auth policy before integration.
@@ -40,13 +40,13 @@ Compose supports `ARAMA_POSTGRES_DB=arama_test` in a separate disposable project
 
 ## Opt-in synthetic IAM (B06-03)
 
-On a fresh developer volume, set two **additional distinct** synthetic passwords in `infra/.env` before Compose init: `ARAMA_POSTGRES_IDENTITY_PASSWORD` and `ARAMA_POSTGRES_TENANT_PASSWORD`. Both or neither. Without them the runtime roles stay NOLOGIN. For an existing B06-02 disposable volume, an authorized local admin must apply `infra/postgres/bootstrap-iam.sql` once and separately enable the two exact runtime logins with private passwords; never reuse admin/probe/migration passwords. Run migrations through M019 before API startup.
+On a fresh developer volume, set two **additional distinct** synthetic passwords in `infra/.env` before Compose init: `ARAMA_POSTGRES_IDENTITY_PASSWORD` and `ARAMA_POSTGRES_TENANT_PASSWORD`. Both or neither. Without them the runtime roles stay NOLOGIN. For an existing B06-02 disposable volume, an authorized local admin must apply `infra/postgres/bootstrap-iam.sql` once and separately enable the two exact runtime logins with private passwords; never reuse admin/probe/migration passwords. Run migrations through M020 before API startup.
 
 In the ignored backend .env, set `ARAMA_IDENTITY_URL` (user arama_identity_runtime), `ARAMA_TENANT_URL` (user arama_tenant_runtime), and `ARAMA_AUTH_PEPPER` (64 hexadecimal characters from randomBytes(32)), all local only. API/worker reject remote DB, production, and mixed credentials. Keep migration credentials out of runtime.
 
 The local default OTP delivery intentionally discards codes. Use the integration harness for actual synthetic logins: it provisions verified fake accounts, captures random OTP and invitation token in-process, performs HTTP calls, and never prints or exposes raw codes. This is not a production registration or SMS mechanism. Only preverified fixture recipients `fixture-...` work. No real mobile number or contact detail accepted; real onboarding/clinical reviewer evidence is pending. Contact encryption accepts synthetic fixture identifiers only.
 
-See [B06-03a implementation](../../docs/backend/B06-03-IAM-ORG-PAT.md) and [B06-03b current route matrix, evidence and remaining gates](../../docs/backend/B06-03b-ONBOARDING-REVIEW-CATALOG.md). Onboarding requires a preverified synthetic account and separately fixture-provisioned O/reviewer approval; no API creates approvals. Membership invitation specifies T/R and site scope. Profile, site-bound service and provider catalog are enabled; B06-03c adds opt-in fixture contact encryption, local HTTPS web cookie auth and scoped revoke/queues. Run M019 before IAM startup. See [B06-03c current security/lifecycle, route matrix, test evidence and gates](../../docs/backend/B06-03c-IAM-SECURITY-LIFECYCLE.md).
+See [B06-03a implementation](../../docs/backend/B06-03-IAM-ORG-PAT.md) and [B06-03b current route matrix, evidence and remaining gates](../../docs/backend/B06-03b-ONBOARDING-REVIEW-CATALOG.md). Onboarding requires a preverified synthetic account and separately fixture-provisioned O/reviewer approval; no API creates approvals. Membership invitation specifies T/R and site scope. Profile, site-bound service and provider catalog are enabled; B06-03c adds opt-in fixture contact encryption, local HTTPS web cookie auth and scoped revoke/queues. Run M020 before IAM startup. See [B06-03c current security/lifecycle, route matrix, test evidence and gates](../../docs/backend/B06-03c-IAM-SECURITY-LIFECYCLE.md).
 
 ## Tests
 
@@ -55,7 +55,7 @@ corepack pnpm backend:typecheck
 corepack pnpm backend:test
 ```
 
-Full real PG integration uses three URLs on a **fresh disposable arama_test DB**: `ARAMA_TEST_ADMIN_URL` (arama_local_admin), `ARAMA_TEST_MIGRATION_URL` (arama_migrator), `ARAMA_TEST_PROBE_URL` (arama_probe). The migration test provisions synthetic fixtures and a temporary test login, runs through M010 upgrade, then removes that login. The B06-03 test runs M011 then M012–M013 and M014–M019, enables the two synthetic exact runtime logins with random passwords for the test and returns them to NOLOGIN at teardown. Missing URLs skip migration integration; probe URL alone assumes a fully migrated database. [CI](../../.github/workflows/backend-checks.yml) provisions a disposable test DB with randomly generated passwords and deletes that project's volume; no secrets from the user. No real records or providers. [Evidence, limitations and next stage](../../docs/backend/B06-03-IAM-ORG-PAT.md).
+Full real PG integration uses three URLs on a **fresh disposable arama_test DB**: `ARAMA_TEST_ADMIN_URL` (arama_local_admin), `ARAMA_TEST_MIGRATION_URL` (arama_migrator), `ARAMA_TEST_PROBE_URL` (arama_probe). The migration test provisions synthetic fixtures and a temporary test login, runs through M010 upgrade, then removes that login. The B06-03 test runs M011 then M012–M013 and M014–M020, enables the two synthetic exact runtime logins with random passwords for the test and returns them to NOLOGIN at teardown. Missing URLs skip migration integration; probe URL alone assumes a fully migrated database. [CI](../../.github/workflows/backend-checks.yml) provisions a disposable test DB with randomly generated passwords and deletes that project's volume; no secrets from the user. No real records or providers. [Evidence, limitations and next stage](../../docs/backend/B06-03-IAM-ORG-PAT.md).
 
 ## Code organization
 
@@ -64,7 +64,7 @@ Full real PG integration uses three URLs on a **fresh disposable arama_test DB**
 - `src/platform/config`, `src/platform/db`: validated config, Kysely/pg probe and isolated forward migration runner; no unrestricted application DB interface.
 - `src/platform/worker`: sequential abortable probe loop, no job consumer.
 - `src/platform/providers`: test-only fake notification and bounded in-memory private asset port, no network/real SMS or authorization.
-- `src/modules/iam`: validated synthetic identity, tenant command RPC and HTTP controller; schedule core, lifecycle and admin RPCs in M015–M017; CARE core in M018; COM in M019; FIN and delivery workers remain gated.
+- `src/modules/iam`: validated synthetic identity, tenant command RPC and HTTP controller; schedule core, lifecycle and admin RPCs in M015–M017; CARE core in M018; COM in M019; FIN core in M020; OPS/delivery workers remain gated.
 - `tests`: config, actual loopback HTTP, safe error/absence of business routes, DB probe, worker, synthetic provider and optional actual PG.
 - [B05 contracts](../../docs/backend/contracts/README.md) remain canonical design; migrations and initial RLS in B06-02; domain grants added with authorized use cases B06-03–06, DTO/client in B06-07.
 
@@ -95,4 +95,8 @@ Run M018. Scoped personal exercise versions, goals, plan draft/publish/renew/end
 
 ### B06-05b communications (synthetic only)
 
-Run M019. Explicit P/G–T direct conversations, messages/read receipts, follow-up tasks, reminder preview/manage with source invalidation, private attachment intents and exact-fixture binary scan/download/revoke, in-app notifications/preferences, transactional outbox events. **No arbitrary file uploads**, real storage/scanner, SMS/push, or delivery worker. Fixtures: exact ASCII `ARAMA SYNTHETIC FIXTURE` or the fixed PNG in the integration test. [Routes, constraints and evidence](../../docs/backend/B06-05b-COM-CORE.md). B06-06 FIN/OPS next.
+Run M019. Explicit P/G–T direct conversations, messages/read receipts, follow-up tasks, reminder preview/manage with source invalidation, private attachment intents and exact-fixture binary scan/download/revoke, in-app notifications/preferences, transactional outbox events. **No arbitrary file uploads**, real storage/scanner, SMS/push, or delivery worker. Fixtures: exact ASCII `ARAMA SYNTHETIC FIXTURE` or the fixed PNG in the integration test. [Routes, constraints and evidence](../../docs/backend/B06-05b-COM-CORE.md). B06-06a FIN core is below; OPS next.
+
+### B06-06a synthetic clinic finance
+
+Run M020. Branch-specific policy-gated quote and immutable charge snapshot, price versions, append-only discount adjustments, payments (recorded only), refund allocations, corrections, synthetic receipts and cash close with revision and variance reason. No real money, bank integration, tax, invoice, insurance, or private-practice finance. By default finance mutation policy is absent; the integration test explicitly provisions and disables a disposable `synthetic-fin-v1` policy. Do not populate real data. [Route matrix, evidence and gates](../../docs/backend/B06-06a-FIN-CORE.md). Worker remains probe-only until B06-06b; operation recovery/sync and full contract/client parity next.

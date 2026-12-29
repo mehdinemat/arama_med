@@ -84,3 +84,7 @@ M018 از snapshot نسخه تمرین و نسخه تجویز برای materiali
 ## T17 — رابطه دقیق گفت‌وگو و outbox مرجع‌محور (اجرای synthetic B06-05b)
 
 M019 pair یکتا (case, grant, team assignment) و دو context صریح؛ read/send/replay هر بار رابطه جاری، نه عضویت مرکز. بایت fixture ثابت private در PG فقط برای آزمون تراکنش scan/link/revoke؛ هیچ storage عمومی یا scanner واقعی جایگزین نشده است. Event version و outbox consumer dedupe در تراکنش دامنه، اعلان in-app حداقلی در scope؛ job موعد و follow-up هنوز آماده و بدون lease/dispatch. منبع reminder revision/cutoff و revalidation worker ضروری است. [شواهد و محدودیت‌ها](B06-05b-COM-CORE.md).
+
+## T18 — دفتر مالی append-only و serialization charge/cash day (اجرای synthetic B06-06a)
+
+M020 policy ناموجود به معنی منع عمل مالی؛ تعرفه با قفل shared/exclusive site/service/duration/currency و validity exclusion، quote context-bound و unique consumption. Charge lock کلید serialization دریافت/adjustment/allocations/correction، سپس cash day؛ closure فقط day را lock می‌کند. رسید و ledger و revision و operation commit و audit/outbox در تراکنش واحد، DTO عدد صحیح decimal string؛ replay receipt immutable حتی پس از closure. تغییر مدت یا terminal بدون بازنویسی مبلغ به review_required می‌رود. این ADR فقط implementation synthetic است؛ هیچ سیاست D08–D11 تولید را تایید نمی‌کند. [شواهد و حدود](B06-06a-FIN-CORE.md).
