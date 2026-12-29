@@ -4,15 +4,24 @@ import { IamService, fail, type Json } from './service.js'
 export const IAM_SERVICE=Symbol('IAM_SERVICE')
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const date=/^\d{4}-\d{2}-\d{2}$/
-type Field='text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'|'staffRole'|'onboardingKind'|'decision'|'boolean'|'modality'|'durations'|'timestamp'|'membershipRevokeReason'|'inviteRevokeReason'
+type Field='text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'|'staffRole'|'onboardingKind'|'decision'|'boolean'|'modality'|'durations'|'timestamp'|'membershipRevokeReason'|'inviteRevokeReason'|'time'|'weekday'|'duration'|'recurrenceCount'|'slot'|'recurrence'|'exceptionKind'|'cancelScope'|'cancelReason'
 function check(value:unknown,type:Field):boolean {
   if(type==='uuids')return Array.isArray(value)&&value.length>=1&&value.length<=100&&value.every(v=>typeof v==='string'&&uuid.test(v))&&new Set(value).size===value.length
   if(type==='actions')return Array.isArray(value)&&value.length>=0&&value.length<=100&&value.every(v=>typeof v==='string'&&v.length>0&&v.length<=100)&&new Set(value).size===value.length
   if(type==='durations')return Array.isArray(value)&&value.length>=1&&value.length<=100&&value.every(v=>Number.isSafeInteger(v)&&v>0)&&new Set(value).size===value.length
+  if(type==='slot')return objectFields(value,{localDate:'date',localTime:'time',timezone:'zone',startsAt:'timestamp',durationMinutes:'duration'})
+  if(type==='recurrence')return objectFields(value,{kind:'text',count:'recurrenceCount'})&&['daily','weekly','biweekly'].includes((value as Json).kind as string)
+  if(type==='weekday')return Number.isInteger(value)&&Number(value)>=1&&Number(value)<=7
+  if(type==='duration')return [30,45,60,90].includes(value as number)
+  if(type==='recurrenceCount')return Number.isInteger(value)&&Number(value)>=2&&Number(value)<=12
   if(type==='boolean')return typeof value==='boolean'
   if(type==='age')return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=2400
   if(typeof value!=='string')return false
   switch(type) {
+    case 'time':return /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(value)
+    case 'exceptionKind':return ['break','leave','override'].includes(value)
+    case 'cancelScope':return value==='one'
+    case 'cancelReason':return ['patient_request','provider_unavailable','other'].includes(value)
     case 'uuid':return uuid.test(value)
     case 'date':return date.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value&&value<='2100-01-01'
     case 'login':return value==='login'
@@ -31,6 +40,21 @@ function check(value:unknown,type:Field):boolean {
     default:return value.trim().length>0&&value.length<=200
   }
 }
+function objectFields(value:unknown,fields:Record<string,Field>):boolean {
+  if(!value||typeof value!=='object'||Array.isArray(value))return false
+  const v=value as Json
+  return Object.keys(v).length===Object.keys(fields).length&&Object.entries(fields).every(([k,t])=>Object.hasOwn(v,k)&&check(v[k],t))
+}
+function scheduleQuery(req:FastifyRequest,agenda:boolean):Json {
+  const query=(req.query??{}) as Json,filtered:Json={},rest:Json={}
+  for(const [k,v] of Object.entries(query)){
+    const kind:Field|undefined=(agenda&&['from','to'].includes(k))?'date':(k==='practitionerId'||(agenda&&['siteId','recordId'].includes(k)))?'uuid':undefined
+    if(kind){if(!check(v,kind))fail(400);filtered[k]=v}else rest[k]=v
+  }
+  if(agenda&&(!filtered.from||!filtered.to))fail(400)
+  return {...filtered,...page({query:rest} as FastifyRequest)}
+}
+const shiftFields:Record<string,Field>={practitionerId:'uuid',weekday:'weekday',localStart:'time',localEnd:'time',effectiveFrom:'date'}
 function body(req:FastifyRequest, required:Record<string,Field>={},optional:Record<string,Field>={},nonempty=false):Json {
   const b=req.body??{}
   if(typeof b!=='object'||Array.isArray(b)||b===null) fail(400)
@@ -95,6 +119,16 @@ export class IamController {
   @Post('auth/web/logout') @HttpCode(200) webLogout(@Req() req:FastifyRequest,@Res({passthrough:true}) reply:FastifyReply) {
     body(req);return this.iam.webLogout(req,reply)
   }
+  @Get('agenda') agenda(@Req() req:FastifyRequest){return this.scoped(req,'schAgenda',scheduleQuery(req,true))}
+  @Post('availability/preview') @HttpCode(200) schedulePreview(@Req() req:FastifyRequest){return this.scoped(req,'schPreview',body(req,{siteId:'uuid',practitionerId:'uuid',serviceId:'uuid',from:'date',to:'date',durationMinutes:'duration'},{recordId:'uuid'}))}
+  @Post('appointments') @HttpCode(200) scheduleBook(@Req() req:FastifyRequest){return this.scoped(req,'schBook',{...body(req,{siteId:'uuid',recordId:'uuid',practitionerId:'uuid',serviceId:'uuid',slot:'slot'},{caseId:'uuid',recurrence:'recurrence'}),...mutation(req)})}
+  @Post('appointments/:id/confirm') @HttpCode(200) scheduleConfirm(@Req() req:FastifyRequest){body(req);return this.scoped(req,'schConfirm',{id:target(req),...mutation(req,true)})}
+  @Post('appointments/:id/cancel') @HttpCode(200) scheduleCancel(@Req() req:FastifyRequest){return this.scoped(req,'schCancel',{id:target(req),...body(req,{scope:'cancelScope',reason:'cancelReason'}),...mutation(req,true)})}
+  @Get('sites/:id/shifts') scheduleShifts(@Req() req:FastifyRequest){return this.scoped(req,'schShiftList',{siteId:target(req),...scheduleQuery(req,false)})}
+  @Post('sites/:id/shifts') @HttpCode(200) scheduleShiftCreate(@Req() req:FastifyRequest){return this.scoped(req,'schShiftCreate',{siteId:target(req),...body(req,shiftFields,{effectiveTo:'date'}),...mutation(req)})}
+  @Patch('shifts/:id') scheduleShiftUpdate(@Req() req:FastifyRequest){return this.scoped(req,'schShiftUpdate',{id:target(req),...body(req,shiftFields,{effectiveTo:'date'}),...mutation(req,true)})}
+  @Post('sites/:id/availability-exceptions') @HttpCode(200) scheduleException(@Req() req:FastifyRequest){return this.scoped(req,'schExceptionCreate',{siteId:target(req),...body(req,{practitionerId:'uuid',kind:'exceptionKind',startsAt:'timestamp',endsAt:'timestamp'}),...mutation(req)})}
+  @Post('me/private-blocks') @HttpCode(200) scheduleBlock(@Req() req:FastifyRequest){return this.scoped(req,'schBlockCreate',{...body(req,{startsAt:'timestamp',endsAt:'timestamp'}),...mutation(req)})}
   @Get('me') me(@Req() req:FastifyRequest){return this.self(req,'me')}
   @Patch('me') updateMe(@Req() req:FastifyRequest){return this.self(req,'updateMe',{...body(req,{},{displayName:'text',locale:'locale'},true),...mutation(req,true)})}
   @Get('me/contexts') contexts(@Req() req:FastifyRequest){return this.self(req,'contexts',page(req))}

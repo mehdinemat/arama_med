@@ -21,7 +21,7 @@ corepack pnpm backend:worker:once
 ```
 
 - `/health/live` → 200 if API running.
-- `/health/ready` → 503 if no usable local DB, 200 only after M010 marker (health-only) or M011 marker (IAM configured) is readable by the probe-only role. This is infrastructure readiness only.
+- `/health/ready` → 503 if no usable local DB, 200 only after M010 marker (health-only) or M015 marker (IAM configured) is readable by the probe-only role. This is infrastructure readiness only.
 - `/v1/me`, appointment and other business endpoints → 404; no unauthorized dummy successful responses.
 - `backend:worker` runs a separate, abortable, sequential probe loop. `backend:worker:once` probes once and exits. Neither runs jobs or contacts providers.
 - No production/staging, public binds, remote database URLs, query string overrides or privileged database users accepted by the B06-01 config. No raw secrets/errors/request payloads logged. HTTP CORS intentionally disabled; future transport/auth policy before integration.
@@ -46,7 +46,7 @@ In the ignored backend .env, set `ARAMA_IDENTITY_URL` (user arama_identity_runti
 
 The local default OTP delivery intentionally discards codes. Use the integration harness for actual synthetic logins: it provisions verified fake accounts, captures random OTP and invitation token in-process, performs HTTP calls, and never prints or exposes raw codes. This is not a production registration or SMS mechanism. Only preverified fixture recipients `fixture-...` work. No real mobile number or contact detail accepted; real onboarding/clinical reviewer evidence is pending. Contact encryption accepts synthetic fixture identifiers only.
 
-See [B06-03a implementation](../../docs/backend/B06-03-IAM-ORG-PAT.md) and [B06-03b current route matrix, evidence and remaining gates](../../docs/backend/B06-03b-ONBOARDING-REVIEW-CATALOG.md). Onboarding requires a preverified synthetic account and separately fixture-provisioned O/reviewer approval; no API creates approvals. Membership invitation specifies T/R and site scope. Profile, site-bound service and provider catalog are enabled; B06-03c adds opt-in fixture contact encryption, local HTTPS web cookie auth and scoped revoke/queues. Run M014 before IAM startup. See [B06-03c current security/lifecycle, route matrix, test evidence and gates](../../docs/backend/B06-03c-IAM-SECURITY-LIFECYCLE.md).
+See [B06-03a implementation](../../docs/backend/B06-03-IAM-ORG-PAT.md) and [B06-03b current route matrix, evidence and remaining gates](../../docs/backend/B06-03b-ONBOARDING-REVIEW-CATALOG.md). Onboarding requires a preverified synthetic account and separately fixture-provisioned O/reviewer approval; no API creates approvals. Membership invitation specifies T/R and site scope. Profile, site-bound service and provider catalog are enabled; B06-03c adds opt-in fixture contact encryption, local HTTPS web cookie auth and scoped revoke/queues. Run M015 before IAM startup. See [B06-03c current security/lifecycle, route matrix, test evidence and gates](../../docs/backend/B06-03c-IAM-SECURITY-LIFECYCLE.md).
 
 ## Tests
 
@@ -55,16 +55,16 @@ corepack pnpm backend:typecheck
 corepack pnpm backend:test
 ```
 
-Full real PG integration uses three URLs on a **fresh disposable arama_test DB**: `ARAMA_TEST_ADMIN_URL` (arama_local_admin), `ARAMA_TEST_MIGRATION_URL` (arama_migrator), `ARAMA_TEST_PROBE_URL` (arama_probe). The migration test provisions synthetic fixtures and a temporary test login, runs through M010 upgrade, then removes that login. The B06-03 test runs M011 then M012–M013 and M014, enables the two synthetic exact runtime logins with random passwords for the test and returns them to NOLOGIN at teardown. Missing URLs skip migration integration; probe URL alone assumes a fully migrated database. [CI](../../.github/workflows/backend-checks.yml) provisions a disposable test DB with randomly generated passwords and deletes that project's volume; no secrets from the user. No real records or providers. [Evidence, limitations and next stage](../../docs/backend/B06-03-IAM-ORG-PAT.md).
+Full real PG integration uses three URLs on a **fresh disposable arama_test DB**: `ARAMA_TEST_ADMIN_URL` (arama_local_admin), `ARAMA_TEST_MIGRATION_URL` (arama_migrator), `ARAMA_TEST_PROBE_URL` (arama_probe). The migration test provisions synthetic fixtures and a temporary test login, runs through M010 upgrade, then removes that login. The B06-03 test runs M011 then M012–M013 and M014–M015, enables the two synthetic exact runtime logins with random passwords for the test and returns them to NOLOGIN at teardown. Missing URLs skip migration integration; probe URL alone assumes a fully migrated database. [CI](../../.github/workflows/backend-checks.yml) provisions a disposable test DB with randomly generated passwords and deletes that project's volume; no secrets from the user. No real records or providers. [Evidence, limitations and next stage](../../docs/backend/B06-03-IAM-ORG-PAT.md).
 
 ## Code organization
 
 - `src/main-api.ts`, `src/main-worker.ts`: separate processes; graceful termination.
-- `src/app.ts`, `src/platform/http`: Nest/Fastify bootstrap, safe errors and correlation IDs, conditional IAM/ORG/PAT routes.
+- `src/app.ts`, `src/platform/http`: Nest/Fastify bootstrap, safe errors and correlation IDs, conditional IAM/ORG/PAT and scheduling core routes.
 - `src/platform/config`, `src/platform/db`: validated config, Kysely/pg probe and isolated forward migration runner; no unrestricted application DB interface.
 - `src/platform/worker`: sequential abortable probe loop, no job consumer.
 - `src/platform/providers`: test-only fake notification and bounded in-memory private asset port, no network/real SMS or authorization.
-- `src/modules/iam`: validated synthetic identity, tenant command RPC and HTTP controller; all other modules remain for approved phases.
+- `src/modules/iam`: validated synthetic identity, tenant command RPC and HTTP controller; schedule core RPCs in M015; remaining modules stay gated.
 - `tests`: config, actual loopback HTTP, safe error/absence of business routes, DB probe, worker, synthetic provider and optional actual PG.
 - [B05 contracts](../../docs/backend/contracts/README.md) remain canonical design; migrations and initial RLS in B06-02; domain grants added with authorized use cases B06-03–06, DTO/client in B06-07.
 
@@ -76,3 +76,7 @@ Clinic's standalone npm dependencies and source stay intact. The monorepo's exis
 - Contact: set `ARAMA_CONTACT_KEYS` to a JSON keyring of independently generated 32-byte hex keys and `ARAMA_CONTACT_ACTIVE_KEY` to the current key ID. Keep old read keys while records reference them; do not commit keyrings. A record contact is a `fixture-...` string only. Leaving both unset keeps contact write disabled. No global phone search or real credential change.
 - Web: configure exact HTTPS loopback origin (`ARAMA_WEB_ORIGIN`), certificate and private key file paths (`ARAMA_WEB_TLS_CERT_FILE`, `ARAMA_WEB_TLS_KEY_FILE`) outside Git. Listener is real TLS in this mode. Do not use HTTP, proxy header trust, or cross-origin CORS. Web verify/refresh return only expiresAt/csrfToken; cookies are HttpOnly Secure SameSite=Strict. Browser obtains reload CSRF through same-origin GET /v1/auth/web/csrf with X-Arama-CSRF-Request:1; protected mutations/refresh/logout need Origin and X-CSRF-Token. Native bearer stays separate.
 - Integration tests generate temporary TLS certs with OpenSSL and validate HTTPS against that CA. For browser E2E, optionally point `ARAMA_TEST_BROWSER_BINARY` at an installed real Chromium executable (root Playwright package needed); otherwise this test is explicitly skipped. Actual browser run before B07, no production deployment.
+
+### B06-04a scheduling core (synthetic only)
+
+Run M015. The ten scheduling routes support scoped staff agenda/preview, service+provider validated booking and series creation, shift creation/update/list, exception and independent private block creation, single confirmation/cancel. No direct booking by P/G; requests and encounter/attendance remain for B06-04b. No pricing, payment, real contact or frontend integration enabled. See [B06-04a](../../docs/backend/B06-04a-SCHEDULE-CORE.md) for role scope, locking, known limitations, actual tests and next tasks.

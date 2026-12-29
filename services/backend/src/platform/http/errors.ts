@@ -16,6 +16,8 @@ const safeErrors: Readonly<Record<number, readonly [string, string]>> = {
   503: ['temporarily_unavailable', 'Temporarily unavailable'],
 }
 
+export class SlotUnavailableError extends HttpException { constructor(){super('Requested time is unavailable',409)} }
+
 @Catch()
 export class SafeHttpErrorFilter implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost): void {
@@ -25,7 +27,7 @@ export class SafeHttpErrorFilter implements ExceptionFilter {
     if (reply.sent) return
     const proposed = error instanceof HttpException ? error.getStatus() : 500
     const status = Object.hasOwn(safeErrors, proposed) ? proposed : 500
-    const [code, message] = safeErrors[status] ?? safeErrors[500]!
+    const [code, message] = error instanceof SlotUnavailableError ? ['slot_unavailable','Requested time is unavailable'] : safeErrors[status] ?? safeErrors[500]!
     if (status === 429) reply.header('retry-after', '30')
     // Never echo exception messages, raw URL, raw validation errors or request body.
     void reply.code(status).send({ code, message, correlationId: request.id })

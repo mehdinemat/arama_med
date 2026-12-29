@@ -68,7 +68,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     assert.equal((await q("SELECT count(*)::int n FROM permission_grant WHERE membership_id=$1 AND action_id IN ('service.read','service.manage','practitioner.profile.read','practitioner.profile.update')",[oldMember])).rows[0].n,4)
     assert(catalogResult.some(r=>r.migrationName==='012_iam_review_team'&&r.status==='Success'))
     assert(catalogResult.some(r=>r.migrationName==='013_catalog'&&r.status==='Success'))
-    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success']])
+    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success']])
     assert.equal((await q("SELECT convalidated FROM pg_constraint WHERE conname='contact_envelope_v1'")).rows[0].convalidated,true)
     assert.equal((await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:migrationUrl})).length,0)
     assert.equal((await q("SELECT count(*)::int n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='arama' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].n,83)
@@ -491,6 +491,102 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert.equal((await req('GET','/sites/'+privateSite+'/services',clinicManager)).status,404)
       for (const client of [identity,tenant])for (const table of ['site_service','service_offering','service_provider_assignment','practitioner_profile'])
         await assert.rejects(()=>client.query('SELECT * FROM arama.'+table),e=>e.code==='42501')
+    })
+    await t.test('B06-04a booking: atomic cross-workspace capacity, shift impact, masked conflict and history',async()=>{
+      const privateActor={token:therapist.accessToken,context:privateContext}, managerActor={token:clinicOwnerToken,context:ownerContext}
+      const p=(await q('SELECT pp.id FROM practitioner_profile pp JOIN account a ON a.person_id=pp.person_id WHERE a.id=$1',[therapistAccount])).rows[0].id
+      const privateMember=(await q('SELECT membership_id FROM actor_context WHERE id=$1',[privateContext])).rows[0].membership_id
+      await seed('Synthetic scheduler reception','fixture-schedule-reception')
+      const schedulingReception=(await login('fixture-schedule-reception')).accessToken
+      const receptionInvite=await req('POST','/workspaces/'+newClinic+'/invitations',{...managerActor,key:randomUUID(),payload:{recipient:'fixture-schedule-reception',role:'R',siteIds:[newSite],actionIds:['workspace.read','patient.identity.read','schedule.agenda.read','schedule.availability.preview','appointment.create','appointment.confirm','appointment.cancel_scope']}})
+      assert.equal(receptionInvite.status,200,JSON.stringify(receptionInvite.body))
+      assert.equal((await req('POST','/invitations/'+receptionInvite.body.id+'/accept',{token:schedulingReception,key:randomUUID(),payload:{token:invitations.get(receptionInvite.body.id).token}})).status,200)
+      const receptionContexts=await req('GET','/me/contexts',{token:schedulingReception})
+      const receptionActor={token:schedulingReception,context:receptionContexts.body.items.find(c=>c.workspaceId===newClinic).id}
+
+      const invite=await req('POST','/workspaces/'+newClinic+'/invitations',{...managerActor,key:randomUUID(),payload:{recipient:'fixture-therapist',role:'T',siteIds:[newSite],actionIds:['workspace.read','schedule.agenda.read','schedule.availability.preview']}})
+      assert.equal(invite.status,200,JSON.stringify(invite.body))
+      const accepted=await req('POST','/invitations/'+invite.body.id+'/accept',{token:therapist.accessToken,key:randomUUID(),payload:{token:invitations.get(invite.body.id).token}})
+      assert.equal(accepted.status,200,JSON.stringify(accepted.body))
+      const clinicMember=(await q("SELECT id FROM membership WHERE workspace_id=$1 AND account_id=$2 AND state='active'",[newClinic,therapistAccount])).rows[0].id
+      const privateService=(await q('SELECT service_id FROM site_service WHERE site_id=$1',[privateSite])).rows[0].service_id
+      const clinicService=(await q('SELECT service_id FROM site_service WHERE site_id=$1',[newSite])).rows[0].service_id
+      for(const [actor,siteId,membershipId,serviceId] of [[privateActor,privateSite,privateMember,privateService],[managerActor,newSite,clinicMember,clinicService]]){
+        const result=await req('POST','/services/'+serviceId+'/providers',{...actor,key:randomUUID(),payload:{siteId,membershipId,practitionerId:p,startsAt:new Date().toISOString()}})
+        assert.equal(result.status,200,JSON.stringify(result.body))
+      }
+      const future=new Date(Date.now()+7*86400000),date=future.toISOString().slice(0,10),weekday=future.getUTCDay()||7
+      const zone='Asia/Tehran',time=(day,hour)=>new Date(day+'T'+hour+':00+03:30').toISOString()
+      const later=(n)=>new Date(future.getTime()+n*86400000).toISOString().slice(0,10)
+      const shift={practitionerId:p,weekday,localStart:'08:00',localEnd:'16:00',effectiveFrom:date}
+      let shiftId
+      for(const [actor,siteId] of [[privateActor,privateSite],[managerActor,newSite]]){
+        const r=await req('POST','/sites/'+siteId+'/shifts',{...actor,key:randomUUID(),payload:shift})
+        assert.equal(r.status,200,JSON.stringify(r.body)); if(siteId===privateSite)shiftId=r.body.id
+      }
+      const payload=(siteId,recordId,serviceId,localTime,localDate=date)=>({siteId,recordId,serviceId,practitionerId:p,slot:{localDate,localTime,timezone:zone,startsAt:time(localDate,localTime),durationMinutes:45}})
+      const privateBooking=payload(privateSite,record.id,privateService,'09:00'),clinicBooking=payload(newSite,newRecord.id,clinicService,'09:00')
+      const book=(actor,payload,key=randomUUID())=>req('POST','/appointments',{...actor,key,payload})
+      assert.equal((await book(managerActor,privateBooking)).status,404)
+      assert.equal((await book({token:applicantToken,context:teamContext},clinicBooking)).status,404)
+      assert.equal((await book(privateActor,{...privateBooking,slot:{...privateBooking.slot,startsAt:time(date,'10:00')}})).status,422)
+      const preview=(actor,payload)=>req('POST','/availability/preview',{...actor,payload:{siteId:payload.siteId,recordId:payload.recordId,practitionerId:p,serviceId:payload.serviceId,from:date,to:date,durationMinutes:45}})
+      const beforePreview=await preview(privateActor,privateBooking);assert.equal(beforePreview.body.advisory,true);assert(beforePreview.body.windows.some(x=>Date.parse(x.startsAt)===Date.parse(time(date,'09:00'))))
+      const keys=[randomUUID(),randomUUID()], attempts=await Promise.all([book(privateActor,privateBooking,keys[0]),book(receptionActor,clinicBooking,keys[1])])
+      assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409],JSON.stringify(attempts))
+      const failed=attempts.find(r=>r.status===409);assert.equal(failed.body.code,'slot_unavailable');assert(!JSON.stringify(failed.body).includes(record.id))
+      const win=attempts.findIndex(r=>r.status===200),winner=attempts[win].body.items[0],actor=[privateActor,receptionActor][win],original=[privateBooking,clinicBooking][win]
+      assert.equal((await book(actor,original,keys[win])).body.items[0].id,winner.id)
+      assert.equal((await q('SELECT count(*)::int n FROM occupancy WHERE appointment_id=$1',[winner.id])).rows[0].n,2)
+      const loserPreview=await preview([managerActor,privateActor][win],[clinicBooking,privateBooking][win]);assert.equal(loserPreview.status,200,JSON.stringify(loserPreview.body));assert(!loserPreview.body.windows.some(x=>Date.parse(x.startsAt)===Date.parse(time(date,'09:00'))))
+      const privateBlock=await req('POST','/me/private-blocks',{...privateActor,key:randomUUID(),payload:{startsAt:time(date,'11:00'),endsAt:time(date,'11:45')}})
+      assert.equal(privateBlock.status,200,JSON.stringify(privateBlock.body));assert.equal((await book(managerActor,payload(newSite,newRecord.id,clinicService,'11:00'))).body.code,'slot_unavailable')
+      // Third weekly occurrence conflicts; earlier generated occurrences and charges roll back.
+      assert.equal((await req('POST','/me/private-blocks',{...privateActor,key:randomUUID(),payload:{startsAt:time(later(14),'12:00'),endsAt:time(later(14),'12:45')}})).status,200)
+      const before=(await q('SELECT count(*)::int n FROM appointment')).rows[0].n
+      const series=await book(managerActor,{...payload(newSite,newRecord.id,clinicService,'12:00'),recurrence:{kind:'weekly',count:3}})
+      assert.equal(series.status,409,JSON.stringify(series.body));assert.equal((await q('SELECT count(*)::int n FROM appointment')).rows[0].n,before)
+      const successful=await book(privateActor,{...payload(privateSite,record.id,privateService,'13:00'),recurrence:{kind:'weekly',count:2}})
+      assert.equal(successful.status,200,JSON.stringify(successful.body));assert.equal(successful.body.items.length,2)
+      const impact=await req('PATCH','/shifts/'+shiftId,{...privateActor,key:randomUUID(),revision:'1',payload:{...shift,localEnd:'12:00'}})
+      assert.equal(impact.status,409,JSON.stringify(impact.body))
+      const confirm=await req('POST','/appointments/'+winner.id+'/confirm',{...actor,key:randomUUID(),revision:'1',payload:{}})
+      assert.equal(confirm.status,200,JSON.stringify(confirm.body));assert.equal(confirm.body.state,'confirmed')
+      const cancel=await req('POST','/appointments/'+winner.id+'/cancel',{...actor,key:randomUUID(),revision:'2',payload:{scope:'one',reason:'patient_request'}})
+      assert.equal(cancel.status,200,JSON.stringify(cancel.body));assert.equal(cancel.body.items[0].state,'canceled')
+      assert.equal((await q('SELECT count(*)::int n FROM occupancy WHERE appointment_id=$1',[winner.id])).rows[0].n,0)
+      assert.equal((await q('SELECT count(*)::int n FROM appointment_event WHERE appointment_id=$1',[winner.id])).rows[0].n,3)
+      // Two providers may work concurrently, but a verified canonical subject
+      // shared between workspaces cannot be double-booked. Identity linking itself remains gated.
+      const sameSubject=(await q('SELECT subject_id FROM patient_record WHERE id=$1',[record.id])).rows[0].subject_id
+      const linked=await ins("INSERT INTO patient_record(workspace_id,subject_id,display_name,search_key,created_by,state) VALUES($1,$2,'Synthetic linked subject','synthetic linked subject',$3,'active')",[newClinic,sameSubject,clinicOwner])
+      await q("INSERT INTO patient_site_access(workspace_id,record_id,site_id,reason) VALUES($1,$2,$3,'registration')",[newClinic,linked,newSite])
+      assert.equal((await req('POST','/sites/'+newSite+'/shifts',{...managerActor,key:randomUUID(),payload:{...shift,practitionerId:profileId}})).status,200)
+      const subjectConflict=await book(managerActor,{...payload(newSite,linked,clinicService,'13:00'),practitionerId:profileId})
+      assert.equal(subjectConflict.body.code,'slot_unavailable')
+      const different=await book(managerActor,{...payload(newSite,newRecord.id,clinicService,'13:00'),practitionerId:profileId})
+      assert.equal(different.status,200,JSON.stringify(different.body))
+      // Travel policies are seeded by the disposable harness; mutation remains gated.
+      await q('INSERT INTO travel_policy(workspace_id,site_id,buffer_minutes) VALUES($1,$2,15)',[practice.id,privateSite])
+      assert.equal((await book(managerActor,payload(newSite,newRecord.id,clinicService,'13:45'))).body.code,'slot_unavailable')
+      const travelOk=await book(managerActor,payload(newSite,newRecord.id,clinicService,'14:00'))
+      assert.equal(travelOk.status,200,JSON.stringify(travelOk.body))
+      const exceptionConflict=await req('POST','/sites/'+privateSite+'/availability-exceptions',{...privateActor,key:randomUUID(),payload:{practitionerId:p,kind:'leave',startsAt:time(date,'13:00'),endsAt:time(date,'14:00')}})
+      assert.equal(exceptionConflict.body.code,'slot_unavailable')
+      const exception=await req('POST','/sites/'+privateSite+'/availability-exceptions',{...privateActor,key:randomUUID(),payload:{practitionerId:p,kind:'break',startsAt:time(date,'15:00'),endsAt:time(date,'15:45')}})
+      assert.equal(exception.status,200,JSON.stringify(exception.body));assert.equal((await book(privateActor,payload(privateSite,record.id,privateService,'15:00'))).body.code,'slot_unavailable')
+      const rv=await req('POST','/memberships/'+clinicMember+'/revoke',{...managerActor,key:randomUUID(),revision:'1',payload:{reason:'relationship_ended'}})
+      assert.equal(rv.status,200,JSON.stringify(rv.body))
+      assert.equal((await book(managerActor,payload(newSite,newRecord.id,clinicService,'15:00'))).status,404)
+      const old=travelOk.body.items[0]
+      assert.equal((await q('SELECT state FROM appointment WHERE id=$1',[old.id])).rows[0].state,'scheduled')
+      assert.equal((await q('SELECT count(*)::int n FROM occupancy WHERE appointment_id=$1',[old.id])).rows[0].n,2)
+      assert.equal((await req('POST','/appointments/'+old.id+'/confirm',{...managerActor,key:randomUUID(),revision:'1',payload:{}})).status,404)
+      assert.equal((await req('POST','/appointments/'+old.id+'/cancel',{...managerActor,key:randomUUID(),revision:'1',payload:{scope:'one',reason:'provider_unavailable'}})).status,200)
+      assert.equal((await q("SELECT count(*)::int n FROM visit_charge WHERE appointment_id=$1 AND state='needs_policy' AND base_minor IS NULL",[old.id])).rows[0].n,1)
+      const agenda=await req('GET','/agenda?from='+date+'&to='+date,managerActor);assert.equal(agenda.status,200,JSON.stringify(agenda.body));assert(!JSON.stringify(agenda.body).includes(record.id))
+      for(const client of [identity,tenant])for(const table of ['appointment','occupancy','private_block','resource_guard'])await assert.rejects(()=>client.query('SELECT * FROM arama.'+table),e=>e.code==='42501')
+      await assert.rejects(()=>tenant.query("SELECT arama.b604_available(NULL,NULL,NULL,now(),now(),'UTC','online')"),e=>e.code==='42501')
     })
     await t.test('encrypted record contacts: retry, record binding, rotation, projections and fail-closed tamper',async()=>{
       const actor={token:therapist.accessToken,context:privateContext},path='/sites/'+privateSite+'/records'
