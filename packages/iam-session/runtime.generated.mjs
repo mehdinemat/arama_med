@@ -14947,7 +14947,7 @@ function movementReviewAmount(amount, reason, cap) {
 var movementCap = (r, mode) => mode === "refund" ? r.refundAvailableMinor : mode === "decrease" ? r.correctionDecreaseAvailableMinor : r.correctionIncreaseAvailableMinor;
 
 // packages/iam-session/src/domain.ts
-var patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T", finance = (c) => staff(c) || c.role === "F", communications = (c) => patient(c) || therapist(c);
+var delegatedActions = ["schedule.agenda.read", "schedule.availability.preview", "schedule.shift.read", "schedule.shift.change", "appointment.confirm", "booking_request.read"], patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T", finance = (c) => staff(c) || c.role === "F", communications = (c) => patient(c) || therapist(c);
 function need(value) {
   if (value == null) throw new ApiError("invalid_input");
   return value;
@@ -14972,6 +14972,27 @@ async function pages(next) {
     seen.add(data.nextCursor), cursor = data.nextCursor;
   }
   throw new ApiError("http", 422, "limit_exceeded");
+}
+function validDate2(value) {
+  let v = latinDigits(value.trim()), n = Date.parse(v);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || !Number.isFinite(n) || new Date(n).toISOString().slice(0, 10) !== v || v > "2100-01-01") throw new ApiError("invalid_input");
+  return v;
+}
+function checkedShift(i, practitionerId) {
+  let localStart = latinDigits(i.localStart.trim()), localEnd = latinDigits(i.localEnd.trim()), effectiveFrom = validDate2(i.effectiveFrom), effectiveTo = i.effectiveTo?.trim() ? validDate2(i.effectiveTo) : void 0;
+  if (!Number.isInteger(i.weekday) || i.weekday < 1 || i.weekday > 7 || !/^([01]\d|2[0-3]):[0-5]\d$/.test(localStart) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(localEnd) || localEnd <= localStart || effectiveTo && effectiveTo < effectiveFrom) throw new ApiError("invalid_input");
+  return { practitionerId, weekday: i.weekday, localStart, localEnd, effectiveFrom, ...effectiveTo ? { effectiveTo } : {} };
+}
+function checkedPlanDates(i) {
+  let title = i.title.trim(), effectiveFrom = validDate2(i.effectiveFrom), effectiveTo = validDate2(i.effectiveTo);
+  if (!title || effectiveTo < effectiveFrom) throw new ApiError("invalid_input");
+  return { title, effectiveFrom, effectiveTo };
+}
+function matchesPlan(body, result) {
+  return result.title === body.title && result.effectiveFrom === body.effectiveFrom && result.effectiveTo === body.effectiveTo && result.timezone === body.timezone && result.items.length === body.items.length && result.items.every((x, j) => {
+    let y = body.items[j];
+    return ("exerciseVersionId" in x ? x.exerciseVersionId : x.exercise.versionId) === y.exerciseVersionId && [...x.weekdays].sort().join(",") === [...y.weekdays].sort().join(",") && x.instructions === y.instructions && ["repetitions", "sets", "durationSeconds"].every((k) => x.dose[k] === y.dose[k]);
+  });
 }
 function recordId(c, d) {
   return patient(c) ? need(c.recordId) : need(d.record).id;
@@ -15003,7 +15024,7 @@ function slotFrom(window, preview) {
 async function readDomain(api, c, d, i, guard = () => {
 }) {
   let contextId = c.id;
-  switch (permit(patient(c) || finance(c)), (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind !== "movementReview" && i.kind !== "movementReviewCancel" && (d = { ...d, movementReview: void 0 }), i.kind !== "cashDayReceipts" && (d = { ...d, dayReceiptView: void 0 }), i.kind) {
+  switch (permit(patient(c) || finance(c)), d = { ...d, adminReview: void 0 }, (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind !== "movementReview" && i.kind !== "movementReviewCancel" && (d = { ...d, movementReview: void 0 }), i.kind !== "cashDayReceipts" && (d = { ...d, dayReceiptView: void 0 }), i.kind) {
     case "bookingStart": {
       permit(staff(c));
       let sites = await pages((q) => (guard(), api.call("sites", { contextId, id: need(c.workspaceId), query: q })));
@@ -15173,8 +15194,65 @@ async function readDomain(api, c, d, i, guard = () => {
       return permit(staff(c)), { ...d, providers: await pages((q) => api.call("providers", { contextId, id: need(d.service).id, query: q })), preview: void 0 };
     case "bookingOptions":
       return permit(patient(c)), { ...d, bookingOptions: await pages((q) => api.call("patientBookingOptions", { contextId, query: q })) };
-    case "shifts":
-      return permit(staff(c)), { ...d, shifts: await pages((q) => api.call("scheduleShifts", { contextId, id: siteId(d), query: q })) };
+    case "shifts": {
+      permit(staff(c));
+      let id = siteId(d), shifts = await pages((q) => (guard(), api.call("scheduleShifts", { contextId, id, query: q })));
+      if (guard(), shifts.some((x) => x.siteId !== id)) throw new ApiError("invalid_response");
+      return { ...d, shifts };
+    }
+    case "adminReviewCancel":
+      return d;
+    case "shiftCreateReview": {
+      permit(staff(c));
+      let id = siteId(d);
+      return permit(!!d.shifts?.some((x) => x.siteId === id && x.practitionerId === i.practitionerId) || !!d.providers?.some((x) => x.siteId === id && x.practitionerId === i.practitionerId && !x.revokedAt)), { ...d, adminReview: { kind: "shiftCreate", siteId: id, body: checkedShift(i, i.practitionerId) } };
+    }
+    case "shiftUpdateReview": {
+      permit(staff(c));
+      let id = siteId(d), shift = checked(d.shifts, i.id);
+      permit(shift.siteId === id);
+      let body = checkedShift(i, shift.practitionerId);
+      guard();
+      let impact = await api.call("scheduleShiftImpact", { contextId, id: shift.id, body: { ...body, revision: shift.revision } });
+      if (guard(), impact.revision !== shift.revision || !impact.advisory) throw new ApiError("invalid_response");
+      return { ...d, adminReview: { kind: "shiftUpdate", siteId: id, id: shift.id, revision: shift.revision, body, impact } };
+    }
+    case "memberships": {
+      permit(c.role === "M");
+      let id = need(c.workspaceId), memberships = await pages((q) => (guard(), api.call("memberships", { contextId, id, query: q })));
+      if (guard(), memberships.some((m) => m.workspaceId !== id)) throw new ApiError("invalid_response");
+      return { ...d, memberships };
+    }
+    case "permissionReview": {
+      permit(c.role === "M" && !c.siteId);
+      let member = checked(d.memberships, i.id), site = checked(d.sites, i.siteId);
+      if (permit(member.workspaceId === c.workspaceId && member.status === "active" && member.siteIds.includes(site.id)), !delegatedActions.some((x) => x === i.actionId) || !["grant", "revoke"].includes(i.mode) || !i.reason.trim()) throw new ApiError("invalid_input");
+      let body = { siteIds: [site.id], reason: i.reason.trim(), ...i.mode === "grant" ? { grantActionIds: [i.actionId] } : { revokeActionIds: [i.actionId] } };
+      return { ...d, adminReview: { kind: "permissions", id: member.id, revision: member.revision, displayName: member.displayName, siteName: site.name, body } };
+    }
+    case "draftEditReview": {
+      permit(therapist(c));
+      let draft = need(d.draft);
+      permit(draft.caseId === caseId(d));
+      let selected = i.itemId ? need(draft.items.find((x) => x.itemId === i.itemId)) : void 0;
+      if (i.remove && !selected) throw new ApiError("invalid_input");
+      if (i.weekdays && (i.weekdays.length === 0 || new Set(i.weekdays).size !== i.weekdays.length || i.weekdays.some((x) => !Number.isInteger(x) || x < 1 || x > 7))) throw new ApiError("invalid_input");
+      if (i.repetitions !== void 0 && (!Number.isInteger(i.repetitions) || i.repetitions < 1 || i.repetitions > 1e3)) throw new ApiError("invalid_input");
+      let items = draft.items.filter((x) => !(i.remove && selected?.itemId === x.itemId)).map((x) => {
+        let editing = selected?.itemId === x.itemId, instructions = editing && i.instructions !== void 0 ? i.instructions.trim() : x.instructions;
+        return { exerciseVersionId: x.exerciseVersionId, weekdays: editing && i.weekdays ? [...i.weekdays] : [...x.weekdays], dose: { ...x.dose, ...editing && i.repetitions !== void 0 ? { repetitions: i.repetitions } : {} }, ...instructions ? { instructions } : {} };
+      });
+      if (!items.length) throw new ApiError("invalid_input");
+      return { ...d, adminReview: { kind: "draftEdit", id: draft.id, revision: draft.revision, body: { ...checkedPlanDates(i), timezone: draft.timezone, items } } };
+    }
+    case "planRenewReview": {
+      permit(therapist(c));
+      let plan = need(d.plan);
+      checked(d.plans, plan.id);
+      let body = { ...checkedPlanDates(i), timezone: plan.timezone, items: plan.items.map((x) => ({ exerciseVersionId: x.exercise.versionId, weekdays: [...x.weekdays], dose: { ...x.dose }, ...x.instructions ? { instructions: x.instructions } : {} })) };
+      if (!body.items.length) throw new ApiError("invalid_input");
+      return { ...d, adminReview: { kind: "planRenew", id: plan.id, revision: plan.planRevision, body } };
+    }
     case "blocks":
       return permit(therapist(c)), { ...d, blocks: await pages((q) => api.call("scheduleBlocks", { contextId, query: q })) };
     case "preview": {
@@ -15311,8 +15389,54 @@ async function readDomain(api, c, d, i, guard = () => {
   }
 }
 function prepareDomain(c, d, i) {
-  let contextId = c.id, done = (patch, receipt) => ({ ...d, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
+  let contextId = c.id, done = (patch, receipt) => ({ ...d, adminReview: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
   switch (permit(patient(c) || finance(c)), i.kind) {
+    case "shiftCreateReviewed":
+    case "shiftUpdateReviewed": {
+      permit(staff(c));
+      let r = need(d.adminReview);
+      if (r.kind !== "shiftCreate" && r.kind !== "shiftUpdate") throw new ApiError("invalid_input");
+      return permit(r.siteId === siteId(d) && i.kind === "shiftCreateReviewed" == (r.kind === "shiftCreate")), r.kind === "shiftUpdate" && permit(r.impact.canApply && r.impact.affectedCount === 0 && checked(d.shifts, r.id).revision === r.revision), async (api, key) => {
+        let x = r.kind === "shiftCreate" ? await api.call("scheduleShiftCreate", { contextId, id: r.siteId, idempotencyKey: key, body: r.body }) : await api.call("scheduleShiftUpdate", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: r.body });
+        if (x.siteId !== r.siteId || x.practitionerId !== r.body.practitionerId || r.kind === "shiftUpdate" && x.id !== r.id || x.weekday !== r.body.weekday || x.localStart !== r.body.localStart || x.localEnd !== r.body.localEnd || x.effectiveFrom !== r.body.effectiveFrom || x.effectiveTo !== r.body.effectiveTo) throw new ApiError("invalid_response", void 0, void 0, void 0, void 0, !0);
+        return done({ shifts: void 0, agenda: void 0, requests: void 0 }, "شیفت در سرور ذخیره شد؛ شیفت‌ها را دوباره دریافت کنید.");
+      };
+    }
+    case "permissionReviewed": {
+      permit(c.role === "M" && !c.siteId);
+      let r = need(d.adminReview);
+      if (r.kind !== "permissions") throw new ApiError("invalid_input");
+      let member = checked(d.memberships, r.id);
+      return permit(member.revision === r.revision && member.status === "active" && member.workspaceId === c.workspaceId && r.body.siteIds.every((id) => member.siteIds.includes(id) && d.sites?.some((s) => s.id === id))), async (api, key) => {
+        let result = await api.call("permissions", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: r.body });
+        if (result.id !== r.id || result.workspaceId !== c.workspaceId || result.status !== "active" || result.revision === r.revision || result.siteIds.length !== r.body.siteIds.length || !r.body.siteIds.every((id) => result.siteIds.includes(id))) throw new ApiError("invalid_response", void 0, void 0, void 0, void 0, !0);
+        return done({ memberships: void 0 }, "درخواست تغییر دسترسی در سرور ثبت شد؛ فهرست را تازه کنید.");
+      };
+    }
+    case "draftEditReviewed":
+    case "planRenewReviewed": {
+      permit(therapist(c));
+      let r = need(d.adminReview);
+      if (r.kind !== "draftEdit" && r.kind !== "planRenew") throw new ApiError("invalid_input");
+      if (permit(i.kind === "draftEditReviewed" == (r.kind === "draftEdit")), r.kind === "draftEdit") {
+        let draft = need(d.draft);
+        permit(draft.id === r.id && draft.revision === r.revision && draft.caseId === caseId(d));
+      } else {
+        let plan = need(d.plan);
+        permit(plan.id === r.id && plan.planRevision === r.revision), checked(d.plans, r.id);
+      }
+      return async (api, key) => {
+        let opt = { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: r.body };
+        if (r.kind === "draftEdit") {
+          let draft = await api.call("planPatch", opt);
+          if (draft.id !== r.id || draft.caseId !== caseId(d) || draft.revision === r.revision || !matchesPlan(r.body, draft)) throw new ApiError("invalid_response", void 0, void 0, void 0, void 0, !0);
+          return done({ draft, drafts: void 0 }, "تغییر پیش‌نویس ذخیره شد؛ هنوز منتشر نشده است.");
+        }
+        let plan = await api.call("planRenew", opt);
+        if (plan.id !== r.id || plan.planRevision === r.revision || !matchesPlan(r.body, plan)) throw new ApiError("invalid_response", void 0, void 0, void 0, void 0, !0);
+        return done({ plan: void 0, plans: void 0, drafts: void 0, draft: void 0, occurrences: void 0, progress: void 0 }, "تمدید در سرور منتشر شد؛ فهرست برنامه‌ها را تازه کنید.");
+      };
+    }
     case "bookReviewed": {
       permit(staff(c));
       let b = need(d.booking), p = need(b.preview), slot = need(b.review);
@@ -15602,6 +15726,11 @@ function prepareDomain(c, d, i) {
 
 // packages/iam-session/src/recovery.ts
 var commandKinds = {
+  shiftCreateReviewed: "schShiftCreate",
+  shiftUpdateReviewed: "schShiftUpdate",
+  permissionReviewed: "membershipPermissions",
+  draftEditReviewed: "carePlanPatch",
+  planRenewReviewed: "carePlanRenew",
   bookReviewed: "schBook",
   cashCloseReviewed: "finCashClose",
   newRequestLocal: "schRequestCreate",

@@ -1,8 +1,8 @@
 // B07-02: bounded, context-scoped synthetic projections. No demo storage or optimistic writes.
 import {ApiError, type AramaClient, type Result, type CallOptions} from '../../api-client/src/index'
-import {cashReviewAmounts,dayAt,localWindow,movementCap,movementReviewAmount,type CashMovementMode} from './flow-format'
+import {cashReviewAmounts,dayAt,latinDigits,localWindow,movementCap,movementReviewAmount,type CashMovementMode} from './flow-format'
 export type Context=Result<'contexts'>['items'][number]
-type Item<K extends 'sites'|'records'|'agenda'|'bookingRequests'|'services'|'providers'|'recordCases'|'caseDrafts'|'plans'|'planOccurrences'|'exerciseList'|'goals'|'notes'|'patientBookingOptions'|'scheduleShifts'|'scheduleBlocks'|'conversationCases'|'conversations'|'conversationPeers'|'messages'|'notifications'|'notificationPreferences'|'reminders'|'followups'|'checkoutReceipts'|'finChargeReceipts'|'finDayReceipts'|'finCashList'|'checkoutList'>=Result<K>['items'][number]
+type Item<K extends 'sites'|'records'|'agenda'|'bookingRequests'|'services'|'providers'|'recordCases'|'caseDrafts'|'plans'|'planOccurrences'|'exerciseList'|'goals'|'notes'|'patientBookingOptions'|'scheduleShifts'|'memberships'|'scheduleBlocks'|'conversationCases'|'conversations'|'conversationPeers'|'messages'|'notifications'|'notificationPreferences'|'reminders'|'followups'|'checkoutReceipts'|'finChargeReceipts'|'finDayReceipts'|'finCashList'|'checkoutList'>=Result<K>['items'][number]
 type CheckoutMode=CallOptions<'checkoutTermsSet'>['body']['mode']
 type DateRange={from:string;to:string}
 type HomeSnapshot={range:DateRange;appointments?:number;pendingRequests?:number;plans?:number;unread?:number;followups?:number;sites?:number}
@@ -18,8 +18,17 @@ type BookingFlow={
 }
 type MovementReview={source:Item<'finChargeReceipts'>;mode:CashMovementMode;amountMinor:string;reason:string}
 type CashReview={day:Item<'finCashList'>}&ReturnType<typeof cashReviewAmounts>
+type ShiftFields=Omit<CallOptions<'scheduleShiftCreate'>['body'],'practitionerId'>
+type PlanBody=CallOptions<'planPatch'>['body']
+export const delegatedActions=['schedule.agenda.read','schedule.availability.preview','schedule.shift.read','schedule.shift.change','appointment.confirm','booking_request.read'] as const
+type AdminReview=
+ |{kind:'shiftCreate';siteId:string;body:CallOptions<'scheduleShiftCreate'>['body']}
+ |{kind:'shiftUpdate';siteId:string;id:string;revision:string;body:CallOptions<'scheduleShiftUpdate'>['body'];impact:Result<'scheduleShiftImpact'>}
+ |{kind:'permissions';id:string;revision:string;displayName:string;siteName:string;body:CallOptions<'permissions'>['body']}
+ |{kind:'draftEdit';id:string;revision:string;body:PlanBody}
+ |{kind:'planRenew';id:string;revision:string;body:PlanBody}
 export type DomainState={
-  booking?:BookingFlow;cashReview?:CashReview;movementReview?:MovementReview;dayReceiptView?:{day:Item<'finCashList'>;items:Item<'finDayReceipts'>[]};checkoutAnchor?:{appointmentId:string;chargeId:string};lastCashReceipt?:Result<'finPayment'>;todayPlans?:Item<'plans'>[];home?:HomeSnapshot;range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
+  adminReview?:AdminReview;memberships?:Item<'memberships'>[];booking?:BookingFlow;cashReview?:CashReview;movementReview?:MovementReview;dayReceiptView?:{day:Item<'finCashList'>;items:Item<'finDayReceipts'>[]};checkoutAnchor?:{appointmentId:string;chargeId:string};lastCashReceipt?:Result<'finPayment'>;todayPlans?:Item<'plans'>[];home?:HomeSnapshot;range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
   agenda?:Item<'agenda'>[];requests?:Item<'bookingRequests'>[];services?:Item<'services'>[];service?:Item<'services'>;providers?:Item<'providers'>[];
   bookingOptions?:Item<'patientBookingOptions'>[];preview?:Preview;shifts?:Item<'scheduleShifts'>[];blocks?:Item<'scheduleBlocks'>[];
   cases?:Item<'recordCases'>[];careCase?:Item<'recordCases'>;exercises?:Item<'exerciseList'>[];goals?:Item<'goals'>[];
@@ -32,6 +41,12 @@ export type DomainState={
   progress?:Result<'progress'>;notes?:Item<'notes'>[];receipt?:string;
 }
 export type ReadIntent=
+ |{kind:'memberships'|'adminReviewCancel'}
+ |({kind:'shiftCreateReview';practitionerId:string}&ShiftFields)
+ |({kind:'shiftUpdateReview';id:string}&ShiftFields)
+ |{kind:'permissionReview';id:string;siteId:string;actionId:string;mode:'grant'|'revoke';reason:string}
+ |{kind:'draftEditReview';title:string;effectiveFrom:string;effectiveTo:string;itemId?:string;remove?:boolean;weekdays?:number[];repetitions?:number;instructions?:string}
+ |{kind:'planRenewReview';title:string;effectiveFrom:string;effectiveTo:string}
  |{kind:'bookingStart'|'bookingCheckout'|'todayList'}
  |{kind:'bookingSite'|'bookingRecord'|'bookingService'|'todayPlan';id:string}
  |{kind:'bookingSearch';q?:string}
@@ -55,6 +70,7 @@ export type ReadIntent=
  |{kind:'refreshProjection';projectionKey:'agenda'|'notifications'|'conversations'|'finance.charges'|'finance.cash'}
  |{kind:'preview';purpose:'book'|'reschedule'|'approve';practitionerId?:string;targetId?:string;range:DateRange;duration:Duration}
 export type Mutation=
+ |{kind:'shiftCreateReviewed'|'shiftUpdateReviewed'|'permissionReviewed'|'draftEditReviewed'|'planRenewReviewed'}
  |{kind:'bookReviewed'|'cashCloseReviewed'|'cashRefundReviewed'|'cashCorrectionReviewed'}
  |{kind:'newRequestLocal';optionId:string;day:string;from:string;to:string}
  |{kind:'changeRequestLocal';id:string;day:string;from:string;to:string}
@@ -114,6 +130,29 @@ async function pages<T>(next:(q:{limit:number;cursor?:string})=>Promise<{items:T
  }
  throw new ApiError('http',422,'limit_exceeded')
 }
+function validDate(value:string){
+ const v=latinDigits(value.trim()),n=Date.parse(v)
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(n)||new Date(n).toISOString().slice(0,10)!==v||v>'2100-01-01')throw new ApiError('invalid_input')
+ return v
+}
+function checkedShift(i:ShiftFields,practitionerId:string){
+ const localStart=latinDigits(i.localStart.trim()),localEnd=latinDigits(i.localEnd.trim()),effectiveFrom=validDate(i.effectiveFrom),effectiveTo=i.effectiveTo?.trim()?validDate(i.effectiveTo):undefined
+ if(!Number.isInteger(i.weekday)||i.weekday<1||i.weekday>7||!/^([01]\d|2[0-3]):[0-5]\d$/.test(localStart)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(localEnd)||localEnd<=localStart||(effectiveTo&&effectiveTo<effectiveFrom))throw new ApiError('invalid_input')
+ return {practitionerId,weekday:i.weekday,localStart,localEnd,effectiveFrom,...(effectiveTo?{effectiveTo}:{})}
+}
+function checkedPlanDates(i:{title:string;effectiveFrom:string;effectiveTo:string}){
+ const title=i.title.trim(),effectiveFrom=validDate(i.effectiveFrom),effectiveTo=validDate(i.effectiveTo)
+ if(!title||effectiveTo<effectiveFrom)throw new ApiError('invalid_input')
+ return {title,effectiveFrom,effectiveTo}
+}
+function matchesPlan(body:PlanBody,result:Result<'planDraft'>|Result<'planPublished'>){
+ return result.title===body.title&&result.effectiveFrom===body.effectiveFrom&&result.effectiveTo===body.effectiveTo&&result.timezone===body.timezone&&result.items.length===body.items.length&&result.items.every((x,j)=>{
+   const y=body.items[j]
+   return ('exerciseVersionId' in x?x.exerciseVersionId:x.exercise.versionId)===y.exerciseVersionId&&
+     [...x.weekdays].sort().join(',')===[...y.weekdays].sort().join(',')&&
+     x.instructions===y.instructions&&(['repetitions','sets','durationSeconds'] as const).every(k=>x.dose[k]===y.dose[k])
+ })
+}
 function recordId(c:Context,d:DomainState){return patient(c)?need(c.recordId):need(d.record).id}
 function siteId(d:DomainState){return need(d.site).id}
 function caseId(d:DomainState){return need(d.careCase).id}
@@ -135,6 +174,7 @@ function slotFrom(window:Window,preview:Preview):Slot{
 export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadIntent,guard:()=>void=()=>{}):Promise<DomainState>{
  const contextId=c.id
  permit(patient(c)||finance(c))
+ d={...d,adminReview:undefined}
  if(!i.kind.startsWith('booking')||i.kind==='bookingOptions')d={...d,booking:undefined}
  if(i.kind!=='cashReview'&&i.kind!=='cashReviewCancel')d={...d,cashReview:undefined}
  if(i.kind!=='movementReview'&&i.kind!=='movementReviewCancel')d={...d,movementReview:undefined}
@@ -278,7 +318,51 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
   case 'service':permit(finance(c));return {...d,service:checked(d.services,i.id),providers:undefined,preview:undefined,checkoutTerms:undefined}
   case 'providers':permit(staff(c));return {...d,providers:await pages(q=>api.call('providers',{contextId,id:need(d.service).id,query:q})),preview:undefined}
   case 'bookingOptions':permit(patient(c));return {...d,bookingOptions:await pages(q=>api.call('patientBookingOptions',{contextId,query:q}))}
-  case 'shifts':permit(staff(c));return {...d,shifts:await pages(q=>api.call('scheduleShifts',{contextId,id:siteId(d),query:q}))}
+  case 'shifts':{permit(staff(c));const id=siteId(d),shifts=await pages(q=>{guard();return api.call('scheduleShifts',{contextId,id,query:q})});guard();if(shifts.some(x=>x.siteId!==id))throw new ApiError('invalid_response');return {...d,shifts}}
+  case 'adminReviewCancel':return d
+  case 'shiftCreateReview':{
+   permit(staff(c));const id=siteId(d)
+   permit(!!d.shifts?.some(x=>x.siteId===id&&x.practitionerId===i.practitionerId)||!!d.providers?.some(x=>x.siteId===id&&x.practitionerId===i.practitionerId&&!x.revokedAt))
+   return {...d,adminReview:{kind:'shiftCreate',siteId:id,body:checkedShift(i,i.practitionerId)}}
+  }
+  case 'shiftUpdateReview':{
+   permit(staff(c));const id=siteId(d),shift=checked(d.shifts,i.id);permit(shift.siteId===id)
+   const body=checkedShift(i,shift.practitionerId)
+   guard();const impact=await api.call('scheduleShiftImpact',{contextId,id:shift.id,body:{...body,revision:shift.revision}});guard()
+   if(impact.revision!==shift.revision||!impact.advisory)throw new ApiError('invalid_response')
+   return {...d,adminReview:{kind:'shiftUpdate',siteId:id,id:shift.id,revision:shift.revision,body,impact}}
+  }
+  case 'memberships':{
+   permit(c.role==='M');const id=need(c.workspaceId),memberships=await pages(q=>{guard();return api.call('memberships',{contextId,id,query:q})});guard()
+   if(memberships.some(m=>m.workspaceId!==id))throw new ApiError('invalid_response')
+   return {...d,memberships}
+  }
+  case 'permissionReview':{
+   permit(c.role==='M'&&!c.siteId);const member=checked(d.memberships,i.id),site=checked(d.sites,i.siteId)
+   permit(member.workspaceId===c.workspaceId&&member.status==='active'&&member.siteIds.includes(site.id))
+   if(!delegatedActions.some(x=>x===i.actionId)||!['grant','revoke'].includes(i.mode)||!i.reason.trim())throw new ApiError('invalid_input')
+   const body={siteIds:[site.id],reason:i.reason.trim(),...(i.mode==='grant'?{grantActionIds:[i.actionId]}:{revokeActionIds:[i.actionId]})}
+   return {...d,adminReview:{kind:'permissions',id:member.id,revision:member.revision,displayName:member.displayName,siteName:site.name,body}}
+  }
+  case 'draftEditReview':{
+   permit(therapist(c));const draft=need(d.draft);permit(draft.caseId===caseId(d))
+   const selected=i.itemId?need(draft.items.find(x=>x.itemId===i.itemId)):undefined
+   if(i.remove&&!selected)throw new ApiError('invalid_input')
+   if(i.weekdays&&(i.weekdays.length===0||new Set(i.weekdays).size!==i.weekdays.length||i.weekdays.some(x=>!Number.isInteger(x)||x<1||x>7)))throw new ApiError('invalid_input')
+   if(i.repetitions!==undefined&&(!Number.isInteger(i.repetitions)||i.repetitions<1||i.repetitions>1000))throw new ApiError('invalid_input')
+   const items=draft.items.filter(x=>!(i.remove&&selected?.itemId===x.itemId)).map(x=>{
+    const editing=selected?.itemId===x.itemId, instructions=editing&&i.instructions!==undefined?i.instructions.trim():x.instructions
+    return {exerciseVersionId:x.exerciseVersionId,weekdays:editing&&i.weekdays?[...i.weekdays]:[...x.weekdays],dose:{...x.dose,...(editing&&i.repetitions!==undefined?{repetitions:i.repetitions}:{})},...(instructions?{instructions}:{})}
+   })
+   if(!items.length)throw new ApiError('invalid_input')
+   return {...d,adminReview:{kind:'draftEdit',id:draft.id,revision:draft.revision,body:{...checkedPlanDates(i),timezone:draft.timezone,items}}}
+  }
+  case 'planRenewReview':{
+   permit(therapist(c));const plan=need(d.plan);checked(d.plans,plan.id)
+   const body={...checkedPlanDates(i),timezone:plan.timezone,items:plan.items.map(x=>({exerciseVersionId:x.exercise.versionId,weekdays:[...x.weekdays],dose:{...x.dose},...(x.instructions?{instructions:x.instructions}:{})}))}
+   if(!body.items.length)throw new ApiError('invalid_input')
+   return {...d,adminReview:{kind:'planRenew',id:plan.id,revision:plan.planRevision,body}}
+  }
   case 'blocks':permit(therapist(c));return {...d,blocks:await pages(q=>api.call('scheduleBlocks',{contextId,query:q}))}
   case 'preview':{
     permit(staff(c));const range=days(i.range),duration=i.duration
@@ -357,9 +441,47 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
 // session's pending command closure. No new key on retry, no optimistic projection changes.
 export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClient,key:string)=>Promise<DomainState>{
  const contextId=c.id
- const done=(patch:Partial<DomainState>,receipt:string):DomainState=>({...d,home:undefined,booking:undefined,cashReview:undefined,movementReview:undefined,dayReceiptView:undefined,lastCashReceipt:undefined,preview:undefined,...patch,receipt})
+ const done=(patch:Partial<DomainState>,receipt:string):DomainState=>({...d,adminReview:undefined,home:undefined,booking:undefined,cashReview:undefined,movementReview:undefined,dayReceiptView:undefined,lastCashReceipt:undefined,preview:undefined,...patch,receipt})
  permit(patient(c)||finance(c))
  switch(i.kind){
+  case 'shiftCreateReviewed':case 'shiftUpdateReviewed':{
+   permit(staff(c));const r=need(d.adminReview)
+   if(r.kind!=='shiftCreate'&&r.kind!=='shiftUpdate')throw new ApiError('invalid_input')
+   permit(r.siteId===siteId(d)&&(i.kind==='shiftCreateReviewed')===(r.kind==='shiftCreate'))
+   if(r.kind==='shiftUpdate')permit(r.impact.canApply&&r.impact.affectedCount===0&&checked(d.shifts,r.id).revision===r.revision)
+   return async(api,key)=>{
+    const x=r.kind==='shiftCreate'?await api.call('scheduleShiftCreate',{contextId,id:r.siteId,idempotencyKey:key,body:r.body}):await api.call('scheduleShiftUpdate',{contextId,id:r.id,revision:r.revision,idempotencyKey:key,body:r.body})
+    if(x.siteId!==r.siteId||x.practitionerId!==r.body.practitionerId||(r.kind==='shiftUpdate'&&x.id!==r.id)||x.weekday!==r.body.weekday||x.localStart!==r.body.localStart||x.localEnd!==r.body.localEnd||x.effectiveFrom!==r.body.effectiveFrom||x.effectiveTo!==r.body.effectiveTo)throw new ApiError('invalid_response',undefined,undefined,undefined,undefined,true)
+    return done({shifts:undefined,agenda:undefined,requests:undefined},'شیفت در سرور ذخیره شد؛ شیفت‌ها را دوباره دریافت کنید.')
+   }
+  }
+  case 'permissionReviewed':{
+   permit(c.role==='M'&&!c.siteId);const r=need(d.adminReview);if(r.kind!=='permissions')throw new ApiError('invalid_input')
+   const member=checked(d.memberships,r.id);permit(member.revision===r.revision&&member.status==='active'&&member.workspaceId===c.workspaceId&&r.body.siteIds.every(id=>member.siteIds.includes(id)&&d.sites?.some(s=>s.id===id)))
+   return async(api,key)=>{
+    const result=await api.call('permissions',{contextId,id:r.id,revision:r.revision,idempotencyKey:key,body:r.body})
+    if(result.id!==r.id||result.workspaceId!==c.workspaceId||result.status!=='active'||result.revision===r.revision||result.siteIds.length!==r.body.siteIds.length||!r.body.siteIds.every(id=>result.siteIds.includes(id)))throw new ApiError('invalid_response',undefined,undefined,undefined,undefined,true)
+    return done({memberships:undefined},'درخواست تغییر دسترسی در سرور ثبت شد؛ فهرست را تازه کنید.')
+   }
+  }
+  case 'draftEditReviewed':case 'planRenewReviewed':{
+   permit(therapist(c));const r=need(d.adminReview)
+   if(r.kind!=='draftEdit'&&r.kind!=='planRenew')throw new ApiError('invalid_input')
+   permit((i.kind==='draftEditReviewed')===(r.kind==='draftEdit'))
+   if(r.kind==='draftEdit'){const draft=need(d.draft);permit(draft.id===r.id&&draft.revision===r.revision&&draft.caseId===caseId(d))}
+   else {const plan=need(d.plan);permit(plan.id===r.id&&plan.planRevision===r.revision);checked(d.plans,r.id)}
+   return async(api,key)=>{
+    const opt={contextId,id:r.id,revision:r.revision,idempotencyKey:key,body:r.body}
+    if(r.kind==='draftEdit'){
+      const draft=await api.call('planPatch',opt)
+      if(draft.id!==r.id||draft.caseId!==caseId(d)||draft.revision===r.revision||!matchesPlan(r.body,draft))throw new ApiError('invalid_response',undefined,undefined,undefined,undefined,true)
+      return done({draft,drafts:undefined},'تغییر پیش‌نویس ذخیره شد؛ هنوز منتشر نشده است.')
+    }
+    const plan=await api.call('planRenew',opt)
+    if(plan.id!==r.id||plan.planRevision===r.revision||!matchesPlan(r.body,plan))throw new ApiError('invalid_response',undefined,undefined,undefined,undefined,true)
+    return done({plan:undefined,plans:undefined,drafts:undefined,draft:undefined,occurrences:undefined,progress:undefined},'تمدید در سرور منتشر شد؛ فهرست برنامه‌ها را تازه کنید.')
+   }
+  }
   case 'bookReviewed':{
    permit(staff(c));const b=need(d.booking),p=need(b.preview),slot=need(b.review);permit(b.step==='review')
    const checkedSlot=slotFrom(need(p.windows.find(w=>w.startsAt===slot.startsAt)),p)

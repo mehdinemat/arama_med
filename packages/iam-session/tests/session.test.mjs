@@ -658,3 +658,86 @@ test('B08-05c cash-day ledger is read-only and refuses a receipt from another da
  await refresh();receipt.cashDayId=uuid(99);await c.domainRead({kind:'cashDayReceipts',id:day.id});assert(!c.snapshot().domain?.dayReceiptView)
  assert(!history.some(x=>x.p.endsWith('/refunds')||x.p.endsWith('/corrections')))
 })
+test('B08-05d shift review is advisory, requires exact revision, and journals only on confirmation',async()=>{
+ const {c,data,history,login,records}=mock('clinic')
+ const ctx={id:uuid(5),role:'M',label:'Synthetic clinic',workspaceId:uuid(70)}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const shift={id:uuid(90),revision:'5',siteId:fixtureSite.id,practitionerId:fixtureAppt.practitioner.id,weekday:7,localStart:'09:00',localEnd:'12:00',effectiveFrom:'2027-01-03'}
+ let allowed=false
+ const update={weekday:7,localStart:'۰۹:۰۰',localEnd:'۱۳:۰۰',effectiveFrom:'2027-01-03'}
+ const submitted={practitionerId:shift.practitionerId,weekday:7,localStart:'09:00',localEnd:'13:00',effectiveFrom:'2027-01-03'}
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/shifts')&&init.method==='GET')return json({items:[shift]})
+  if(p.endsWith('/impact')){assert.deepEqual(body,{...submitted,revision:'5'});assert(!records.size);return json({advisory:true,canApply:allowed,affectedCount:allowed?0:1,appointmentIds:[],truncated:false,revision:'5'})}
+  if(p.endsWith('/shifts/'+shift.id)){assert.equal(init.method,'PATCH');assert.deepEqual(body,submitted);assert.equal(init.headers['If-Match'],'"5"');assert.equal(JSON.parse(records.get(account.id)).kind,'schShiftUpdate');return json({...shift,...body,revision:'6'})}
+  if(p.endsWith('/shifts')&&init.method==='POST'){assert.deepEqual(body,submitted);assert.equal(JSON.parse(records.get(account.id)).kind,'schShiftCreate');return json({...shift,...body,id:uuid(91),revision:'1'})}
+ }
+ const load=async()=>{await c.domainRead({kind:'sites'});await c.domainRead({kind:'site',id:fixtureSite.id});await c.domainRead({kind:'shifts'})}
+ await load();await c.domainRead({kind:'shiftUpdateReview',id:shift.id,...update})
+ assert.equal(c.snapshot().domain.adminReview.impact.canApply,false)
+ await c.domainMutate({kind:'shiftUpdateReviewed'});assert(!history.some(x=>x.init.method==='PATCH'))
+ allowed=true;await c.domainRead({kind:'shiftUpdateReview',id:shift.id,...update})
+ await c.domainRead({kind:'adminReviewCancel'});await c.domainMutate({kind:'shiftUpdateReviewed'});assert(!history.some(x=>x.init.method==='PATCH'))
+ await c.domainRead({kind:'shiftUpdateReview',id:shift.id,...update});await c.domainMutate({kind:'shiftUpdateReviewed'})
+ assert.equal(history.filter(x=>x.init.method==='PATCH').length,1);assert(!records.size)
+ await load();await c.domainRead({kind:'shiftCreateReview',practitionerId:shift.practitionerId,...update})
+ assert.equal(c.snapshot().domain.adminReview.kind,'shiftCreate');await c.domainMutate({kind:'shiftCreateReviewed'})
+ assert.equal(history.filter(x=>x.p.endsWith('/shifts')&&x.init.method==='POST').length,1)
+})
+test('B08-05d scoped clinic permission requires selected member and site, never persists the reason',async()=>{
+ const {c,data,history,login,records}=mock('clinic')
+ const ctx={id:uuid(5),role:'M',label:'Synthetic clinic',workspaceId:uuid(70)}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const member={id:uuid(90),revision:'3',workspaceId:ctx.workspaceId,displayName:'Synthetic clinician',status:'active',siteIds:[fixtureSite.id]}
+ const reason='Synthetic scope change'
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/memberships'))return json({items:[member]})
+  if(p.endsWith('/permissions')){assert.equal(init.headers['If-Match'],'"3"');assert.deepEqual(body,{siteIds:[fixtureSite.id],reason,grantActionIds:['schedule.shift.change']});assert.equal(JSON.parse(records.get(account.id)).kind,'membershipPermissions');assert(!records.get(account.id).includes(reason));return json({...member,revision:'4'})}
+ }
+ const load=async()=>{await c.domainRead({kind:'sites'});await c.domainRead({kind:'memberships'})}
+ const review={kind:'permissionReview',id:member.id,siteId:fixtureSite.id,actionId:'schedule.shift.change',mode:'grant',reason}
+ await load();await c.domainRead({...review,siteId:uuid(99)});assert(!c.snapshot().domain?.adminReview)
+ await load();await c.domainRead({...review,actionId:'membership.grant_revoke'});assert(!c.snapshot().domain?.adminReview)
+ await load();await c.domainRead(review);assert.equal(c.snapshot().domain.adminReview.kind,'permissions');assert(!history.some(x=>x.p.endsWith('/permissions')))
+ await c.domainMutate({kind:'permissionReviewed'});assert.equal(history.filter(x=>x.p.endsWith('/permissions')).length,1);assert(!records.size);assert(!c.snapshot().domain.memberships)
+})
+test('B08-05d edit one draft item preserves other dose/metadata; renewal preserves versioned exercise items',async()=>{
+ const {c,data,history,login,records}=mock('therapist')
+ const ctx={id:uuid(4),role:'T',label:'Synthetic practice',workspaceId:uuid(70)}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const record={id:fixtureAppt.recordId,revision:'1',displayName:'Synthetic person',state:'active'},cc={id:uuid(91),revision:'1',recordId:record.id,category:'Synthetic',state:'active'}
+ const exercise={id:uuid(92),versionId:uuid(93),title:'Synthetic exercise',instructions:'Synthetic instructions',category:'Synthetic',defaultDose:{repetitions:5}}
+ const a={itemId:uuid(94),exerciseVersionId:exercise.versionId,weekdays:[1,3],dose:{repetitions:5,sets:2},instructions:'Synthetic original'},b={itemId:uuid(95),exerciseVersionId:exercise.versionId,weekdays:[2],dose:{durationSeconds:30}}
+ const draft={id:uuid(96),revision:'3',caseId:cc.id,title:'Synthetic plan',timezone:fixtureSite.timezone,effectiveFrom:'2027-01-03',effectiveTo:'2027-01-10',items:[a,b]}
+ const plan={id:uuid(97),planRevision:'8',revisionId:uuid(98),title:draft.title,timezone:draft.timezone,effectiveFrom:draft.effectiveFrom,effectiveTo:draft.effectiveTo,items:draft.items.map(({exerciseVersionId,...x})=>({...x,exercise}))}
+ const strip=({itemId,...x})=>x
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/records'))return json({items:[record]})
+  if(p.endsWith('/records/'+record.id))return json(record)
+  if(p.endsWith('/cases'))return json({items:[cc]})
+  if(p.endsWith('/cases/'+cc.id))return json({kind:'clinical',case:cc})
+  if(p.endsWith('/drafts'))return json({items:[draft]})
+  if(p.endsWith('/draft')&&init.method==='GET')return json(draft)
+  if(p.endsWith('/draft')&&init.method==='PATCH'){
+   assert.deepEqual(body.items,[{...strip(a),weekdays:[5],dose:{repetitions:7,sets:2},instructions:'Synthetic changed'},strip(b)])
+   assert.equal(body.title,draft.title);assert.equal(init.headers['If-Match'],'"3"');assert.equal(JSON.parse(records.get(account.id)).kind,'carePlanPatch')
+   return json({...draft,revision:'4',items:body.items.map((x,j)=>({...x,itemId:uuid(101+j)}))})
+  }
+  if(p.endsWith('/plans'))return json({items:[plan]})
+  if(p.endsWith('/published'))return json(plan)
+  if(p.endsWith('/renew')){assert.equal(init.headers['If-Match'],'"8"');assert.deepEqual(body.items,[strip(a),strip(b)]);assert.equal(JSON.parse(records.get(account.id)).kind,'carePlanRenew');return json({...plan,title:body.title,effectiveFrom:body.effectiveFrom,effectiveTo:body.effectiveTo,planRevision:'9',revisionId:uuid(100)})}
+ }
+ await c.domainRead({kind:'sites'});await c.domainRead({kind:'site',id:fixtureSite.id});await c.domainRead({kind:'records'});await c.domainRead({kind:'record',id:record.id});await c.domainRead({kind:'cases'});await c.domainRead({kind:'case',id:cc.id});await c.domainRead({kind:'drafts'});await c.domainRead({kind:'draft',id:draft.id})
+ assert.equal(c.snapshot().domain?.draft?.id,draft.id)
+ await c.domainRead({kind:'draftEditReview',title:draft.title,effectiveFrom:draft.effectiveFrom,effectiveTo:draft.effectiveTo,itemId:a.itemId,weekdays:[5],repetitions:7,instructions:'Synthetic changed'})
+ assert.equal(c.snapshot().domain.adminReview.kind,'draftEdit')
+ assert(!history.some(x=>x.init.method==='PATCH'))
+ await c.domainMutate({kind:'draftEditReviewed'});assert.equal(c.snapshot().domain.draft.revision,'4')
+ await c.domainRead({kind:'plans'});await c.domainRead({kind:'plan',id:plan.id})
+ await c.domainRead({kind:'planRenewReview',title:'Synthetic renewed',effectiveFrom:'2027-01-11',effectiveTo:'2027-01-20'})
+ assert.equal(c.snapshot().domain.adminReview.kind,'planRenew');assert(!history.some(x=>x.p.endsWith('/renew')))
+ await c.domainMutate({kind:'planRenewReviewed'});assert(!records.size);assert.equal(history.filter(x=>x.p.endsWith('/renew')).length,1);assert(!c.snapshot().domain.plan);assert(c.snapshot().domain.receipt)
+})

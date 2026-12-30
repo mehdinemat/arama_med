@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react'
+import {delegatedActions} from './domain'
 import {cashReviewAmounts,displayDay,displayTime,displayWindow,latinDigits,localWindow,movementCap,movementReviewAmount} from './flow-format'
 const date=(n=0)=>new Date(Date.now()+n*86400000).toISOString().slice(0,10)
 const localDay=timezone=>{try{const parts=new Intl.DateTimeFormat('en-GB',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const get=k=>parts.find(p=>p.type===k)?.value;return [get('year'),get('month'),get('day')].join('-')}catch{return ''}}
@@ -21,6 +22,8 @@ const timeText=a=>displayWindow(a,a.timezone)+' ('+a.timezone+')'
 const movementLabels={payment:'دریافت',refund:'بازپرداخت',receipt_correction:'اصلاح رسید'}
 const movementModes={refund:'بازپرداخت',decrease:'اصلاح کاهشی',increase:'اصلاح افزایشی'}
 const methodLabel=m=>m==='cash'?'نقد':'کارت‌خوان'
+const permissionLabels={'schedule.agenda.read':'مشاهده تقویم نوبت‌ها','schedule.availability.preview':'بررسی ظرفیت آزاد','schedule.shift.read':'مشاهده شیفت‌ها','schedule.shift.change':'مدیریت شیفت‌ها','appointment.confirm':'تأیید نوبت','booking_request.read':'مشاهده درخواست‌های نوبت'}
+const reviewCommands={shiftCreate:'shiftCreateReviewed',shiftUpdate:'shiftUpdateReviewed',permissions:'permissionReviewed',draftEdit:'draftEditReviewed',planRenew:'planRenewReviewed'}
 const doseText=d=>[d.repetitions&&d.repetitions+' تکرار',d.sets&&d.sets+' ست',d.durationSeconds&&d.durationSeconds+' ثانیه'].filter(Boolean).join(' · ')
 export function domainScreen(c,s,f){
  if(s.phase!=='connected'||!s.selected)return []
@@ -31,6 +34,7 @@ export function domainScreen(c,s,f){
  const add=(...cards)=>sections.push(...cards.map(card=>({...card,page})))
  const readPage=kind=>({
   home:'home',todayList:'home',todayPlan:'training',bookingStart:'booking',bookingCheckout:'finance',bookingSite:'booking',bookingSearch:'booking',bookingRecord:'booking',bookingService:'booking',bookingPreview:'booking',bookingReview:'booking',bookingBack:'booking',cashReview:'finance',cashReviewCancel:'finance',movementReview:'finance',movementReviewCancel:'finance',agenda:'schedule',requests:'requests',bookingOptions:'requests',preview:'schedule',shifts:'schedule',blocks:'schedule',
+  memberships:'workspace',permissionReview:'workspace',shiftCreateReview:'schedule',shiftUpdateReview:'schedule',draftEditReview:'care',planRenewReview:'care',
   sites:'workspace',site:'workspace',records:'workspace',record:'workspace',recordFromAgenda:'workspace',services:'workspace',service:'workspace',providers:'workspace',
   ownRecord:'account',cases:'care',case:'care',goals:'care',exercises:'care',drafts:'care',draft:'care',plans:'care',plan:'care',occurrences:'training',progress:'progress',notes:'care',
   checkout:'finance',checkoutTerms:'finance',checkoutReceipts:'finance',cashReceipts:'finance',cashDays:'finance',cashDayReceipts:'finance',checkoutList:'finance',checkoutSummary:'finance',
@@ -43,6 +47,8 @@ export function domainScreen(c,s,f){
  const choice=(item,label,kind,selected)=>({id:item.id,label,selected:item.id===selected,page:readPage(kind),press:()=>void c.domainRead({kind,id:item.id})})
  const at=(key,id)=>key+':'+id
  const val=(key,id)=>v[at(key,id)]??initial()[key]??''
+ const formVal=(key,id,defaultValue='')=>v[at(key,id)]??String(defaultValue)
+ const formField=(key,id,label,defaultValue='',numeric=false)=>({label,value:formVal(key,id,defaultValue),change:value=>f.set(at(key,id),value),numeric})
  const fieldAt=(key,id,label,numeric=false)=>({label,value:val(key,id),change:value=>f.set(at(key,id),value),numeric})
  const range={from:v.from,to:v.to}
  const dateField=(key,id,label,zone)=>({label,value:v[at(key,id)]??localDay(zone),change:value=>f.set(at(key,id),value),hint:'YYYY-MM-DD (میلادی)'})
@@ -51,7 +57,7 @@ export function domainScreen(c,s,f){
  const validRequest=(id,zone)=>{try{const x=requested(id,zone);localWindow(x.day,x.from,x.to,zone);return true}catch{return false}}
  const open=!!s.pendingCommand
  // While a command is unknown, review server projections but do not show mutation buttons.
- const writes=items=>open?items.filter(item=>!item.mutation):d.movementReview?items.filter(item=>!item.mutation||['cashRefundReviewed','cashCorrectionReviewed'].includes(item.kind)):items
+ const writes=items=>open?items.filter(item=>!item.mutation):d.adminReview?items.filter(item=>!item.mutation||item.kind===reviewCommands[d.adminReview.kind]):d.movementReview?items.filter(item=>!item.mutation||['cashRefundReviewed','cashCorrectionReviewed'].includes(item.kind)):items
  const active=a=>['scheduled','confirmed'].includes(a.state)
  const duration=a=>(Date.parse(a.endsAt)-Date.parse(a.startsAt))/60000
  page='home'
@@ -149,6 +155,24 @@ export function domainScreen(c,s,f){
  page='workspace'
  if(staff||financial)add({title:'محیط کاری و خدمت',text:'فقط شعبه‌ها و مراجعان مجاز همین محیط.',actions:[read('شعبه‌های مجاز','sites')]})
  if((staff||financial)&&d.sites)add({title:'شعبه و مطب',empty:!d.sites.length?'شعبه مجاز وجود ندارد.':undefined,choices:d.sites.map(site=>choice(site,site.name,'site',d.site?.id))})
+ if(ctx.role==='M'){
+  add({title:'اعضای کلینیک',text:'فقط اعضای قابل مشاهده در محدوده مجاز. برای تغییر دسترسی ابتدا شعبه‌های مجاز را دریافت کنید.',actions:[read('دریافت اعضای کلینیک','memberships'),read('شعبه‌های مجاز','sites')]})
+  if(d.memberships){
+   const selected=d.memberships.find(m=>m.id===v.adminMemberId)
+   add({title:'فهرست اعضا',empty:!d.memberships.length?'عضوی یافت نشد.':undefined,choices:d.memberships.map(m=>({id:m.id,label:m.displayName+' · '+(m.status==='active'?'فعال':m.status),selected:m.id===selected?.id,press:()=>{if(d.adminReview)void c.domainRead({kind:'adminReviewCancel'});f.set('adminMemberId',m.id);f.set('adminSiteId','');f.set('adminPermission','')}}))})
+   if(selected){
+    const sites=(d.sites||[]).filter(site=>selected.siteIds.includes(site.id)),site=sites.find(x=>x.id===v.adminSiteId)
+    add({title:selected.displayName+' · '+short(selected.id),status:selected.status==='active'?'فعال':selected.status,text:'شعبه‌های قابل مشاهده: '+(sites.map(x=>x.name).join('، ')||'—'),choices:sites.map(x=>({id:x.id,label:'شعبه عضو: '+x.name,selected:x.id===site?.id,press:()=>{if(d.adminReview)void c.domainRead({kind:'adminReviewCancel'});f.set('adminSiteId',x.id);f.set('adminPermission','')}}))})
+    if(selected.status==='active'&&!ctx.siteId&&site){
+     const key=selected.id+':'+site.id,actionId=delegatedActions.find(x=>x===v.adminPermission)
+     add({title:'درخواست تغییر دسترسی · '+site.name,text:'وضعیت فعلی اعطا یا لغو در فهرست نمایش داده نمی‌شود. نقش، محدودیت شعبه و اختیارات مدیر توسط سرور بررسی می‌شوند؛ تغییر نقش یا عضویت خود مجاز نیست.',choices:delegatedActions.map(x=>({id:x,label:permissionLabels[x],selected:x===actionId,press:()=>{if(d.adminReview)void c.domainRead({kind:'adminReviewCancel'});f.set('adminPermission',x)}})),fields:[formField('permReason',key,'دلیل تغییر دسترسی')],actions:actionId?['grant','revoke'].map(mode=>read((mode==='grant'?'مرور اعطا: ':'مرور لغو: ')+permissionLabels[actionId],'permissionReview',{id:selected.id,siteId:site.id,actionId,mode,reason:formVal('permReason',key)})):[]})
+    }
+   }
+  }
+  if(d.adminReview?.kind==='permissions'){const r=d.adminReview,grants=r.body.grantActionIds||[],revokes=r.body.revokeActionIds||[]
+   add({title:'مرور تغییر دسترسی (هنوز ثبت نشده)',hero:true,text:r.displayName+' · '+r.siteName+'\n'+[...grants.map(x=>'اعطا: '+permissionLabels[x]),...revokes.map(x=>'لغو: '+permissionLabels[x])].join('، ')+'\nدلیل: '+r.body.reason+'\nاین مرور به معنای مجاز بودن یا ثبت تغییر نیست.',actions:[...writes([command('تأیید درخواست تغییر دسترسی','permissionReviewed')]),action('انصراف',()=>void c.domainRead({kind:'adminReviewCancel'}),'workspace')]})
+  }
+ }
  if(staff&&d.site)add({title:'شعبه انتخاب‌شده: '+d.site.name,text:d.site.timezone,fields:[field('q','جستجوی نام مراجع آزمایشی')],actions:[read('مراجعان این شعبه','records',{q:v.q}),read('خدمت‌های این شعبه','services'),read('شیفت‌های مجاز','shifts')]})
  if(ctx.role==='F'&&d.site)add({title:d.site.name,actions:[read('خدمت‌های مجاز','services')]})
  if(staff&&d.site)add({title:'مراجع جدید آزمایشی',text:'ثبت در همین شعبه و محیط کاری؛ اطلاعات واقعی وارد نکنید.',fields:[fieldAt('recordName',d.site.id,'نام مراجع آزمایشی'),fieldAt('ageMonths',d.site.id,'سن گزارش‌شده (ماه؛ اختیاری)',true),fieldAt('ageAsOf',d.site.id,'تاریخ گزارش سن YYYY-MM-DD')],actions:writes([command('ایجاد پرونده','createRecord',{name:val('recordName',d.site.id),...(val('ageMonths',d.site.id)?{ageMonths:Number(val('ageMonths',d.site.id)),ageAsOf:val('ageAsOf',d.site.id)}:{})})])})
@@ -167,7 +191,20 @@ export function domainScreen(c,s,f){
  if(d.preview){
   add({title:'زمان‌های آزاد پیشنهادی سرور',text:'نتیجه بررسی ظرفیت قطعی نیست؛ تنها پس از پاسخ موفق ثبت نوبت، رزرو انجام شده است.',empty:!d.preview.windows.length?'زمانی متناسب یافت نشد.':undefined,actions:writes(d.preview.windows.map(w=>command((d.preview.purpose==='book'?'رزرو':d.preview.purpose==='approve'?'تأیید درخواست':'ثبت تغییر')+' · '+windowText(w),d.preview.purpose==='book'?'book':d.preview.purpose==='approve'?'approveSlot':'reschedule',{startsAt:w.startsAt})))})
  }
- if(d.shifts)add({title:'شیفت‌های مجاز',text:d.shifts.map(x=>weekdaysLabel([x.weekday])+' · '+x.localStart+' تا '+x.localEnd+' · '+short(x.practitionerId)).join('\n'),empty:!d.shifts.length?'شیفتی یافت نشد.':undefined})
+ if(staff&&d.site)add({title:'مدیریت شیفت · '+d.site.name,text:'زمان‌ها به وقت شعبه '+d.site.timezone+' هستند.',actions:[read('دریافت شیفت‌های مجاز','shifts'),action('انتخاب خدمت و درمانگر',()=>{},'workspace')]})
+ if(d.shifts){
+  add({title:'شیفت‌های مجاز',empty:!d.shifts.length?'شیفتی یافت نشد.':undefined})
+  const shiftFields=(key,x={})=>[formField('shiftDay',key,'روز هفته ISO (۱ دوشنبه تا ۷ یکشنبه)',x.weekday??1,true),formField('shiftStart',key,'شروع ساعت محلی HH:mm',x.localStart||'09:00'),formField('shiftEnd',key,'پایان ساعت محلی HH:mm',x.localEnd||'12:00'),formField('shiftFrom',key,'تاریخ شروع میلادی',x.effectiveFrom||localDay(d.site.timezone)),formField('shiftTo',key,'تاریخ پایان میلادی (اختیاری)',x.effectiveTo||'')]
+  const shiftValue=(key,x={})=>({weekday:Number(latinDigits(formVal('shiftDay',key,x.weekday??1))),localStart:formVal('shiftStart',key,x.localStart||'09:00'),localEnd:formVal('shiftEnd',key,x.localEnd||'12:00'),effectiveFrom:formVal('shiftFrom',key,x.effectiveFrom||localDay(d.site.timezone)),effectiveTo:formVal('shiftTo',key,x.effectiveTo||'')})
+  for(const x of d.shifts)add({title:weekdaysLabel([x.weekday])+' · '+short(x.practitionerId),text:x.localStart+' تا '+x.localEnd+' · '+x.effectiveFrom+' تا '+(x.effectiveTo||'بدون پایان'),fields:shiftFields(x.id,x),actions:[read('پیش‌نمایش اثر تغییر شیفت','shiftUpdateReview',{id:x.id,...shiftValue(x.id,x)})]})
+  const candidateIds=[...new Set([...d.shifts.map(x=>x.practitionerId),...(d.providers||[]).filter(x=>x.siteId===d.site.id&&!x.revokedAt).map(x=>x.practitionerId)])]
+  for(const id of candidateIds){const key='new:'+d.site.id+':'+id;add({title:'شیفت جدید · درمانگر '+short(id),fields:shiftFields(key),actions:[read('مرور شیفت جدید','shiftCreateReview',{practitionerId:id,...shiftValue(key)})]})}
+  if(!candidateIds.length)add({title:'افزودن شیفت',text:'ابتدا در بخش محیط کاری، خدمت و درمانگر واجد شرایط همین شعبه را از سرور دریافت کنید.'})
+ }
+ if(['shiftCreate','shiftUpdate'].includes(d.adminReview?.kind)){const r=d.adminReview,b=r.body,blocked=r.kind==='shiftUpdate'&&(!r.impact.canApply||r.impact.affectedCount!==0)
+  add({title:'مرور شیفت (هنوز ثبت نشده)',hero:true,text:weekdaysLabel([b.weekday])+' · '+b.localStart+' تا '+b.localEnd+'\n'+b.effectiveFrom+' تا '+(b.effectiveTo||'بدون پایان')+' · '+d.site.name+'\n'+(r.kind==='shiftUpdate'?'نوبت‌های متاثر: '+r.impact.affectedCount+(blocked?' · تغییر مسدود است.':' · پیش‌نمایش بدون اثر؛ هنگام ثبت دوباره بررسی می‌شود.'):'شیفت جدید؛ سرور در زمان ثبت تداخل و مجوز را بررسی می‌کند.'),actions:[...(!blocked?writes([command('تأیید و ذخیره شیفت',reviewCommands[r.kind])]):[]),action('انصراف',()=>void c.domainRead({kind:'adminReviewCancel'}),'schedule')]})
+ }
+
  if(d.blocks)add({title:'زمان‌های مسدود شخصی',text:d.blocks.filter(x=>!x.revokedAt).map(windowText).join('\n'),empty:!d.blocks.length?'زمان مسدودی وجود ندارد.':undefined})
  page='care'
  if(patient)add({title:'درمان و تمرین‌ها',fields:[field('from','از تاریخ YYYY-MM-DD'),field('to','تا تاریخ YYYY-MM-DD')],actions:[read('پرونده خودم','ownRecord'),read('برنامه‌های منتشرشده','plans'),read('خلاصه پیشرفت','progress',{range})]})
@@ -189,6 +226,22 @@ export function domainScreen(c,s,f){
   add({title:d.draft?'افزودن تمرین به پیش‌نویس':'ساخت برنامه درمانی',text:d.draft?'تمرین جدید به موارد فعلی اضافه می‌شود؛ موارد قبلی حذف نمی‌شوند.':'تمرین اول برنامه را انتخاب کنید؛ سپس می‌توانید موارد بیشتری اضافه کنید.',fields:[...(d.draft?[]:[fieldAt('planTitle',formId,'عنوان برنامه'),fieldAt('effectiveFrom',formId,'شروع برنامه YYYY-MM-DD'),fieldAt('effectiveTo',formId,'پایان برنامه YYYY-MM-DD')]),fieldAt('weekdays',formId,'روزها ISO: 1 دوشنبه تا 7 یکشنبه، با کاما'),fieldAt('repetitions',formId,'تکرار',true)],actions:writes(d.exercises.map(e=>command((d.draft?'افزودن ':'ساخت برنامه با ')+e.title,d.draft?'draftPatch':'draftCreate',{title:val('planTitle',formId),effectiveFrom:val('effectiveFrom',formId),effectiveTo:val('effectiveTo',formId),exerciseVersionId:e.versionId,weekdays:val('weekdays',formId).split(',').map(n=>Number(n.trim())),repetitions:Number(val('repetitions',formId))})))})
  }
  if(d.draft)add({title:'پیش‌نویس: '+d.draft.title,text:d.draft.effectiveFrom+' تا '+d.draft.effectiveTo+' · '+d.draft.timezone+'\n'+d.draft.items.map(i=>(d.exercises?.find(e=>e.versionId===i.exerciseVersionId)?.title||short(i.exerciseVersionId))+' · '+doseText(i.dose)+' · '+weekdaysLabel(i.weekdays)).join('\n'),fields:[fieldAt('publishFrom',d.draft.id,'تاریخ موثر انتشار YYYY-MM-DD')],actions:writes([command('انتشار برنامه در سرور','publish',{effectiveFrom:val('publishFrom',d.draft.id)}),command('حذف پیش‌نویس','discard')])})
+ if(therapist&&d.draft){
+  const p=d.draft,key=p.id
+  const metadata={title:formVal('editTitle',key,p.title),effectiveFrom:formVal('editStart',key,p.effectiveFrom),effectiveTo:formVal('editEnd',key,p.effectiveTo)}
+  add({title:'ویرایش مشخصات پیش‌نویس',fields:[formField('editTitle',key,'عنوان برنامه',p.title),formField('editStart',key,'شروع میلادی',p.effectiveFrom),formField('editEnd',key,'پایان میلادی',p.effectiveTo)],actions:[read('مرور تغییر مشخصات','draftEditReview',metadata)]})
+  for(const item of p.items){
+   const k=item.itemId,label=d.exercises?.find(e=>e.versionId===item.exerciseVersionId)?.title||('تمرین '+short(item.exerciseVersionId))
+   const reps=formVal('editReps',k,item.dose.repetitions??'')
+   add({title:'ویرایش '+label,text:doseText(item.dose)+' · '+weekdaysLabel(item.weekdays),fields:[formField('editDays',k,'روزهای ISO با کاما',item.weekdays.join(',')),formField('editReps',k,'تکرار (خالی: بدون تغییر)',item.dose.repetitions??'',true),formField('editInstructions',k,'دستور اختصاصی (اختیاری)',item.instructions||'')],actions:[read('مرور ویرایش تمرین','draftEditReview',{title:p.title,effectiveFrom:p.effectiveFrom,effectiveTo:p.effectiveTo,itemId:k,weekdays:latinDigits(formVal('editDays',k,item.weekdays.join(','))).split(/[,،]/).map(Number),...(reps.trim()?{repetitions:Number(latinDigits(reps))}:{}),instructions:formVal('editInstructions',k,item.instructions||'')}),...(p.items.length>1?[read('مرور حذف این تمرین','draftEditReview',{title:p.title,effectiveFrom:p.effectiveFrom,effectiveTo:p.effectiveTo,itemId:k,remove:true})]:[])]})
+  }
+ }
+ if(therapist&&d.plan){const p=d.plan,k=p.id
+  add({title:'تمدید برنامه درمانی',text:'همان تمرین‌ها و دوز ثبت‌شده نسخه‌ی نمایش‌داده‌شده، با بازه جدید. پیش از انتشار آن‌ها را بازبینی کنید؛ سوابق قبلی پاک نمی‌شوند.',fields:[formField('renewTitle',k,'عنوان برنامه',p.title),formField('renewFrom',k,'شروع جدید میلادی',date(1)),formField('renewTo',k,'پایان جدید میلادی',date(15))],actions:[read('مرور تمدید برنامه','planRenewReview',{title:formVal('renewTitle',k,p.title),effectiveFrom:formVal('renewFrom',k,date(1)),effectiveTo:formVal('renewTo',k,date(15))})]})
+ }
+ if(['draftEdit','planRenew'].includes(d.adminReview?.kind)){const r=d.adminReview,b=r.body
+  add({title:r.kind==='draftEdit'?'مرور پیش‌نویس پس از تغییر':'مرور نهایی و انتشار تمدید',hero:true,text:b.title+' · '+b.effectiveFrom+' تا '+b.effectiveTo+' · '+b.timezone+'\n'+b.items.map(x=>(d.exercises?.find(e=>e.versionId===x.exerciseVersionId)?.title||d.plan?.items.find(i=>i.exercise.versionId===x.exerciseVersionId)?.exercise.title||short(x.exerciseVersionId))+' · '+doseText(x.dose)+' · '+weekdaysLabel(x.weekdays)+(x.instructions?' · '+x.instructions:'')).join('\n')+'\n'+(r.kind==='draftEdit'?'تغییر فقط در پیش‌نویس ثبت می‌شود.':'تمدید نسخه جدید را منتشر می‌کند؛ تاریخ و مجوز توسط سرور بررسی می‌شوند.'),actions:[...writes([command(r.kind==='draftEdit'?'تأیید ذخیره پیش‌نویس':'تأیید و انتشار تمدید',reviewCommands[r.kind])]),action('انصراف',()=>void c.domainRead({kind:'adminReviewCancel'}),'care')]})
+ }
  if(d.plans)add({title:'برنامه‌های منتشرشده',empty:!d.plans.length?'برنامه منتشرشده‌ای وجود ندارد.':undefined,choices:d.plans.map(p=>choice(p,p.title+' · '+p.effectiveFrom,'plan',d.plan?.id))})
  if(d.plan)add({title:'برنامه: '+d.plan.title,fields:therapist?[fieldAt('endFrom',d.plan.id,'تاریخ پایان از YYYY-MM-DD'),fieldAt('endReason',d.plan.id,'دلیل پایان برنامه')]:undefined,text:d.plan.effectiveFrom+' تا '+d.plan.effectiveTo+' · '+d.plan.timezone+'\n'+d.plan.items.map(i=>i.exercise.title+' · '+doseText(i.dose)+' · '+weekdaysLabel(i.weekdays)).join('\n'),actions:[read('دریافت تمرین‌های این بازه','occurrences',{range}),read('پیش‌نمایش یادآور برنامه','reminderPreviewPlan',{id:d.plan.id,scheduledAt:v.reminderAt||''}),...(therapist?writes([command('پایان برنامه درمانی','endPlan',{effectiveFrom:val('endFrom',d.plan.id),reason:val('endReason',d.plan.id)})]):[])]})
  page='training'

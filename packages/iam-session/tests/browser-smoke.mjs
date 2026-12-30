@@ -6,15 +6,17 @@ const browser=await chromium.launch({executablePath:process.env.ARAMA_TEST_BROWS
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0')
 try{
   const clinicDir=process.env.ARAMA_TEST_CLINIC_WEB_DIR?resolve(process.env.ARAMA_TEST_CLINIC_WEB_DIR):undefined
-  for(const [app,role,other] of [['patient','P','T'],['therapist','T','G'],...(clinicDir?[['clinic','R','G']]:[])]){
+  for(const [app,role,other] of [['patient','P','T'],['therapist','T','G'],...(clinicDir?[['clinic','R','G'],['clinic','M','G']]:[])]){
     const clinic=app==='clinic'
     const html=await readFile(clinic?resolve(clinicDir,'index.html'):new URL('../../../apps/'+app+'/dist/Arama'+(app==='patient'?'-Patient':'')+'.html',import.meta.url),'utf8')
     const ctx=await browser.newContext({serviceWorkers:'block'})
-    const page=await ctx.newPage();let logged=false,requests=0,mutations=0,checkoutMutations=0,comMutations=0,showSecond=false
+    const page=await ctx.newPage();let logged=false,requests=0,mutations=0,checkoutMutations=0,comMutations=0,adminMutations=0,showSecond=false
     const site={id:id(5),revision:'1',name:'Synthetic site',timezone:'Asia/Tehran',locationType:'physical'}
     const service={id:id(6),name:'Synthetic service',modality:'in_person',durationsMinutes:[45]}
     const practitioner={id:id(7),displayName:'Synthetic practitioner',profession:'occupational_therapy',specialties:[],revision:'1'}
     const appointment={id:id(8),revision:'2',site,service,practitioner,recordId:id(9),startsAt:'2027-01-03T09:00:00+03:30',endsAt:'2027-01-03T09:45:00+03:30',timezone:'Asia/Tehran',localDate:'2027-01-03',state:'scheduled',...(role==='P'?{}:{patientDisplayName:'Fixture patient record label'})}
+    const shift={id:id(61),revision:'4',siteId:site.id,practitionerId:practitioner.id,weekday:7,localStart:'09:00',localEnd:'12:00',effectiveFrom:'2027-01-03'}
+    const member={id:id(62),revision:'3',workspaceId:id(10),displayName:'Synthetic clinician',status:'active',siteIds:[site.id]}
     const base='https://127.0.0.1:3100'
     await ctx.route('**/*',async r=>{
       const u=new URL(r.request().url()),path=u.pathname
@@ -35,7 +37,7 @@ try{
       else if(path.endsWith('/challenges'))value={challengeId:id(1),expiresAt:'2027-01-03T00:00:00Z'}
       else if(path.endsWith('/verify')){logged=true;value={csrfToken:'a'.repeat(64),expiresAt:'2027-01-03T00:00:00Z'}}
       else if(path.endsWith('/me'))value={id:id(2),revision:'1',displayName:'Synthetic '+app}
-      else if(path.endsWith('/contexts'))value={items:[{id:id(3),role,label:'Fixture allowed',workspaceId:id(10),...(role==='P'?{recordId:id(9)}:{siteId:id(5)})},{id:id(4),role:other,label:'Fixture forbidden'}]}
+      else if(path.endsWith('/contexts'))value={items:[{id:id(3),role,label:'Fixture allowed',workspaceId:id(10),...(role==='P'?{recordId:id(9)}:role==='M'?{}:{siteId:id(5)})},{id:id(4),role:other,label:'Fixture forbidden'}]}
       else if(path==='/v1/agenda'){
         assert.equal(r.request().headers()['x-context-id'],id(3))
         value={items:[appointment,...(showSecond?[{...appointment,id:id(81),service:{...service,name:'Other fixture service'}}]:[])]}
@@ -43,6 +45,11 @@ try{
       else if(path==='/v1/booking-requests'&&r.request().method()==='GET')value={items:[]}
       else if(path.endsWith('/plans')){assert.equal(role,'P');value={items:[]}}
       else if(path.endsWith('/followups')){assert.equal(role,'T');value={items:[]}}
+      else if(path.endsWith('/shifts')&&r.request().method()==='GET'){assert.notEqual(role,'P');value={items:[shift]}}
+      else if(path.endsWith('/shifts/'+shift.id+'/impact')){assert.equal(role,'T');assert.equal(r.request().postDataJSON().revision,'4');assert.equal(r.request().postDataJSON().localEnd,'13:00');value={advisory:true,canApply:true,affectedCount:0,appointmentIds:[],truncated:false,revision:'4'}}
+      else if(path.endsWith('/shifts/'+shift.id)){assert.equal(role,'T');assert.equal(r.request().headers()['if-match'],'"4"');assert(r.request().headers()['idempotency-key']);assert.equal(r.request().postDataJSON().localEnd,'13:00');adminMutations++;value={...shift,localEnd:'13:00',revision:'5'}}
+      else if(path.endsWith('/memberships')){assert.equal(role,'M');value={items:[member]}}
+      else if(path.endsWith('/memberships/'+member.id+'/permissions')){assert.equal(role,'M');assert.equal(r.request().headers()['if-match'],'"3"');assert.deepEqual(r.request().postDataJSON(),{siteIds:[site.id],reason:'Synthetic reason',grantActionIds:['schedule.shift.change']});adminMutations++;value={...member,revision:'4'}}
       else if(path.endsWith('/sites')){assert.notEqual(role,'P');value={items:[site]}}
       else if(path.endsWith('/records/'+id(9))){assert.notEqual(role,'P');value={id:id(9),revision:'1',displayName:'Synthetic linked record',state:'active'}}
       else if(path==='/v1/booking-requests'&&r.request().method()==='POST'){
@@ -57,7 +64,7 @@ try{
       else if(path==='/v1/workspaces/'+id(10))value={id:id(10),revision:'1',kind:'private_practice',name:'Synthetic private workspace'}
       else if(path.endsWith('/checkout')){
         assert.equal(r.request().headers()['x-context-id'],id(3))
-        value={charge:{id:id(30),appointmentId:id(8),revision:'1',state:'assessed',currencyCode:'IRR',reviewRequired:false,assessedMinor:'100000',netReceivedMinor:'0',balanceMinor:'100000'},ownerKind:role==='R'?'clinic':'private_practice',payeeName:role==='R'?'Synthetic clinic':'Synthetic practice',mode:'full',depositMinor:'0',onlineDueMinor:'100000',onlineEnabled:role==='P',synthetic:true}
+        value={charge:{id:id(30),appointmentId:id(8),revision:'1',state:'assessed',currencyCode:'IRR',reviewRequired:false,assessedMinor:'100000',netReceivedMinor:'0',balanceMinor:'100000'},ownerKind:clinic?'clinic':'private_practice',payeeName:clinic?'Synthetic clinic':'Synthetic practice',mode:'full',depositMinor:'0',onlineDueMinor:'100000',onlineEnabled:role==='P',synthetic:true}
       }
       else if(path.endsWith('/checkout-intents')){
         assert.equal(role,'P');assert.equal(r.request().headers()['if-match'],'"1"');assert(r.request().headers()['idempotency-key']);assert.deepEqual(r.request().postDataJSON(),{})
@@ -67,7 +74,7 @@ try{
         assert.equal(role,'P');assert.deepEqual(r.request().postDataJSON(),{success:true});checkoutMutations++;value={id:id(31),chargeId:id(30),amountMinor:'100000',currencyCode:'IRR',expiresAt:'2027-01-03T11:00:00Z',state:'succeeded',synthetic:true}
       }
       else if(path.endsWith('/payments')){
-        assert.equal(role,'R');assert.equal(r.request().postDataJSON().method,'cash');assert.equal(r.request().postDataJSON().amount.amountMinor,'10000');checkoutMutations++;value={id:id(33),method:'cash',chargeId:id(30),cashDayId:id(34),movementId:id(35),recordedAt:'2027-01-03T08:00:00Z',currencyCode:'IRR',receiptNumber:'SYN-TEST',signedAmountMinor:'10000'}
+        assert(clinic);assert.equal(r.request().postDataJSON().method,'cash');assert.equal(r.request().postDataJSON().amount.amountMinor,'10000');checkoutMutations++;value={id:id(33),method:'cash',chargeId:id(30),cashDayId:id(34),movementId:id(35),recordedAt:'2027-01-03T08:00:00Z',currencyCode:'IRR',receiptNumber:'SYN-TEST',signedAmountMinor:'10000'}
       }
       else if(path.endsWith('/conversation-cases')){assert.equal(role,'T');value={items:[{id:id(41)}]}}
       else if(path.endsWith('/conversation-peers'))value={items:[{id:id(42),role:'P',label:'Fixture peer'}]}
@@ -148,7 +155,7 @@ try{
       await page.getByRole('button',{name:'هزینه و پرداخت این نوبت'}).waitFor()
     }
     await page.getByRole('button',{name:'هزینه و پرداخت این نوبت'}).click()
-    const invoice=page.getByText(role==='R'?'صورتحساب Synthetic clinic':'صورتحساب Synthetic practice',{exact:true})
+    const invoice=page.getByText(clinic?'صورتحساب Synthetic clinic':'صورتحساب Synthetic practice',{exact:true})
     await invoice.waitFor()
     for(const width of [390,320]){
       await page.setViewportSize({width,height:844})
@@ -162,7 +169,7 @@ try{
       await page.getByRole('button',{name:'ایجاد درخواست پرداخت آزمایشی'}).click()
       await page.getByRole('button',{name:'شبیه‌سازی موفقیت پرداخت'}).click()
       await page.getByText(/succeeded/).waitFor();assert.equal(checkoutMutations,2)
-    }else if(role==='R'){
+    }else if(clinic){
       await page.getByLabel('مبلغ ریال (اختیاری برای آنلاین)').fill('10000')
       await page.getByRole('button',{name:'ثبت نقدی نمونه'}).click()
       await page.getByText('دریافت حضوری آزمایشی ثبت شد.',{exact:true}).waitFor();assert.equal(checkoutMutations,1)
@@ -176,12 +183,47 @@ try{
       await page.getByRole('button',{name:'ارسال پیام آزمایشی'}).click()
       await page.getByText('پیام آزمایشی در سرور ثبت شد.',{exact:true}).waitFor();assert.equal(comMutations,2)
     }
+    if(role==='T'){
+      await page.getByRole('button',{name:'مراجعان و شعبه',exact:true}).click()
+      await page.getByRole('button',{name:'شعبه‌های مجاز',exact:true}).click()
+      await page.getByRole('button',{name:site.name,exact:true}).click()
+      await page.getByRole('button',{name:'شیفت‌های مجاز',exact:true}).click()
+      await page.getByLabel('پایان ساعت محلی HH:mm').first().fill('13:00')
+      await page.getByRole('button',{name:'پیش‌نمایش اثر تغییر شیفت',exact:true}).click()
+      await page.getByText('مرور شیفت (هنوز ثبت نشده)',{exact:true}).waitFor()
+      assert.equal(adminMutations,0)
+      for(const width of [390,320]){
+        await page.setViewportSize({width,height:844})
+        const el=page.getByRole('button',{name:'تأیید و ذخیره شیفت',exact:true})
+        await el.scrollIntoViewIfNeeded();const bounds=await el.boundingBox();assert(bounds&&bounds.x>=-1&&bounds.x+bounds.width<=width+1)
+      }
+      await page.getByRole('button',{name:'انصراف',exact:true}).click()
+      assert.equal(adminMutations,0)
+      await page.getByRole('button',{name:'پیش‌نمایش اثر تغییر شیفت',exact:true}).click()
+      await page.getByRole('button',{name:'تأیید و ذخیره شیفت',exact:true}).click()
+      await page.getByText('شیفت در سرور ذخیره شد؛ شیفت‌ها را دوباره دریافت کنید.',{exact:true}).waitFor()
+      assert.equal(adminMutations,1)
+    }else if(role==='M'){
+      await page.getByRole('button',{name:'مراجعان و شعبه',exact:true}).click()
+      await page.getByRole('button',{name:'شعبه‌های مجاز',exact:true}).first().click()
+      await page.getByRole('button',{name:'دریافت اعضای کلینیک',exact:true}).click()
+      await page.getByRole('button',{name:member.displayName+' · فعال',exact:true}).click()
+      await page.getByRole('button',{name:'شعبه عضو: '+site.name,exact:true}).click()
+      await page.getByRole('button',{name:'مدیریت شیفت‌ها',exact:true}).click()
+      await page.getByLabel('دلیل تغییر دسترسی').fill('Synthetic reason')
+      await page.getByRole('button',{name:'مرور اعطا: مدیریت شیفت‌ها',exact:true}).click()
+      await page.getByText('مرور تغییر دسترسی (هنوز ثبت نشده)',{exact:true}).waitFor()
+      assert.equal(adminMutations,0)
+      await page.getByRole('button',{name:'تأیید درخواست تغییر دسترسی',exact:true}).click()
+      await page.getByText('درخواست تغییر دسترسی در سرور ثبت شد؛ فهرست را تازه کنید.',{exact:true}).waitFor()
+      assert.equal(adminMutations,1)
+    }
     await page.getByRole('button',{name:'پیام و اعلان',exact:true}).click()
     await page.getByRole('button',{name:'اعلان‌ها',exact:true}).click()
     await page.getByRole('button',{name:'ثبت خواندن اعلان'}).click()
     await page.getByText('اعلان خوانده شد.',{exact:true}).waitFor()
     await page.getByRole('button',{name:'خروج',exact:true}).click()
     await page.getByLabel('شناسه آزمایشی').waitFor()
-    await ctx.close();console.log(app+': demo / insecure gate / fixture login / role filtering / select / offline-lock / online-read-only / agenda / role-specific command / checkout or COM / notification / logout PASS')
+    await ctx.close();console.log(app+' ('+role+'): demo / insecure gate / fixture login / role filtering / select / offline-lock / online-read-only / agenda / role-specific command / checkout or COM / notification / logout PASS')
   }
 }finally{await browser.close()}
