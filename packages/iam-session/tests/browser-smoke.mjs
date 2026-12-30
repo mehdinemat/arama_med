@@ -10,13 +10,17 @@ try{
     const clinic=app==='clinic'
     const html=await readFile(clinic?resolve(clinicDir,'index.html'):new URL('../../../apps/'+app+'/dist/Arama'+(app==='patient'?'-Patient':'')+'.html',import.meta.url),'utf8')
     const ctx=await browser.newContext({serviceWorkers:'block'})
-    const page=await ctx.newPage();let logged=false,requests=0,mutations=0,checkoutMutations=0,comMutations=0,adminMutations=0,showSecond=false
+    const page=await ctx.newPage();let logged=false,requests=0,mutations=0,checkoutMutations=0,comMutations=0,adminMutations=0,assetMutations=0,showSecond=false
     const site={id:id(5),revision:'1',name:'Synthetic site',timezone:'Asia/Tehran',locationType:'physical'}
     const service={id:id(6),name:'Synthetic service',modality:'in_person',durationsMinutes:[45]}
     const practitioner={id:id(7),displayName:'Synthetic practitioner',profession:'occupational_therapy',specialties:[],revision:'1'}
     const appointment={id:id(8),revision:'2',site,service,practitioner,recordId:id(9),startsAt:'2027-01-03T09:00:00+03:30',endsAt:'2027-01-03T09:45:00+03:30',timezone:'Asia/Tehran',localDate:'2027-01-03',state:'scheduled',...(role==='P'?{}:{patientDisplayName:'Fixture patient record label'})}
     const shift={id:id(61),revision:'4',siteId:site.id,practitionerId:practitioner.id,weekday:7,localStart:'09:00',localEnd:'12:00',effectiveFrom:'2027-01-03'}
     const member={id:id(62),revision:'3',workspaceId:id(10),displayName:'Synthetic clinician',status:'active',siteIds:[site.id]}
+    const exception={id:id(63),revision:'2',siteId:site.id,practitionerId:practitioner.id,kind:'break',startsAt:'2027-01-03T09:00:00+03:30',endsAt:'2027-01-03T10:00:00+03:30'}
+    const block={id:id(64),revision:'2',startsAt:'2027-01-03T09:00:00Z',endsAt:'2027-01-03T10:00:00Z'}
+    const invite={id:id(65),state:'pending',expiresAt:'2027-01-03T00:00:00Z'}
+    const fixtureBody=Buffer.from('ARAMA SYNTHETIC FIXTURE'),assetId=id(66),link={id:id(67),assetId,state:'accepted'}
     const base='https://127.0.0.1:3100'
     await ctx.route('**/*',async r=>{
       const u=new URL(r.request().url()),path=u.pathname
@@ -45,6 +49,18 @@ try{
       else if(path==='/v1/booking-requests'&&r.request().method()==='GET')value={items:[]}
       else if(path.endsWith('/plans')){assert.equal(role,'P');value={items:[]}}
       else if(path.endsWith('/followups')){assert.equal(role,'T');value={items:[]}}
+      else if(path.endsWith('/availability-exceptions')&&r.request().method()==='GET'){assert.equal(role,'T');value={items:[exception]}}
+      else if(path.endsWith('/availability-exceptions/'+exception.id)){assert.equal(role,'T');assert.equal(r.request().headers()['if-match'],'"2"');assert.equal(r.request().postDataJSON().kind,'leave');adminMutations++;value={...exception,kind:'leave',revision:'3'}}
+      else if(path.endsWith('/private-blocks')&&r.request().method()==='GET'){assert.equal(role,'T');value={items:[block]}}
+      else if(path.endsWith('/private-blocks/'+block.id+'/revoke')){assert.equal(role,'T');assert.equal(r.request().headers()['if-match'],'"2"');adminMutations++;value={...block,revision:'3',revokedAt:'2027-01-02T00:00:00Z'}}
+      else if(path.endsWith('/invitations')){assert.equal(role,'M');assert.deepEqual(r.request().postDataJSON(),{recipient:'fixture-browser-staff',role:'R',siteIds:[site.id],actionIds:['workspace.read']});adminMutations++;value=invite}
+      else if(path.endsWith('/invitations/'+invite.id+'/revoke')){assert.equal(role,'M');adminMutations++;value={id:invite.id}}
+      else if(path.endsWith('/attachment-links')){assert.equal(role,'T');assert.equal(u.searchParams.get('parentId'),id(9));value={items:[]}}
+      else if(path.endsWith('/attachments')&&r.request().method()==='POST'){assert.equal(role,'T');assert.deepEqual(r.request().postDataJSON(),{parentKind:'record',parentId:id(9),expectedBytes:fixtureBody.length,mime:'text/plain'});assetMutations++;value={assetId,state:'pending',uploadPath:'/v1/attachments/'+assetId+'/content',expiresAt:'2027-01-03T00:00:00Z'}}
+      else if(path.endsWith('/attachments/'+assetId+'/content')){assert.equal(role,'T');assert.equal(r.request().method(),'PUT');assert.deepEqual(r.request().postDataBuffer(),fixtureBody);assetMutations++;value={id:assetId,revision:'2',state:'accepted'}}
+      else if(path.endsWith('/attachments/'+assetId+'/links')){assert.equal(role,'T');assert.deepEqual(r.request().postDataJSON(),{parentKind:'record',parentId:id(9)});assetMutations++;value=link}
+      else if(path.endsWith('/attachment-links/'+link.id+'/content')){assert.equal(role,'T');return r.fulfill({body:fixtureBody,contentType:'application/octet-stream'})}
+      else if(path.endsWith('/attachment-links/'+link.id+'/revoke')){assert.equal(role,'T');assetMutations++;value={ok:true}}
       else if(path.endsWith('/shifts')&&r.request().method()==='GET'){assert.notEqual(role,'P');value={items:[shift]}}
       else if(path.endsWith('/shifts/'+shift.id+'/impact')){assert.equal(role,'T');assert.equal(r.request().postDataJSON().revision,'4');assert.equal(r.request().postDataJSON().localEnd,'13:00');value={advisory:true,canApply:true,affectedCount:0,appointmentIds:[],truncated:false,revision:'4'}}
       else if(path.endsWith('/shifts/'+shift.id)){assert.equal(role,'T');assert.equal(r.request().headers()['if-match'],'"4"');assert(r.request().headers()['idempotency-key']);assert.equal(r.request().postDataJSON().localEnd,'13:00');adminMutations++;value={...shift,localEnd:'13:00',revision:'5'}}
@@ -112,6 +128,22 @@ try{
       await page.getByRole('button',{name:'پرونده مراجع',exact:true}).click()
       await page.getByText('پرونده: Synthetic linked record',{exact:true}).waitFor()
       if(clinic)assert.equal(await page.getByRole('button',{name:'پرونده‌های درمانی مجاز'}).count(),0)
+      if(role==='T'){
+       await page.getByRole('button',{name:'فایل‌های مجاز پرونده',exact:true}).click()
+       await page.getByRole('button',{name:'مرور ایجاد فایل نمونه',exact:true}).click()
+       assert.equal(assetMutations,0)
+       await page.getByRole('button',{name:'تأیید تغییر پیوست',exact:true}).click()
+       await page.getByRole('button',{name:'ارسال محتوای ثابت نمونه',exact:true}).click()
+       await page.getByRole('button',{name:'مرور پیوند فایل',exact:true}).click()
+       await page.getByRole('button',{name:'تأیید تغییر پیوست',exact:true}).click()
+       await page.getByRole('button',{name:'مشاهده محتوای نمونه',exact:true}).click()
+       await page.getByText('محتوای نمونه تأییدشده',{exact:true}).waitFor()
+       await page.getByRole('button',{name:'مرور لغو پیوند',exact:true}).click()
+       await page.getByRole('button',{name:'تأیید تغییر پیوست',exact:true}).click()
+       await page.getByText('دسترسی به پیوند نمونه لغو شد.',{exact:true}).waitFor()
+       assert.equal(assetMutations,4)
+      }
+
       await page.getByRole('button',{name:'نوبت‌ها',exact:true}).click()
       await page.getByText(/نوبت Synthetic service/).waitFor()
     }else assert.equal(await page.getByRole('button',{name:'پرونده مراجع'}).count(),0)
@@ -203,6 +235,17 @@ try{
       await page.getByRole('button',{name:'تأیید و ذخیره شیفت',exact:true}).click()
       await page.getByText('شیفت در سرور ذخیره شد؛ شیفت‌ها را دوباره دریافت کنید.',{exact:true}).waitFor()
       assert.equal(adminMutations,1)
+      await page.getByRole('button',{name:'دریافت استثناهای تقویم',exact:true}).click()
+      await page.getByRole('button',{name:'مرور تغییر به مرخصی',exact:true}).click()
+      await page.getByText('مرور تغییر تقویم (هنوز ثبت نشده)',{exact:true}).waitFor()
+      assert.equal(adminMutations,1)
+      await page.getByRole('button',{name:'تأیید تغییر تقویم',exact:true}).click()
+      await page.getByText('تغییر استثنای تقویم ثبت شد؛ فهرست را تازه کنید.',{exact:true}).waitFor()
+      await page.getByRole('button',{name:'زمان‌های مسدود شخصی',exact:true}).click()
+      await page.getByRole('button',{name:'مرور لغو مسدودی',exact:true}).click()
+      await page.getByRole('button',{name:'تأیید تغییر تقویم',exact:true}).click()
+      await page.getByText('تغییر مسدودی شخصی ثبت شد؛ فهرست را تازه کنید.',{exact:true}).waitFor()
+      assert.equal(adminMutations,3)
     }else if(role==='M'){
       await page.getByRole('button',{name:'مراجعان و شعبه',exact:true}).click()
       await page.getByRole('button',{name:'شعبه‌های مجاز',exact:true}).first().click()
@@ -217,6 +260,15 @@ try{
       await page.getByRole('button',{name:'تأیید درخواست تغییر دسترسی',exact:true}).click()
       await page.getByText('درخواست تغییر دسترسی در سرور ثبت شد؛ فهرست را تازه کنید.',{exact:true}).waitFor()
       assert.equal(adminMutations,1)
+      await page.getByRole('button',{name:'شعبه دعوت: '+site.name,exact:true}).click()
+      await page.getByLabel('شناسه آزمایشی گیرنده').fill('fixture-browser-staff')
+      await page.getByRole('button',{name:'مرور دعوت عضو',exact:true}).click()
+      assert.equal(adminMutations,1)
+      await page.getByRole('button',{name:'تأیید دعوت عضو',exact:true}).click()
+      await page.getByRole('button',{name:'مرور لغو دعوت',exact:true}).click()
+      await page.getByRole('button',{name:'تأیید لغو دعوت',exact:true}).click()
+      await page.getByText('دعوت آزمایشی لغو شد.',{exact:true}).waitFor()
+      assert.equal(adminMutations,3)
     }
     await page.getByRole('button',{name:'پیام و اعلان',exact:true}).click()
     await page.getByRole('button',{name:'اعلان‌ها',exact:true}).click()

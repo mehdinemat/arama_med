@@ -14,7 +14,7 @@ function mock(role='therapist',kind='native'){
   const slot={get:async()=>data.stored,put:async v=>{data.stored=v},clear:async()=>{data.stored=null},newKey:async()=>uuid(60)}
   const opts=kind==='native'?{kind,origin:'http://127.0.0.1:3100',slot}:{kind,lock:fn=>fn(),newKey:async()=>uuid(60),logoutFence:{get:()=>data.fence,set:v=>{data.fence=v}}}
   const fetcher=async(url,init)=>{
-    const u=new URL(url,'https://127.0.0.1:3100'), p=u.pathname,body=init.body?JSON.parse(init.body):undefined
+    const u=new URL(url,'https://127.0.0.1:3100'), p=u.pathname,body=typeof init.body==='string'?JSON.parse(init.body):init.body
     history.push({p,init,body})
     if(data.fail){const r=await data.fail(p,init,body);if(r)return r}
     if(p.endsWith('/challenges'))return json(challenged)
@@ -740,4 +740,87 @@ test('B08-05d edit one draft item preserves other dose/metadata; renewal preserv
  await c.domainRead({kind:'planRenewReview',title:'Synthetic renewed',effectiveFrom:'2027-01-11',effectiveTo:'2027-01-20'})
  assert.equal(c.snapshot().domain.adminReview.kind,'planRenew');assert(!history.some(x=>x.p.endsWith('/renew')))
  await c.domainMutate({kind:'planRenewReviewed'});assert(!records.size);assert.equal(history.filter(x=>x.p.endsWith('/renew')).length,1);assert(!c.snapshot().domain.plan);assert(c.snapshot().domain.receipt)
+})
+test('B08-05e exception review binds calendar window, selected branch, practitioner and revision',async()=>{
+ const {c,data,history,login,records}=mock('clinic')
+ const ctx={id:uuid(5),role:'M',workspaceId:uuid(70),label:'Synthetic clinic'}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const ex={id:uuid(90),revision:'3',siteId:fixtureSite.id,practitionerId:fixtureAppt.practitioner.id,kind:'break',startsAt:'2027-01-03T06:30:00Z',endsAt:'2027-01-03T07:30:00Z'}
+ const fields={startDay:'۲۰۲۷-۰۱-۰۳',startTime:'۱۰:۰۰',endDay:'۲۰۲۷-۰۱-۰۴',endTime:'۱۱:۰۰'}
+ const body={kind:'leave',startsAt:'2027-01-03T06:30:00.000Z',endsAt:'2027-01-04T07:30:00.000Z'}
+ data.fail=(p,init,b)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/availability-exceptions')&&init.method==='GET')return json({items:[ex]})
+  if(p.endsWith('/availability-exceptions/'+ex.id)&&init.method==='PATCH'){assert.deepEqual(b,body);assert.equal(init.headers['If-Match'],'"3"');assert.equal(JSON.parse(records.get(account.id)).kind,'schExceptionUpdate');return json({...ex,...b,revision:'4'})}
+  if(p.endsWith('/availability-exceptions')&&init.method==='POST'){assert.deepEqual(b,{...body,practitionerId:ex.practitionerId});return json({...ex,...body,id:uuid(91),revision:'1'})}
+  if(p.endsWith('/availability-exceptions/'+ex.id+'/revoke')){assert.equal(init.headers['If-Match'],'"3"');return json({...ex,revision:'4',revokedAt:'2027-01-01T00:00:00Z'})}
+ }
+ const load=async()=>{await c.domainRead({kind:'sites'});await c.domainRead({kind:'site',id:fixtureSite.id});await c.domainRead({kind:'exceptions'})}
+ await load();await c.domainRead({kind:'exceptionReview',mode:'update',id:ex.id,exceptionKind:'leave',...fields})
+ assert.deepEqual(c.snapshot().domain.adminReview.body,body);assert(!history.some(x=>x.init.method==='PATCH'));await c.domainRead({kind:'adminReviewCancel'});await c.domainMutate({kind:'exceptionUpdateReviewed'});assert(!history.some(x=>x.init.method==='PATCH'))
+ await c.domainRead({kind:'exceptionReview',mode:'update',id:ex.id,exceptionKind:'leave',...fields});await c.domainMutate({kind:'exceptionUpdateReviewed'});assert.equal(history.filter(x=>x.init.method==='PATCH').length,1)
+ await load();await c.domainRead({kind:'exceptionReview',mode:'create',practitionerId:uuid(99),exceptionKind:'leave',...fields});assert(!c.snapshot().domain?.adminReview)
+ await load();await c.domainRead({kind:'exceptionReview',mode:'create',practitionerId:ex.practitionerId,exceptionKind:'leave',...fields});await c.domainMutate({kind:'exceptionCreateReviewed'});assert.equal(history.filter(x=>x.init.method==='POST'&&x.p.endsWith('/availability-exceptions')).length,1)
+ await load();await c.domainRead({kind:'exceptionReview',mode:'revoke',id:ex.id});await c.domainMutate({kind:'exceptionRevokeReviewed'});assert.equal(history.filter(x=>x.p.endsWith('/availability-exceptions/'+ex.id+'/revoke')).length,1);assert(!records.size)
+})
+test('B08-05e private block uses exact local time and rejects non-increasing interval',async()=>{
+ const {c,data,history,login,records}=mock('therapist');const ctx={id:uuid(4),role:'T',workspaceId:uuid(70),label:'Synthetic practice'}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const block={id:uuid(90),revision:'1',startsAt:'2027-01-03T10:00:00Z',endsAt:'2027-01-03T11:00:00Z'}
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/private-blocks')&&init.method==='GET')return json({items:[block]})
+  if(p.endsWith('/private-blocks')&&init.method==='POST'){assert.deepEqual(body,{startsAt:'2027-01-03T10:00:00.000Z',endsAt:'2027-01-03T11:00:00.000Z'});assert.equal(JSON.parse(records.get(account.id)).kind,'schBlockCreate');return json(block)}
+  if(p.endsWith('/private-blocks/'+block.id)&&init.method==='PATCH'){assert.equal(init.headers['If-Match'],'"1"');return json({...block,...body,revision:'2'})}
+  if(p.endsWith('/private-blocks/'+block.id+'/revoke'))return json({...block,revision:'2',revokedAt:'2027-01-02T00:00:00Z'})
+ }
+ const fields={startDay:'2027-01-03',startTime:'10:00',endDay:'2027-01-03',endTime:'11:00'}
+ await c.domainRead({kind:'blocks'});await c.domainRead({kind:'blockReview',mode:'create',...fields,endTime:'09:00'});assert(!c.snapshot().domain?.adminReview)
+ await c.domainRead({kind:'blocks'});await c.domainRead({kind:'blockReview',mode:'create',...fields});await c.domainMutate({kind:'blockCreateReviewed'})
+ await c.domainRead({kind:'blocks'});await c.domainRead({kind:'blockReview',mode:'update',id:block.id,...fields,endTime:'12:00'});await c.domainMutate({kind:'blockUpdateReviewed'})
+ await c.domainRead({kind:'blocks'});await c.domainRead({kind:'blockReview',mode:'revoke',id:block.id});await c.domainMutate({kind:'blockRevokeReviewed'})
+ assert.equal(history.filter(x=>x.p.includes('/private-blocks')&&x.init.method!=='GET').length,3);assert(!records.size)
+})
+test('B08-05e manager invite only selected synthetic recipient; whole revoke uses selected member revision',async()=>{
+ const {c,data,history,login,records}=mock('clinic');const ctx={id:uuid(5),role:'M',workspaceId:uuid(70),label:'Synthetic clinic'}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const member={id:uuid(90),revision:'3',workspaceId:ctx.workspaceId,displayName:'Synthetic clinician',status:'active',siteIds:[fixtureSite.id]}
+ const inv={id:uuid(91),state:'pending',expiresAt:'2027-01-03T00:00:00Z'}
+ data.fail=(p,init,b)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/memberships'))return json({items:[member]})
+  if(p.endsWith('/invitations')){assert.deepEqual(b,{recipient:'fixture-staff',role:'R',siteIds:[fixtureSite.id],actionIds:['workspace.read','schedule.agenda.read']});assert(!records.get(account.id).includes('fixture-staff'));assert.equal(JSON.parse(records.get(account.id)).kind,'inviteMembership');return json(inv)}
+  if(p.endsWith('/invitations/'+inv.id+'/revoke')){assert.equal(JSON.parse(records.get(account.id)).kind,'revokeInvitation');return json({id:inv.id})}
+  if(p.endsWith('/memberships/'+member.id+'/revoke')){assert.equal(init.headers['If-Match'],'"3"');assert.equal(JSON.parse(records.get(account.id)).kind,'revokeMembership');return json({id:member.id,revision:'4'})}
+ }
+ const review={kind:'inviteReview',siteId:fixtureSite.id,role:'R',recipient:'fixture-staff',actionId:'schedule.agenda.read'}
+ await c.domainRead({kind:'sites'});await c.domainRead({...review,recipient:'real@example.com'});assert(!c.snapshot().domain?.adminReview)
+ await c.domainRead({kind:'sites'});await c.domainRead(review);assert(!history.some(x=>x.p.endsWith('/invitations')));await c.domainMutate({kind:'inviteMemberReviewed'})
+ assert.equal(c.snapshot().domain.lastInvite.id,inv.id);await c.domainRead({kind:'revokeInviteReview'});await c.domainMutate({kind:'revokeInviteReviewed'});assert(!c.snapshot().domain.lastInvite)
+ await c.domainRead({kind:'memberships'});await c.domainRead({kind:'revokeMemberReview',id:member.id,reason:'relationship_ended'});await c.domainMutate({kind:'revokeMemberReviewed'});assert(!c.snapshot().domain.memberships);assert(!records.size)
+})
+test('B08-05e fixture file workflow uses reviewed intent, exact bytes, separate link and revoke; journal contains no bytes',async()=>{
+ const {c,data,history,login,records}=mock('therapist');const ctx={id:uuid(4),role:'T',workspaceId:uuid(70),label:'Synthetic practice'}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const record={id:fixtureAppt.recordId,revision:'1',displayName:'Synthetic record',state:'active'},assetId=uuid(91),link={id:uuid(92),assetId,state:'accepted'},bytes=new TextEncoder().encode('ARAMA SYNTHETIC FIXTURE')
+ const parent={parentKind:'record',parentId:record.id}
+ data.fail=(p,init,b)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/records'))return json({items:[record]})
+  if(p.endsWith('/records/'+record.id))return json(record)
+  if(p.endsWith('/attachment-links'))return json({items:[]})
+  if(p.endsWith('/attachments')){assert.deepEqual(b,{...parent,expectedBytes:bytes.length,mime:'text/plain'});assert.equal(JSON.parse(records.get(account.id)).kind,'comAssetCreate');assert(!records.get(account.id).includes(record.id));return json({assetId,state:'pending',uploadPath:'/v1/attachments/'+assetId+'/content',expiresAt:'2027-01-03T00:00:00Z'})}
+  if(p.endsWith('/attachments/'+assetId+'/content')){assert.equal(init.method,'PUT');assert.deepEqual(new Uint8Array(b),bytes);assert(!records.size);return json({id:assetId,revision:'2',state:'accepted'})}
+  if(p.endsWith('/attachments/'+assetId+'/links')){assert.deepEqual(b,parent);assert.equal(JSON.parse(records.get(account.id)).kind,'comLinkCreate');return json(link)}
+  if(p.endsWith('/attachment-links/'+link.id+'/content'))return new Response(bytes,{status:200,headers:{'content-type':'application/octet-stream'}})
+  if(p.endsWith('/attachment-links/'+link.id+'/revoke')){assert.equal(JSON.parse(records.get(account.id)).kind,'comLinkRevoke');return json({ok:true})}
+ }
+ await c.domainRead({kind:'sites'});await c.domainRead({kind:'site',id:fixtureSite.id});await c.domainRead({kind:'records'});await c.domainRead({kind:'record',id:record.id});await c.domainRead({kind:'attachmentList',...parent})
+ await c.domainRead({kind:'assetCreateReview'});assert(!history.some(x=>x.p.endsWith('/attachments')));await c.domainMutate({kind:'assetCreateReviewed'});assert.equal(c.snapshot().domain.attachments.asset.state,'pending')
+ records.set(account.id,JSON.stringify({version:1,key:uuid(99),kind:'comAssetCreate',contextId:ctx.id}))
+ await c.domainRead({kind:'assetUpload'});assert.equal(history.filter(x=>x.init.method==='PUT'&&x.p.endsWith('/content')).length,0)
+ records.delete(account.id)
+ await c.domainRead({kind:'assetUpload'});assert.equal(c.snapshot().domain.attachments.asset.state,'accepted')
+ await c.domainRead({kind:'assetLinkReview'});await c.domainMutate({kind:'assetLinkReviewed'});assert(c.snapshot().domain.attachments.links.some(x=>x.id===link.id))
+ await c.domainRead({kind:'assetDownload',id:link.id});assert.deepEqual(c.snapshot().domain.attachments.view,{id:link.id,format:'text',bytes:bytes.length})
+ await c.domainRead({kind:'assetRevokeReview',id:link.id});await c.domainMutate({kind:'assetRevokeReviewed'});assert.deepEqual(c.snapshot().domain.attachments.links,[]);assert(!records.size)
 })

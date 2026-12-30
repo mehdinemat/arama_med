@@ -1,8 +1,8 @@
 // B07-02: bounded, context-scoped synthetic projections. No demo storage or optimistic writes.
 import {ApiError, type AramaClient, type Result, type CallOptions} from '../../api-client/src/index'
-import {cashReviewAmounts,dayAt,latinDigits,localWindow,movementCap,movementReviewAmount,type CashMovementMode} from './flow-format'
+import {cashReviewAmounts,dayAt,latinDigits,localInstant,localWindow,movementCap,movementReviewAmount,type CashMovementMode} from './flow-format'
 export type Context=Result<'contexts'>['items'][number]
-type Item<K extends 'sites'|'records'|'agenda'|'bookingRequests'|'services'|'providers'|'recordCases'|'caseDrafts'|'plans'|'planOccurrences'|'exerciseList'|'goals'|'notes'|'patientBookingOptions'|'scheduleShifts'|'memberships'|'scheduleBlocks'|'conversationCases'|'conversations'|'conversationPeers'|'messages'|'notifications'|'notificationPreferences'|'reminders'|'followups'|'checkoutReceipts'|'finChargeReceipts'|'finDayReceipts'|'finCashList'|'checkoutList'>=Result<K>['items'][number]
+type Item<K extends 'sites'|'records'|'agenda'|'bookingRequests'|'services'|'providers'|'recordCases'|'caseDrafts'|'plans'|'planOccurrences'|'exerciseList'|'goals'|'notes'|'patientBookingOptions'|'scheduleShifts'|'memberships'|'scheduleBlocks'|'scheduleExceptions'|'attachmentLinks'|'conversationCases'|'conversations'|'conversationPeers'|'messages'|'notifications'|'notificationPreferences'|'reminders'|'followups'|'checkoutReceipts'|'finChargeReceipts'|'finDayReceipts'|'finCashList'|'checkoutList'>=Result<K>['items'][number]
 type CheckoutMode=CallOptions<'checkoutTermsSet'>['body']['mode']
 type DateRange={from:string;to:string}
 type HomeSnapshot={range:DateRange;appointments?:number;pendingRequests?:number;plans?:number;unread?:number;followups?:number;sites?:number}
@@ -21,14 +21,33 @@ type CashReview={day:Item<'finCashList'>}&ReturnType<typeof cashReviewAmounts>
 type ShiftFields=Omit<CallOptions<'scheduleShiftCreate'>['body'],'practitionerId'>
 type PlanBody=CallOptions<'planPatch'>['body']
 export const delegatedActions=['schedule.agenda.read','schedule.availability.preview','schedule.shift.read','schedule.shift.change','appointment.confirm','booking_request.read'] as const
+type ExceptionKind=CallOptions<'scheduleException'>['body']['kind']
+type RevokeReason=CallOptions<'revokeMembership'>['body']['reason']
+type InviteRole=CallOptions<'inviteMembership'>['body']['role']
+type AttachmentParent={parentKind:'record'|'message';parentId:string}
+type AttachmentFlow={parent:AttachmentParent;links:Item<'attachmentLinks'>[];asset?:{id:string;state:string;expiresAt:string};view?:{id:string;bytes:number;format:'text'|'png'}}
+type CalendarForm={startDay:string;startTime:string;endDay:string;endTime:string}
+const fixtureText='ARAMA SYNTHETIC FIXTURE'
+const fixtureBytes=()=>Uint8Array.from(Array.from(fixtureText,x=>x.charCodeAt(0)))
+const pngBytes=[137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 96, 168, 175, 7, 0, 1, 129, 0, 255, 125, 67, 218, 24, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130]
+const equalBytes=(b:Uint8Array,x:ArrayLike<number>)=>b.length===x.length&&b.every((v,i)=>v===x[i])
 type AdminReview=
+ |{kind:'exceptionCreate'|'exceptionUpdate'|'exceptionRevoke';siteId:string;practitionerId:string;id?:string;revision?:string;body:Window&{kind:ExceptionKind};zone:string}
+ |{kind:'blockCreate'|'blockUpdate'|'blockRevoke';id?:string;revision?:string;body:Window;zone:string}
+ |{kind:'inviteMember';workspaceId:string;siteName:string;body:CallOptions<'inviteMembership'>['body']}
+ |{kind:'revokeMember';id:string;revision:string;displayName:string;body:CallOptions<'revokeMembership'>['body']}
+ |{kind:'revokeInvite';id:string;body:CallOptions<'revokeInvitation'>['body']}
+ |{kind:'assetCreate';parent:AttachmentParent}
+ |{kind:'assetLink';parent:AttachmentParent;id:string}
+ |{kind:'assetRevoke';parent:AttachmentParent;id:string;assetId:string;reason:string}
+
  |{kind:'shiftCreate';siteId:string;body:CallOptions<'scheduleShiftCreate'>['body']}
  |{kind:'shiftUpdate';siteId:string;id:string;revision:string;body:CallOptions<'scheduleShiftUpdate'>['body'];impact:Result<'scheduleShiftImpact'>}
  |{kind:'permissions';id:string;revision:string;displayName:string;siteName:string;body:CallOptions<'permissions'>['body']}
  |{kind:'draftEdit';id:string;revision:string;body:PlanBody}
  |{kind:'planRenew';id:string;revision:string;body:PlanBody}
 export type DomainState={
-  adminReview?:AdminReview;memberships?:Item<'memberships'>[];booking?:BookingFlow;cashReview?:CashReview;movementReview?:MovementReview;dayReceiptView?:{day:Item<'finCashList'>;items:Item<'finDayReceipts'>[]};checkoutAnchor?:{appointmentId:string;chargeId:string};lastCashReceipt?:Result<'finPayment'>;todayPlans?:Item<'plans'>[];home?:HomeSnapshot;range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
+  adminReview?:AdminReview;exceptions?:Item<'scheduleExceptions'>[];attachments?:AttachmentFlow;lastInvite?:Result<'inviteMembership'>;memberships?:Item<'memberships'>[];booking?:BookingFlow;cashReview?:CashReview;movementReview?:MovementReview;dayReceiptView?:{day:Item<'finCashList'>;items:Item<'finDayReceipts'>[]};checkoutAnchor?:{appointmentId:string;chargeId:string};lastCashReceipt?:Result<'finPayment'>;todayPlans?:Item<'plans'>[];home?:HomeSnapshot;range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
   agenda?:Item<'agenda'>[];requests?:Item<'bookingRequests'>[];services?:Item<'services'>[];service?:Item<'services'>;providers?:Item<'providers'>[];
   bookingOptions?:Item<'patientBookingOptions'>[];preview?:Preview;shifts?:Item<'scheduleShifts'>[];blocks?:Item<'scheduleBlocks'>[];
   cases?:Item<'recordCases'>[];careCase?:Item<'recordCases'>;exercises?:Item<'exerciseList'>[];goals?:Item<'goals'>[];
@@ -41,6 +60,15 @@ export type DomainState={
   progress?:Result<'progress'>;notes?:Item<'notes'>[];receipt?:string;
 }
 export type ReadIntent=
+ |{kind:'exceptions'}
+ |({kind:'exceptionReview';mode:'create'|'update'|'revoke';id?:string;practitionerId?:string;exceptionKind?:ExceptionKind}&Partial<CalendarForm>)
+ |({kind:'blockReview';mode:'create'|'update'|'revoke';id?:string}&Partial<CalendarForm>)
+ |{kind:'inviteReview';siteId:string;recipient:string;role:InviteRole;actionId?:string}
+ |{kind:'revokeMemberReview';id:string;reason:RevokeReason}
+ |{kind:'revokeInviteReview'}
+ |({kind:'attachmentList'}&AttachmentParent)
+ |{kind:'assetCreateReview'|'assetUpload'|'assetLinkReview'}
+ |{kind:'assetDownload'|'assetRevokeReview';id:string}
  |{kind:'memberships'|'adminReviewCancel'}
  |({kind:'shiftCreateReview';practitionerId:string}&ShiftFields)
  |({kind:'shiftUpdateReview';id:string}&ShiftFields)
@@ -70,6 +98,7 @@ export type ReadIntent=
  |{kind:'refreshProjection';projectionKey:'agenda'|'notifications'|'conversations'|'finance.charges'|'finance.cash'}
  |{kind:'preview';purpose:'book'|'reschedule'|'approve';practitionerId?:string;targetId?:string;range:DateRange;duration:Duration}
 export type Mutation=
+ |{kind:'exceptionCreateReviewed'|'exceptionUpdateReviewed'|'exceptionRevokeReviewed'|'blockCreateReviewed'|'blockUpdateReviewed'|'blockRevokeReviewed'|'inviteMemberReviewed'|'revokeMemberReviewed'|'revokeInviteReviewed'|'assetCreateReviewed'|'assetLinkReviewed'|'assetRevokeReviewed'}
  |{kind:'shiftCreateReviewed'|'shiftUpdateReviewed'|'permissionReviewed'|'draftEditReviewed'|'planRenewReviewed'}
  |{kind:'bookReviewed'|'cashCloseReviewed'|'cashRefundReviewed'|'cashCorrectionReviewed'}
  |{kind:'newRequestLocal';optionId:string;day:string;from:string;to:string}
@@ -153,6 +182,19 @@ function matchesPlan(body:PlanBody,result:Result<'planDraft'>|Result<'planPublis
      x.instructions===y.instructions&&(['repetitions','sets','durationSeconds'] as const).every(k=>x.dose[k]===y.dose[k])
  })
 }
+function calendarWindow(i:Partial<CalendarForm>,zone:string):Window{
+ const startsAt=localInstant(need(i.startDay),need(i.startTime),zone),endsAt=localInstant(need(i.endDay),need(i.endTime),zone)
+ if(Date.parse(endsAt)<=Date.parse(startsAt))throw new ApiError('invalid_input')
+ return {startsAt,endsAt}
+}
+function attachmentParent(c:Context,d:DomainState,p:AttachmentParent,write=false){
+ if(p.parentKind==='record'){permit(therapist(c));permit(d.record?.id===p.parentId)}
+ else if(p.parentKind==='message'){permit(patient(c)||therapist(c));need(d.conversation);const m=checked(d.messages,p.parentId);if(write)permit(m.mine)}
+ else throw new ApiError('invalid_input')
+ return p
+}
+function sameWindow(a:Window,b:Window){return Date.parse(a.startsAt)===Date.parse(b.startsAt)&&Date.parse(a.endsAt)===Date.parse(b.endsAt)}
+function unknownResponse():never{throw new ApiError('invalid_response',undefined,undefined,undefined,undefined,true)}
 function recordId(c:Context,d:DomainState){return patient(c)?need(c.recordId):need(d.record).id}
 function siteId(d:DomainState){return need(d.site).id}
 function caseId(d:DomainState){return need(d.careCase).id}
@@ -174,7 +216,7 @@ function slotFrom(window:Window,preview:Preview):Slot{
 export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadIntent,guard:()=>void=()=>{}):Promise<DomainState>{
  const contextId=c.id
  permit(patient(c)||finance(c))
- d={...d,adminReview:undefined}
+ d={...d,adminReview:undefined,...(i.kind!=='adminReviewCancel'&&!i.kind.startsWith('asset')&&i.kind!=='attachmentList'?{attachments:undefined}:{})}
  if(!i.kind.startsWith('booking')||i.kind==='bookingOptions')d={...d,booking:undefined}
  if(i.kind!=='cashReview'&&i.kind!=='cashReviewCancel')d={...d,cashReview:undefined}
  if(i.kind!=='movementReview'&&i.kind!=='movementReviewCancel')d={...d,movementReview:undefined}
@@ -319,6 +361,65 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
   case 'providers':permit(staff(c));return {...d,providers:await pages(q=>api.call('providers',{contextId,id:need(d.service).id,query:q})),preview:undefined}
   case 'bookingOptions':permit(patient(c));return {...d,bookingOptions:await pages(q=>api.call('patientBookingOptions',{contextId,query:q}))}
   case 'shifts':{permit(staff(c));const id=siteId(d),shifts=await pages(q=>{guard();return api.call('scheduleShifts',{contextId,id,query:q})});guard();if(shifts.some(x=>x.siteId!==id))throw new ApiError('invalid_response');return {...d,shifts}}
+  case 'exceptions':{
+   permit(staff(c));const id=siteId(d),exceptions=await pages(q=>{guard();return api.call('scheduleExceptions',{contextId,id,query:q})});guard()
+   if(exceptions.some(x=>x.siteId!==id))throw new ApiError('invalid_response');return {...d,exceptions}
+  }
+  case 'exceptionReview':{
+   permit(staff(c));const site=need(d.site),old=i.mode!=='create'?checked(d.exceptions,need(i.id)):undefined
+   if(old)permit(old.siteId===site.id&&!old.revokedAt)
+   const practitionerId=old?.practitionerId??need(i.practitionerId)
+   if(!old)permit(!!d.shifts?.some(x=>x.siteId===site.id&&x.practitionerId===practitionerId)||!!d.providers?.some(x=>x.siteId===site.id&&x.practitionerId===practitionerId&&!x.revokedAt)||!!d.exceptions?.some(x=>x.siteId===site.id&&x.practitionerId===practitionerId&&!x.revokedAt))
+   const kind=i.mode==='revoke'?need(old).kind:need(i.exceptionKind);if(!['break','leave','override'].includes(kind))throw new ApiError('invalid_input')
+   const body={kind,...(i.mode==='revoke'?{startsAt:need(old).startsAt,endsAt:need(old).endsAt}:calendarWindow(i,site.timezone))}
+   return {...d,adminReview:{kind:i.mode==='create'?'exceptionCreate':i.mode==='update'?'exceptionUpdate':'exceptionRevoke',siteId:site.id,practitionerId,id:old?.id,revision:old?.revision,body,zone:site.timezone}}
+  }
+  case 'blockReview':{
+   permit(therapist(c));const old=i.mode!=='create'?checked(d.blocks,need(i.id)):undefined;if(old)permit(!old.revokedAt)
+   const zone=d.site?.timezone??'UTC',body=i.mode==='revoke'?{startsAt:need(old).startsAt,endsAt:need(old).endsAt}:calendarWindow(i,zone)
+   return {...d,adminReview:{kind:i.mode==='create'?'blockCreate':i.mode==='update'?'blockUpdate':'blockRevoke',id:old?.id,revision:old?.revision,body,zone}}
+  }
+  case 'inviteReview':{
+   permit(c.role==='M');const workspaceId=need(c.workspaceId),site=checked(d.sites,i.siteId)
+   permit(!c.siteId||c.siteId===site.id)
+   if(!/^fixture-[a-z0-9-]{1,60}$/.test(i.recipient)||!['R','T'].includes(i.role)||i.actionId&&!['membership.read',...delegatedActions].includes(i.actionId))throw new ApiError('invalid_input')
+   return {...d,adminReview:{kind:'inviteMember',workspaceId,siteName:site.name,body:{recipient:i.recipient,role:i.role,siteIds:[site.id],actionIds:['workspace.read',...(i.actionId?[i.actionId]:[])]}}}
+  }
+  case 'revokeMemberReview':{
+   permit(c.role==='M'&&!c.siteId);const m=checked(d.memberships,i.id);permit(m.workspaceId===c.workspaceId&&m.status==='active')
+   if(!['relationship_ended','access_withdrawn','security_concern','other'].includes(i.reason))throw new ApiError('invalid_input')
+   return {...d,adminReview:{kind:'revokeMember',id:m.id,revision:m.revision,displayName:m.displayName,body:{reason:i.reason}}}
+  }
+  case 'revokeInviteReview':{
+   permit(c.role==='M');const inv=need(d.lastInvite);permit(inv.state==='pending');return {...d,adminReview:{kind:'revokeInvite',id:inv.id,body:{reason:'issuer_cancelled'}}}
+  }
+  case 'attachmentList':{
+   const parent=attachmentParent(c,d,{parentKind:i.parentKind,parentId:i.parentId});const links=await pages(q=>{guard();return api.call('attachmentLinks',{contextId,query:{...q,...parent}})});guard()
+   if(links.some(x=>x.state!=='accepted')||new Set(links.map(x=>x.id)).size!==links.length)throw new ApiError('invalid_response')
+   return {...d,attachments:{parent,links}}
+  }
+  case 'assetCreateReview':{
+   const flow=need(d.attachments);attachmentParent(c,d,flow.parent,true);permit(!flow.asset)
+   return {...d,adminReview:{kind:'assetCreate',parent:flow.parent}}
+  }
+  case 'assetUpload':{
+   const flow=need(d.attachments),asset=need(flow.asset);attachmentParent(c,d,flow.parent,true);permit(asset.state==='pending')
+   guard();const state=await api.call('attachmentContent',{contextId,id:asset.id,body:fixtureBytes().buffer});guard()
+   if(state.id!==asset.id||!['accepted','rejected'].includes(state.state))throw new ApiError('invalid_response')
+   return {...d,attachments:{...flow,asset:{...asset,state:state.state}},receipt:state.state==='accepted'?'فایل نمونه از بررسی آزمایشی عبور کرد؛ هنوز پیوند نخورده است.':'فایل نمونه رد شد.'}
+  }
+  case 'assetLinkReview':{
+   const flow=need(d.attachments),asset=need(flow.asset);attachmentParent(c,d,flow.parent,true);permit(asset.state==='accepted')
+   return {...d,adminReview:{kind:'assetLink',parent:flow.parent,id:asset.id}}
+  }
+  case 'assetDownload':case 'assetRevokeReview':{
+   const flow=need(d.attachments),link=checked(flow.links,i.id);attachmentParent(c,d,flow.parent,i.kind==='assetRevokeReview');permit(link.state==='accepted')
+   if(i.kind==='assetRevokeReview')return {...d,adminReview:{kind:'assetRevoke',parent:flow.parent,id:link.id,assetId:link.assetId,reason:'Synthetic link withdrawal'}}
+   guard();const bytes=new Uint8Array(await api.call('attachmentDownload',{contextId,id:link.id}));guard()
+   const format=equalBytes(bytes,fixtureBytes())?'text':equalBytes(bytes,pngBytes)?'png':undefined
+   if(!format)throw new ApiError('invalid_response')
+   return {...d,attachments:{...flow,view:{id:link.id,bytes:bytes.length,format}}}
+  }
   case 'adminReviewCancel':return d
   case 'shiftCreateReview':{
    permit(staff(c));const id=siteId(d)
@@ -441,9 +542,63 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
 // session's pending command closure. No new key on retry, no optimistic projection changes.
 export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClient,key:string)=>Promise<DomainState>{
  const contextId=c.id
- const done=(patch:Partial<DomainState>,receipt:string):DomainState=>({...d,adminReview:undefined,home:undefined,booking:undefined,cashReview:undefined,movementReview:undefined,dayReceiptView:undefined,lastCashReceipt:undefined,preview:undefined,...patch,receipt})
+ const done=(patch:Partial<DomainState>,receipt:string):DomainState=>({...d,adminReview:undefined,attachments:undefined,home:undefined,booking:undefined,cashReview:undefined,movementReview:undefined,dayReceiptView:undefined,lastCashReceipt:undefined,preview:undefined,...patch,receipt})
  permit(patient(c)||finance(c))
  switch(i.kind){
+  case 'exceptionCreateReviewed':case 'exceptionUpdateReviewed':case 'exceptionRevokeReviewed':{
+   permit(staff(c));const r=need(d.adminReview);if(r.kind!=='exceptionCreate'&&r.kind!=='exceptionUpdate'&&r.kind!=='exceptionRevoke')throw new ApiError('invalid_input')
+   permit(i.kind===r.kind+'Reviewed'&&siteId(d)===r.siteId)
+   if(r.kind!=='exceptionCreate'){const x=checked(d.exceptions,need(r.id));permit(x.revision===r.revision&&!x.revokedAt&&x.siteId===r.siteId&&x.practitionerId===r.practitionerId)}
+   return async(api,key)=>{
+    const x=r.kind==='exceptionCreate'?await api.call('scheduleException',{contextId,id:r.siteId,idempotencyKey:key,body:{...r.body,practitionerId:r.practitionerId}}):r.kind==='exceptionUpdate'?await api.call('scheduleExceptionUpdate',{contextId,id:need(r.id),revision:need(r.revision),idempotencyKey:key,body:r.body}):await api.call('scheduleExceptionRevoke',{contextId,id:need(r.id),revision:need(r.revision),idempotencyKey:key,body:{}})
+    if(x.siteId!==r.siteId||x.practitionerId!==r.practitionerId||x.kind!==r.body.kind||!sameWindow(x,r.body)||(r.id&&x.id!==r.id)||(r.revision&&x.revision===r.revision)||!!x.revokedAt!==(r.kind==='exceptionRevoke'))unknownResponse()
+    return done({exceptions:undefined,agenda:undefined,requests:undefined,shifts:undefined},'تغییر استثنای تقویم ثبت شد؛ فهرست را تازه کنید.')
+   }
+  }
+  case 'blockCreateReviewed':case 'blockUpdateReviewed':case 'blockRevokeReviewed':{
+   permit(therapist(c));const r=need(d.adminReview);if(r.kind!=='blockCreate'&&r.kind!=='blockUpdate'&&r.kind!=='blockRevoke')throw new ApiError('invalid_input')
+   permit(i.kind===r.kind+'Reviewed');if(r.kind!=='blockCreate'){const x=checked(d.blocks,need(r.id));permit(!x.revokedAt&&x.revision===r.revision)}
+   return async(api,key)=>{
+    const x=r.kind==='blockCreate'?await api.call('scheduleBlock',{contextId,idempotencyKey:key,body:r.body}):r.kind==='blockUpdate'?await api.call('scheduleBlockUpdate',{contextId,id:need(r.id),revision:need(r.revision),idempotencyKey:key,body:r.body}):await api.call('scheduleBlockRevoke',{contextId,id:need(r.id),revision:need(r.revision),idempotencyKey:key,body:{}})
+    if(!sameWindow(x,r.body)||(r.id&&x.id!==r.id)||(r.revision&&x.revision===r.revision)||!!x.revokedAt!==(r.kind==='blockRevoke'))unknownResponse()
+    return done({blocks:undefined,agenda:undefined,requests:undefined},'تغییر مسدودی شخصی ثبت شد؛ فهرست را تازه کنید.')
+   }
+  }
+  case 'inviteMemberReviewed':{
+   permit(c.role==='M');const r=need(d.adminReview);if(r.kind!=='inviteMember')throw new ApiError('invalid_input')
+   permit(c.workspaceId===r.workspaceId&&r.body.siteIds.every(id=>d.sites?.some(s=>s.id===id)&&(!c.siteId||c.siteId===id)))
+   return async(api,key)=>{const inv=await api.call('inviteMembership',{contextId,id:r.workspaceId,idempotencyKey:key,body:r.body});if(inv.state!=='pending')unknownResponse();return done({lastInvite:inv},'دعوت آزمایشی ثبت شد؛ عضویت هنوز فعال نیست.')}
+  }
+  case 'revokeMemberReviewed':{
+   permit(c.role==='M'&&!c.siteId);const r=need(d.adminReview);if(r.kind!=='revokeMember')throw new ApiError('invalid_input')
+   const m=checked(d.memberships,r.id);permit(m.workspaceId===c.workspaceId&&m.revision===r.revision&&m.status==='active')
+   return async(api,key)=>{const x=await api.call('revokeMembership',{contextId,id:r.id,revision:r.revision,idempotencyKey:key,body:r.body});if(x.id!==r.id||x.revision===r.revision)unknownResponse();return done({memberships:undefined,providers:undefined,shifts:undefined,exceptions:undefined,agenda:undefined,requests:undefined},'عضویت و دسترسی‌های آن لغو شد؛ فهرست را تازه کنید.')}
+  }
+  case 'revokeInviteReviewed':{
+   permit(c.role==='M');const r=need(d.adminReview);if(r.kind!=='revokeInvite')throw new ApiError('invalid_input')
+   permit(d.lastInvite?.id===r.id&&d.lastInvite.state==='pending')
+   return async(api,key)=>{const x=await api.call('revokeInvitation',{contextId,id:r.id,idempotencyKey:key,body:r.body});if(x.id!==r.id)unknownResponse();return done({lastInvite:undefined},'دعوت آزمایشی لغو شد.')}
+  }
+  case 'assetCreateReviewed':case 'assetLinkReviewed':case 'assetRevokeReviewed':{
+   const r=need(d.adminReview);if(r.kind!=='assetCreate'&&r.kind!=='assetLink'&&r.kind!=='assetRevoke')throw new ApiError('invalid_input')
+   permit(i.kind===r.kind+'Reviewed');const flow=need(d.attachments);permit(flow.parent.parentId===r.parent.parentId&&flow.parent.parentKind===r.parent.parentKind);attachmentParent(c,d,r.parent,true)
+   if(r.kind==='assetCreate')permit(!flow.asset)
+   if(r.kind==='assetLink')permit(flow.asset?.id===r.id&&flow.asset.state==='accepted')
+   if(r.kind==='assetRevoke')permit(checked(flow.links,r.id).assetId===r.assetId)
+   return async(api,key)=>{
+    if(r.kind==='assetCreate'){
+     const x=await api.call('attachmentCreate',{contextId,idempotencyKey:key,body:{...r.parent,expectedBytes:fixtureBytes().length,mime:'text/plain'}})
+     if(x.state!=='pending'||x.uploadPath!=='/v1/attachments/'+x.assetId+'/content')unknownResponse()
+     return done({attachments:{...flow,asset:{id:x.assetId,state:x.state,expiresAt:x.expiresAt}}},'درخواست فایل نمونه ثبت شد؛ هنوز محتوایی ارسال نشده است.')
+    }
+    if(r.kind==='assetLink'){
+     const x=await api.call('attachmentLink',{contextId,id:r.id,idempotencyKey:key,body:r.parent});if(x.assetId!==r.id||x.state!=='accepted')unknownResponse()
+     return done({attachments:{parent:r.parent,links:[...flow.links,x]}},'پیوند فایل نمونه ثبت شد.')
+    }
+    const x=await api.call('attachmentRevoke',{contextId,id:r.id,idempotencyKey:key,body:{reason:r.reason}});if(!x.ok)unknownResponse()
+    return done({attachments:{parent:r.parent,links:flow.links.filter(x=>x.id!==r.id)}},'دسترسی به پیوند نمونه لغو شد.')
+   }
+  }
   case 'shiftCreateReviewed':case 'shiftUpdateReviewed':{
    permit(staff(c));const r=need(d.adminReview)
    if(r.kind!=='shiftCreate'&&r.kind!=='shiftUpdate')throw new ApiError('invalid_input')

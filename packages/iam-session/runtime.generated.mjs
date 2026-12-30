@@ -14947,7 +14947,7 @@ function movementReviewAmount(amount, reason, cap) {
 var movementCap = (r, mode) => mode === "refund" ? r.refundAvailableMinor : mode === "decrease" ? r.correctionDecreaseAvailableMinor : r.correctionIncreaseAvailableMinor;
 
 // packages/iam-session/src/domain.ts
-var delegatedActions = ["schedule.agenda.read", "schedule.availability.preview", "schedule.shift.read", "schedule.shift.change", "appointment.confirm", "booking_request.read"], patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T", finance = (c) => staff(c) || c.role === "F", communications = (c) => patient(c) || therapist(c);
+var delegatedActions = ["schedule.agenda.read", "schedule.availability.preview", "schedule.shift.read", "schedule.shift.change", "appointment.confirm", "booking_request.read"], fixtureText = "ARAMA SYNTHETIC FIXTURE", fixtureBytes = () => Uint8Array.from(Array.from(fixtureText, (x) => x.charCodeAt(0))), pngBytes = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 96, 168, 175, 7, 0, 1, 129, 0, 255, 125, 67, 218, 24, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130], equalBytes = (b, x) => b.length === x.length && b.every((v, i) => v === x[i]), patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T", finance = (c) => staff(c) || c.role === "F", communications = (c) => patient(c) || therapist(c);
 function need(value) {
   if (value == null) throw new ApiError("invalid_input");
   return value;
@@ -14994,6 +14994,27 @@ function matchesPlan(body, result) {
     return ("exerciseVersionId" in x ? x.exerciseVersionId : x.exercise.versionId) === y.exerciseVersionId && [...x.weekdays].sort().join(",") === [...y.weekdays].sort().join(",") && x.instructions === y.instructions && ["repetitions", "sets", "durationSeconds"].every((k) => x.dose[k] === y.dose[k]);
   });
 }
+function calendarWindow(i, zone) {
+  let startsAt = localInstant(need(i.startDay), need(i.startTime), zone), endsAt = localInstant(need(i.endDay), need(i.endTime), zone);
+  if (Date.parse(endsAt) <= Date.parse(startsAt)) throw new ApiError("invalid_input");
+  return { startsAt, endsAt };
+}
+function attachmentParent(c, d, p, write = !1) {
+  if (p.parentKind === "record")
+    permit(therapist(c)), permit(d.record?.id === p.parentId);
+  else if (p.parentKind === "message") {
+    permit(patient(c) || therapist(c)), need(d.conversation);
+    let m = checked(d.messages, p.parentId);
+    write && permit(m.mine);
+  } else throw new ApiError("invalid_input");
+  return p;
+}
+function sameWindow(a, b) {
+  return Date.parse(a.startsAt) === Date.parse(b.startsAt) && Date.parse(a.endsAt) === Date.parse(b.endsAt);
+}
+function unknownResponse() {
+  throw new ApiError("invalid_response", void 0, void 0, void 0, void 0, !0);
+}
 function recordId(c, d) {
   return patient(c) ? need(c.recordId) : need(d.record).id;
 }
@@ -15024,7 +15045,7 @@ function slotFrom(window, preview) {
 async function readDomain(api, c, d, i, guard = () => {
 }) {
   let contextId = c.id;
-  switch (permit(patient(c) || finance(c)), d = { ...d, adminReview: void 0 }, (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind !== "movementReview" && i.kind !== "movementReviewCancel" && (d = { ...d, movementReview: void 0 }), i.kind !== "cashDayReceipts" && (d = { ...d, dayReceiptView: void 0 }), i.kind) {
+  switch (permit(patient(c) || finance(c)), d = { ...d, adminReview: void 0, ...i.kind !== "adminReviewCancel" && !i.kind.startsWith("asset") && i.kind !== "attachmentList" ? { attachments: void 0 } : {} }, (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind !== "movementReview" && i.kind !== "movementReviewCancel" && (d = { ...d, movementReview: void 0 }), i.kind !== "cashDayReceipts" && (d = { ...d, dayReceiptView: void 0 }), i.kind) {
     case "bookingStart": {
       permit(staff(c));
       let sites = await pages((q) => (guard(), api.call("sites", { contextId, id: need(c.workspaceId), query: q })));
@@ -15199,6 +15220,78 @@ async function readDomain(api, c, d, i, guard = () => {
       let id = siteId(d), shifts = await pages((q) => (guard(), api.call("scheduleShifts", { contextId, id, query: q })));
       if (guard(), shifts.some((x) => x.siteId !== id)) throw new ApiError("invalid_response");
       return { ...d, shifts };
+    }
+    case "exceptions": {
+      permit(staff(c));
+      let id = siteId(d), exceptions = await pages((q) => (guard(), api.call("scheduleExceptions", { contextId, id, query: q })));
+      if (guard(), exceptions.some((x) => x.siteId !== id)) throw new ApiError("invalid_response");
+      return { ...d, exceptions };
+    }
+    case "exceptionReview": {
+      permit(staff(c));
+      let site = need(d.site), old = i.mode !== "create" ? checked(d.exceptions, need(i.id)) : void 0;
+      old && permit(old.siteId === site.id && !old.revokedAt);
+      let practitionerId = old?.practitionerId ?? need(i.practitionerId);
+      old || permit(!!d.shifts?.some((x) => x.siteId === site.id && x.practitionerId === practitionerId) || !!d.providers?.some((x) => x.siteId === site.id && x.practitionerId === practitionerId && !x.revokedAt) || !!d.exceptions?.some((x) => x.siteId === site.id && x.practitionerId === practitionerId && !x.revokedAt));
+      let kind = i.mode === "revoke" ? need(old).kind : need(i.exceptionKind);
+      if (!["break", "leave", "override"].includes(kind)) throw new ApiError("invalid_input");
+      let body = { kind, ...i.mode === "revoke" ? { startsAt: need(old).startsAt, endsAt: need(old).endsAt } : calendarWindow(i, site.timezone) };
+      return { ...d, adminReview: { kind: i.mode === "create" ? "exceptionCreate" : i.mode === "update" ? "exceptionUpdate" : "exceptionRevoke", siteId: site.id, practitionerId, id: old?.id, revision: old?.revision, body, zone: site.timezone } };
+    }
+    case "blockReview": {
+      permit(therapist(c));
+      let old = i.mode !== "create" ? checked(d.blocks, need(i.id)) : void 0;
+      old && permit(!old.revokedAt);
+      let zone = d.site?.timezone ?? "UTC", body = i.mode === "revoke" ? { startsAt: need(old).startsAt, endsAt: need(old).endsAt } : calendarWindow(i, zone);
+      return { ...d, adminReview: { kind: i.mode === "create" ? "blockCreate" : i.mode === "update" ? "blockUpdate" : "blockRevoke", id: old?.id, revision: old?.revision, body, zone } };
+    }
+    case "inviteReview": {
+      permit(c.role === "M");
+      let workspaceId = need(c.workspaceId), site = checked(d.sites, i.siteId);
+      if (permit(!c.siteId || c.siteId === site.id), !/^fixture-[a-z0-9-]{1,60}$/.test(i.recipient) || !["R", "T"].includes(i.role) || i.actionId && !["membership.read", ...delegatedActions].includes(i.actionId)) throw new ApiError("invalid_input");
+      return { ...d, adminReview: { kind: "inviteMember", workspaceId, siteName: site.name, body: { recipient: i.recipient, role: i.role, siteIds: [site.id], actionIds: ["workspace.read", ...i.actionId ? [i.actionId] : []] } } };
+    }
+    case "revokeMemberReview": {
+      permit(c.role === "M" && !c.siteId);
+      let m = checked(d.memberships, i.id);
+      if (permit(m.workspaceId === c.workspaceId && m.status === "active"), !["relationship_ended", "access_withdrawn", "security_concern", "other"].includes(i.reason)) throw new ApiError("invalid_input");
+      return { ...d, adminReview: { kind: "revokeMember", id: m.id, revision: m.revision, displayName: m.displayName, body: { reason: i.reason } } };
+    }
+    case "revokeInviteReview": {
+      permit(c.role === "M");
+      let inv = need(d.lastInvite);
+      return permit(inv.state === "pending"), { ...d, adminReview: { kind: "revokeInvite", id: inv.id, body: { reason: "issuer_cancelled" } } };
+    }
+    case "attachmentList": {
+      let parent = attachmentParent(c, d, { parentKind: i.parentKind, parentId: i.parentId }), links = await pages((q) => (guard(), api.call("attachmentLinks", { contextId, query: { ...q, ...parent } })));
+      if (guard(), links.some((x) => x.state !== "accepted") || new Set(links.map((x) => x.id)).size !== links.length) throw new ApiError("invalid_response");
+      return { ...d, attachments: { parent, links } };
+    }
+    case "assetCreateReview": {
+      let flow = need(d.attachments);
+      return attachmentParent(c, d, flow.parent, !0), permit(!flow.asset), { ...d, adminReview: { kind: "assetCreate", parent: flow.parent } };
+    }
+    case "assetUpload": {
+      let flow = need(d.attachments), asset = need(flow.asset);
+      attachmentParent(c, d, flow.parent, !0), permit(asset.state === "pending"), guard();
+      let state = await api.call("attachmentContent", { contextId, id: asset.id, body: fixtureBytes().buffer });
+      if (guard(), state.id !== asset.id || !["accepted", "rejected"].includes(state.state)) throw new ApiError("invalid_response");
+      return { ...d, attachments: { ...flow, asset: { ...asset, state: state.state } }, receipt: state.state === "accepted" ? "فایل نمونه از بررسی آزمایشی عبور کرد؛ هنوز پیوند نخورده است." : "فایل نمونه رد شد." };
+    }
+    case "assetLinkReview": {
+      let flow = need(d.attachments), asset = need(flow.asset);
+      return attachmentParent(c, d, flow.parent, !0), permit(asset.state === "accepted"), { ...d, adminReview: { kind: "assetLink", parent: flow.parent, id: asset.id } };
+    }
+    case "assetDownload":
+    case "assetRevokeReview": {
+      let flow = need(d.attachments), link = checked(flow.links, i.id);
+      if (attachmentParent(c, d, flow.parent, i.kind === "assetRevokeReview"), permit(link.state === "accepted"), i.kind === "assetRevokeReview") return { ...d, adminReview: { kind: "assetRevoke", parent: flow.parent, id: link.id, assetId: link.assetId, reason: "Synthetic link withdrawal" } };
+      guard();
+      let bytes = new Uint8Array(await api.call("attachmentDownload", { contextId, id: link.id }));
+      guard();
+      let format = equalBytes(bytes, fixtureBytes()) ? "text" : equalBytes(bytes, pngBytes) ? "png" : void 0;
+      if (!format) throw new ApiError("invalid_response");
+      return { ...d, attachments: { ...flow, view: { id: link.id, bytes: bytes.length, format } } };
     }
     case "adminReviewCancel":
       return d;
@@ -15389,8 +15482,82 @@ async function readDomain(api, c, d, i, guard = () => {
   }
 }
 function prepareDomain(c, d, i) {
-  let contextId = c.id, done = (patch, receipt) => ({ ...d, adminReview: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
+  let contextId = c.id, done = (patch, receipt) => ({ ...d, adminReview: void 0, attachments: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
   switch (permit(patient(c) || finance(c)), i.kind) {
+    case "exceptionCreateReviewed":
+    case "exceptionUpdateReviewed":
+    case "exceptionRevokeReviewed": {
+      permit(staff(c));
+      let r = need(d.adminReview);
+      if (r.kind !== "exceptionCreate" && r.kind !== "exceptionUpdate" && r.kind !== "exceptionRevoke") throw new ApiError("invalid_input");
+      if (permit(i.kind === r.kind + "Reviewed" && siteId(d) === r.siteId), r.kind !== "exceptionCreate") {
+        let x = checked(d.exceptions, need(r.id));
+        permit(x.revision === r.revision && !x.revokedAt && x.siteId === r.siteId && x.practitionerId === r.practitionerId);
+      }
+      return async (api, key) => {
+        let x = r.kind === "exceptionCreate" ? await api.call("scheduleException", { contextId, id: r.siteId, idempotencyKey: key, body: { ...r.body, practitionerId: r.practitionerId } }) : r.kind === "exceptionUpdate" ? await api.call("scheduleExceptionUpdate", { contextId, id: need(r.id), revision: need(r.revision), idempotencyKey: key, body: r.body }) : await api.call("scheduleExceptionRevoke", { contextId, id: need(r.id), revision: need(r.revision), idempotencyKey: key, body: {} });
+        return (x.siteId !== r.siteId || x.practitionerId !== r.practitionerId || x.kind !== r.body.kind || !sameWindow(x, r.body) || r.id && x.id !== r.id || r.revision && x.revision === r.revision || !!x.revokedAt != (r.kind === "exceptionRevoke")) && unknownResponse(), done({ exceptions: void 0, agenda: void 0, requests: void 0, shifts: void 0 }, "تغییر استثنای تقویم ثبت شد؛ فهرست را تازه کنید.");
+      };
+    }
+    case "blockCreateReviewed":
+    case "blockUpdateReviewed":
+    case "blockRevokeReviewed": {
+      permit(therapist(c));
+      let r = need(d.adminReview);
+      if (r.kind !== "blockCreate" && r.kind !== "blockUpdate" && r.kind !== "blockRevoke") throw new ApiError("invalid_input");
+      if (permit(i.kind === r.kind + "Reviewed"), r.kind !== "blockCreate") {
+        let x = checked(d.blocks, need(r.id));
+        permit(!x.revokedAt && x.revision === r.revision);
+      }
+      return async (api, key) => {
+        let x = r.kind === "blockCreate" ? await api.call("scheduleBlock", { contextId, idempotencyKey: key, body: r.body }) : r.kind === "blockUpdate" ? await api.call("scheduleBlockUpdate", { contextId, id: need(r.id), revision: need(r.revision), idempotencyKey: key, body: r.body }) : await api.call("scheduleBlockRevoke", { contextId, id: need(r.id), revision: need(r.revision), idempotencyKey: key, body: {} });
+        return (!sameWindow(x, r.body) || r.id && x.id !== r.id || r.revision && x.revision === r.revision || !!x.revokedAt != (r.kind === "blockRevoke")) && unknownResponse(), done({ blocks: void 0, agenda: void 0, requests: void 0 }, "تغییر مسدودی شخصی ثبت شد؛ فهرست را تازه کنید.");
+      };
+    }
+    case "inviteMemberReviewed": {
+      permit(c.role === "M");
+      let r = need(d.adminReview);
+      if (r.kind !== "inviteMember") throw new ApiError("invalid_input");
+      return permit(c.workspaceId === r.workspaceId && r.body.siteIds.every((id) => d.sites?.some((s) => s.id === id) && (!c.siteId || c.siteId === id))), async (api, key) => {
+        let inv = await api.call("inviteMembership", { contextId, id: r.workspaceId, idempotencyKey: key, body: r.body });
+        return inv.state !== "pending" && unknownResponse(), done({ lastInvite: inv }, "دعوت آزمایشی ثبت شد؛ عضویت هنوز فعال نیست.");
+      };
+    }
+    case "revokeMemberReviewed": {
+      permit(c.role === "M" && !c.siteId);
+      let r = need(d.adminReview);
+      if (r.kind !== "revokeMember") throw new ApiError("invalid_input");
+      let m = checked(d.memberships, r.id);
+      return permit(m.workspaceId === c.workspaceId && m.revision === r.revision && m.status === "active"), async (api, key) => {
+        let x = await api.call("revokeMembership", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: r.body });
+        return (x.id !== r.id || x.revision === r.revision) && unknownResponse(), done({ memberships: void 0, providers: void 0, shifts: void 0, exceptions: void 0, agenda: void 0, requests: void 0 }, "عضویت و دسترسی‌های آن لغو شد؛ فهرست را تازه کنید.");
+      };
+    }
+    case "revokeInviteReviewed": {
+      permit(c.role === "M");
+      let r = need(d.adminReview);
+      if (r.kind !== "revokeInvite") throw new ApiError("invalid_input");
+      return permit(d.lastInvite?.id === r.id && d.lastInvite.state === "pending"), async (api, key) => ((await api.call("revokeInvitation", { contextId, id: r.id, idempotencyKey: key, body: r.body })).id !== r.id && unknownResponse(), done({ lastInvite: void 0 }, "دعوت آزمایشی لغو شد."));
+    }
+    case "assetCreateReviewed":
+    case "assetLinkReviewed":
+    case "assetRevokeReviewed": {
+      let r = need(d.adminReview);
+      if (r.kind !== "assetCreate" && r.kind !== "assetLink" && r.kind !== "assetRevoke") throw new ApiError("invalid_input");
+      permit(i.kind === r.kind + "Reviewed");
+      let flow = need(d.attachments);
+      return permit(flow.parent.parentId === r.parent.parentId && flow.parent.parentKind === r.parent.parentKind), attachmentParent(c, d, r.parent, !0), r.kind === "assetCreate" && permit(!flow.asset), r.kind === "assetLink" && permit(flow.asset?.id === r.id && flow.asset.state === "accepted"), r.kind === "assetRevoke" && permit(checked(flow.links, r.id).assetId === r.assetId), async (api, key) => {
+        if (r.kind === "assetCreate") {
+          let x2 = await api.call("attachmentCreate", { contextId, idempotencyKey: key, body: { ...r.parent, expectedBytes: fixtureBytes().length, mime: "text/plain" } });
+          return (x2.state !== "pending" || x2.uploadPath !== "/v1/attachments/" + x2.assetId + "/content") && unknownResponse(), done({ attachments: { ...flow, asset: { id: x2.assetId, state: x2.state, expiresAt: x2.expiresAt } } }, "درخواست فایل نمونه ثبت شد؛ هنوز محتوایی ارسال نشده است.");
+        }
+        if (r.kind === "assetLink") {
+          let x2 = await api.call("attachmentLink", { contextId, id: r.id, idempotencyKey: key, body: r.parent });
+          return (x2.assetId !== r.id || x2.state !== "accepted") && unknownResponse(), done({ attachments: { parent: r.parent, links: [...flow.links, x2] } }, "پیوند فایل نمونه ثبت شد.");
+        }
+        return (await api.call("attachmentRevoke", { contextId, id: r.id, idempotencyKey: key, body: { reason: r.reason } })).ok || unknownResponse(), done({ attachments: { parent: r.parent, links: flow.links.filter((x2) => x2.id !== r.id) } }, "دسترسی به پیوند نمونه لغو شد.");
+      };
+    }
     case "shiftCreateReviewed":
     case "shiftUpdateReviewed": {
       permit(staff(c));
@@ -15726,6 +15893,18 @@ function prepareDomain(c, d, i) {
 
 // packages/iam-session/src/recovery.ts
 var commandKinds = {
+  exceptionCreateReviewed: "schExceptionCreate",
+  exceptionUpdateReviewed: "schExceptionUpdate",
+  exceptionRevokeReviewed: "schExceptionRevoke",
+  blockCreateReviewed: "schBlockCreate",
+  blockUpdateReviewed: "schBlockUpdate",
+  blockRevokeReviewed: "schBlockRevoke",
+  inviteMemberReviewed: "inviteMembership",
+  revokeMemberReviewed: "revokeMembership",
+  revokeInviteReviewed: "revokeInvitation",
+  assetCreateReviewed: "comAssetCreate",
+  assetLinkReviewed: "comLinkCreate",
+  assetRevokeReviewed: "comLinkRevoke",
   shiftCreateReviewed: "schShiftCreate",
   shiftUpdateReviewed: "schShiftUpdate",
   permissionReviewed: "membershipPermissions",
@@ -15959,7 +16138,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     }));
     __publicField(this, "domainRead", (intent) => this.exclusive(async () => {
       let scope = this.scope();
-      if (!scope) return;
+      if (!scope || intent.kind === "assetUpload" && (this.pending || this.recovery || this.state.account && decodeMarker(await this.options.journal.get(this.state.account.id)))) return;
       let before = this.state, domain = before.domain ?? {}, generation = this.generation;
       this.set({ domain: void 0 });
       let validated = !1;

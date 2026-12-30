@@ -22,3 +22,5 @@
 [B08-05b فرم‌های مرحله‌ای](B08-05b-GUIDED-WORKFLOWS.md) — مرحله محلی synthetic؛ ادامه B08-05c در [سند مالی](B08-05c-FINANCE-RECEIPTS.md)، B07-03P باز.
 
 [B08-05d مدیریت و برنامه درمانی](B08-05d-ADMIN-CARE.md) — local synthetic، M026؛ مرحله بعد پیشنهادی B08-05e، PSP واقعی معوق.
+
+[B08-05e تقویم، عضویت و فایل نمونه](B08-05e-CALENDAR-MEMBERSHIP-ASSETS.md) — local synthetic، M027؛ export P1 و PSP واقعی معوق. B08-05f پیشنهادی.

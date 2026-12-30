@@ -7,7 +7,7 @@ import { ConfigurationError, loadConfig } from '../config/config.js'
 
 export const migrationNames = [
   '001_bootstrap', '002_identity_org', '003_patient', '004_schedule', '005_clinical',
-  '006_communication', '007_finance', '008_operations', '009_policies_invariants', '010_schema_ready', '011_iam_org_pat', '012_iam_review_team', '013_catalog', '014_iam_security', '015_schedule_core', '016_schedule_lifecycle', '017_schedule_admin', '018_care_core', '019_com_core', '020_fin_core', '021_ops_core', '022_client_discovery', '023_checkout', '024_command_recovery', '025_finance_receipt_projection', '026_admin_command_recovery',
+  '006_communication', '007_finance', '008_operations', '009_policies_invariants', '010_schema_ready', '011_iam_org_pat', '012_iam_review_team', '013_catalog', '014_iam_security', '015_schedule_core', '016_schedule_lifecycle', '017_schedule_admin', '018_care_core', '019_com_core', '020_fin_core', '021_ops_core', '022_client_discovery', '023_checkout', '024_command_recovery', '025_finance_receipt_projection', '026_admin_command_recovery', '027_calendar_membership_attachment_recovery',
 ] as const
 export type MigrationName = typeof migrationNames[number]
 export function loadMigrationUrl(env: NodeJS.ProcessEnv = process.env): string {

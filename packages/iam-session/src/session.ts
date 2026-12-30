@@ -274,6 +274,8 @@ export class SessionController {
   private stillScope(scope:Scope){return !this.offline&&sameScope(scope,this.scope())&&!(this.options.kind==='web'&&this.options.logoutFence.get())}
   domainRead=(intent:ReadIntent)=>this.exclusive(async()=>{
     const scope=this.scope();if(!scope)return
+    // PUT of exact fixture bytes is same-content idempotent, not an operation-record command.
+    if(intent.kind==='assetUpload'&&(this.pending||this.recovery||this.state.account&&decodeMarker(await this.options.journal.get(this.state.account.id))))return
     const before=this.state,domain=before.domain??{},generation=this.generation
     this.set({domain:undefined})
     let validated=false
