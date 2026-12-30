@@ -31,10 +31,12 @@ function mock(role='therapist',kind='native'){
     if(p.includes('/invitations/'))return json({id:uuid(52)})
     throw Error('unexpected route '+p)
   }
-  const options={role,deviceLabel:'Synthetic test',...opts}
+  const records=new Map()
+  const journal={get:async id=>records.get(id)??null,put:async(id,value)=>records.set(id,value),clear:async id=>records.delete(id)}
+  const options={role,deviceLabel:'Synthetic test',journal,...opts}
   const c=new SessionController(options,fetcher)
   async function login(){await c.requestCode('fixture-test');await c.verify('123456');assert.equal(c.snapshot().phase,'connected')}
-  return {c,data,history,options,fetcher,login}
+  return {c,data,history,options,fetcher,login,records}
 }
 test('native login, paginated role filtering, context selection, secure slot and explicit logout',async()=>{
   for(const [role,roles] of [['patient',['P','G']],['therapist',['T']],['clinic',['R','M','F']]]){
@@ -276,4 +278,111 @@ test('B08-02 late read after offline signal never republishes stale data and log
   c.networkChanged(true);await waitIdle(c)
   assert(c.snapshot().logoutPending);assert.equal(c.snapshot().phase,'locked')
   await c.logout();assert.equal(c.snapshot().phase,'signedOut');assert(!data.fence)
+})
+
+test('B08-04 reload checks committed result with original key and never resends payload',async()=>{
+ for(const kind of ['web','native']){
+  const {c,data,history,options,fetcher,login,records}=mock('therapist',kind)
+  await c.restore();if(kind==='native')await login()
+  data.fail=(p,init,body)=>{
+   if(p.endsWith('/private-practice'))throw Error('response lost after server commit')
+   if(p.endsWith('/me/operations/recovery')){assert.deepEqual(body,{commandKind:'privatePractice',clientKey:uuid(60)});return json({state:'committed'})}
+  }
+  await c.privatePractice('Synthetic private marker text','Asia/Tehran')
+  assert.equal(records.size,1)
+  const raw=records.get(account.id)
+  assert.deepEqual(JSON.parse(raw),{version:1,key:uuid(60),kind:'privatePractice'})
+  assert(!raw.includes('Synthetic private marker text')&&!raw.includes(pair.refreshToken))
+  const next=new SessionController(options,fetcher);await next.restore()
+  assert(next.snapshot().pendingCommand);assert(!next.snapshot().canRetry);assert(next.snapshot().recoveryAvailable)
+  assert.equal(history.filter(x=>x.p.endsWith('/private-practice')).length,1)
+  await next.onboarding('Synthetic blocked','Asia/Tehran')
+  assert(!history.some(x=>x.p.endsWith('/onboarding/requests')))
+  await next.reconcileCommand()
+  assert.equal(next.snapshot().pendingCommand,false);assert.equal(records.size,0)
+  assert.equal(history.filter(x=>x.p.endsWith('/private-practice')).length,1)
+  assert(next.snapshot().notice.includes('تأیید'))
+ }
+})
+test('B08-04 scoped journal reauthorizes context; wrong context and revoked access cannot resolve',async()=>{
+ const {c,data,history,options,fetcher,records}=mock('therapist','web')
+ data.contexts=[{id:uuid(4),role:'T',label:'Practice A',workspaceId:uuid(70)},{id:uuid(5),role:'T',label:'Practice B',workspaceId:uuid(71)}]
+ await c.restore();await c.select(uuid(4))
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/agenda'))return json({items:[fixtureAppt]})
+  if(p.endsWith('/confirm'))throw Error('lost')
+  if(p.endsWith('/operations/recovery')){assert.equal(init.headers['X-Context-Id'],uuid(4));assert.deepEqual(body,{clientKey:uuid(60),commandKind:'schConfirm'});return json({state:'sealed'})}
+ }
+ await c.domainRead({kind:'agenda',range});await c.domainMutate({kind:'confirm',id:fixtureAppt.id})
+ const next=new SessionController(options,fetcher);await next.restore();assert.equal(next.snapshot().selected.id,uuid(4))
+ assert.deepEqual(JSON.parse(records.get(account.id)),{version:1,key:uuid(60),kind:'schConfirm',contextId:uuid(4)})
+ await next.select(uuid(5));await next.reconcileCommand()
+ assert(next.snapshot().pendingCommand);assert(!history.some(x=>x.p.endsWith('/operations/recovery')))
+ data.contexts=[data.contexts[1]];await next.revalidate();assert(!next.snapshot().recoveryAvailable)
+ data.contexts.unshift({id:uuid(4),role:'T',label:'Practice A',workspaceId:uuid(70)})
+ await next.revalidate();await next.select(uuid(4));await next.reconcileCommand()
+ assert(!next.snapshot().pendingCommand);assert.equal(records.size,0)
+ assert.equal(history.filter(x=>x.p.endsWith('/confirm')).length,1)
+})
+test('B08-04 storage failures fail closed; a different account cannot see or clear another journal',async()=>{
+ const {c,data,options,history,fetcher,records}=mock('therapist','web')
+ await c.restore()
+ const original=options.journal.put
+ options.journal.put=async()=>{throw Error('disk full')}
+ await c.privatePractice('Synthetic blocked','Asia/Tehran')
+ assert(!history.some(x=>x.p.endsWith('/private-practice')))
+ options.journal.put=original
+ data.fail=p=>{if(p.endsWith('/private-practice'))throw Error('lost')}
+ await c.privatePractice('Synthetic original','Asia/Tehran');assert(records.has(account.id))
+ data.account={...account,id:uuid(99)}
+ const next=new SessionController(options,fetcher);await next.restore();assert(!next.snapshot().pendingCommand)
+ await next.reconcileCommand();assert(records.has(account.id))
+ data.account=account;await next.revalidate();assert(next.snapshot().pendingCommand)
+ await next.logout();assert(records.has(account.id),'Logout must not erase unresolved operation')
+})
+test('B08-04 a later definitive failure cannot erase an ambiguous original',async()=>{
+ const {c,data,records}=mock('therapist','web')
+ await c.restore()
+ let first=true
+ data.fail=p=>{if(p.endsWith('/private-practice')){if(first){first=false;throw Error('lost')}return json({code:'invalid_transition',message:'fixture',correlationId:uuid(9)},409)}}
+ await c.privatePractice('Synthetic retry','Asia/Tehran');await c.reconnect();await c.retryCommand()
+ assert(c.snapshot().pendingCommand);assert(records.has(account.id))
+})
+test('B08-04 clinic adjustment uses server charge revision and separately persisted command kind',async()=>{
+ const {c,data,records,login}=mock('clinic')
+ data.contexts=[{id:uuid(5),role:'R',label:'Synthetic clinic',workspaceId:uuid(70),siteId:fixtureSite.id}]
+ await c.restore();await login();await c.select(uuid(5))
+ const charge={id:uuid(90),appointmentId:fixtureAppt.id,state:'assessed',revision:'5',currencyCode:'IRR',reviewRequired:false,assessedMinor:'100000',netReceivedMinor:'0',balanceMinor:'100000'}
+ const checkout={charge,ownerKind:'clinic',payeeName:'Synthetic clinic',mode:'full',depositMinor:'0',onlineDueMinor:'100000',onlineEnabled:false,synthetic:true}
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/agenda'))return json({items:[fixtureAppt]})
+  if(p.endsWith('/checkout'))return json(checkout)
+  if(p.endsWith('/adjustments')){
+   assert.equal(init.headers['If-Match'],'"5"');assert.equal(init.headers['X-Context-Id'],uuid(5))
+   assert.deepEqual(body,{deltaMinor:'-5000',reason:'Synthetic discount',policyRef:'synthetic-fin-v1'})
+   assert.equal(JSON.parse(records.get(account.id)).kind,'finChargeAdjust')
+   assert(!records.get(account.id).includes('Synthetic discount'))
+   return json({...charge,revision:'6',assessedMinor:'95000',balanceMinor:'95000'})
+  }
+ }
+ await c.domainRead({kind:'agenda',range});await c.domainRead({kind:'checkout',id:fixtureAppt.id})
+ await c.domainMutate({kind:'chargeAdjust',deltaMinor:'-5000',reason:'Synthetic discount'})
+ assert(c.snapshot().domain.receipt.includes('تعدیل'));assert.equal(records.size,0)
+})
+test('B08-04 stale web tab sees durable marker before sending and acknowledged write is never replayed after deletion failure',async()=>{
+ const {c,data,options,fetcher,history,records}=mock('therapist','web')
+ await c.restore()
+ const other=new SessionController(options,fetcher);await other.restore()
+ data.fail=p=>{if(p.endsWith('/private-practice'))throw Error('lost')}
+ await c.privatePractice('Synthetic original','Asia/Tehran')
+ await other.onboarding('Synthetic stale tab','Asia/Tehran')
+ assert(other.snapshot().pendingCommand)
+ assert(!history.some(x=>x.p.endsWith('/onboarding/requests')))
+ data.fail=p=>p.endsWith('/me/operations/recovery')?json({state:'committed'}):undefined
+ const clear=options.journal.clear;options.journal.clear=async()=>{throw Error('storage unavailable')}
+ await c.reconnect();await c.retryCommand()
+ assert(c.snapshot().pendingCommand);assert(!c.snapshot().canRetry,'A response was acknowledged; retry must not replay payload')
+ assert(records.has(account.id))
+ options.journal.clear=clear;await c.reconcileCommand()
+ assert(!c.snapshot().pendingCommand);assert.equal(records.size,0)
 })

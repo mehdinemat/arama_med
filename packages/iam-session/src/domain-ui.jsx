@@ -33,14 +33,14 @@ export function domainScreen(c,s,f){
  })[kind]
  const action=(label,press,target)=>({label,press,page:target})
  const read=(label,kind,extra={})=>action(label,()=>void c.domainRead({kind,...extra}),readPage(kind))
- const command=(label,kind,extra={})=>action(label,()=>void c.domainMutate({kind,...extra}))
+ const command=(label,kind,extra={})=>({...action(label,()=>void c.domainMutate({kind,...extra})),mutation:true})
  const field=(key,label,numeric=false)=>({label,value:v[key]||'',change:value=>f.set(key,value),numeric})
  const choice=(item,label,kind,selected)=>({id:item.id,label,selected:item.id===selected,page:readPage(kind),press:()=>void c.domainRead({kind,id:item.id})})
  const range={from:v.from,to:v.to}
  const window={startsAt:v.windowFrom,endsAt:v.windowTo}
  const open=!!s.pendingCommand
  // While a command is unknown, review server projections but do not show mutation buttons.
- const writes=items=>open?[]:items
+ const writes=items=>open?items.filter(item=>!item.mutation):items
  const active=a=>['scheduled','confirmed'].includes(a.state)
  const duration=a=>(Date.parse(a.endsAt)-Date.parse(a.startsAt))/60000
  if(ctx.role!=='F')add({title:'نوبت‌ها و تقویم',text:'بازه تاریخ میلادی را انتخاب کنید.',fields:[field('from','از تاریخ YYYY-MM-DD'),field('to','تا تاریخ YYYY-MM-DD')],actions:[
@@ -126,7 +126,7 @@ export function domainScreen(c,s,f){
  }
  if(d.draft)add({title:'پیش‌نویس: '+d.draft.title,text:d.draft.effectiveFrom+' تا '+d.draft.effectiveTo+' · '+d.draft.timezone+'\n'+d.draft.items.map(i=>(d.exercises?.find(e=>e.versionId===i.exerciseVersionId)?.title||short(i.exerciseVersionId))+' · '+doseText(i.dose)+' · '+weekdaysLabel(i.weekdays)).join('\n'),fields:[field('publishFrom','تاریخ موثر انتشار YYYY-MM-DD')],actions:writes([command('انتشار برنامه در سرور','publish',{effectiveFrom:v.publishFrom}),command('حذف پیش‌نویس','discard')])})
  if(d.plans)add({title:'برنامه‌های منتشرشده',empty:!d.plans.length?'برنامه منتشرشده‌ای وجود ندارد.':undefined,choices:d.plans.map(p=>choice(p,p.title+' · '+p.effectiveFrom,'plan',d.plan?.id))})
- if(d.plan)add({title:'برنامه: '+d.plan.title,text:d.plan.effectiveFrom+' تا '+d.plan.effectiveTo+' · '+d.plan.timezone+'\n'+d.plan.items.map(i=>i.exercise.title+' · '+doseText(i.dose)+' · '+weekdaysLabel(i.weekdays)).join('\n'),actions:[read('دریافت تمرین‌های این بازه','occurrences',{range}),read('پیش‌نمایش یادآور برنامه','reminderPreviewPlan',{id:d.plan.id,scheduledAt:v.reminderAt||''})]})
+ if(d.plan)add({title:'برنامه: '+d.plan.title,fields:therapist?[field('endFrom','تاریخ پایان از YYYY-MM-DD'),field('endReason','دلیل پایان برنامه')]:undefined,text:d.plan.effectiveFrom+' تا '+d.plan.effectiveTo+' · '+d.plan.timezone+'\n'+d.plan.items.map(i=>i.exercise.title+' · '+doseText(i.dose)+' · '+weekdaysLabel(i.weekdays)).join('\n'),actions:[read('دریافت تمرین‌های این بازه','occurrences',{range}),read('پیش‌نمایش یادآور برنامه','reminderPreviewPlan',{id:d.plan.id,scheduledAt:v.reminderAt||''}),...(therapist?writes([command('پایان برنامه درمانی','endPlan',{effectiveFrom:v.endFrom||'',reason:v.endReason||''})]):[])]})
  if(d.occurrences)add({title:'تمرین‌های برنامه',empty:!d.occurrences.length?'تمرینی در این بازه وجود ندارد.':undefined})
  for(const o of d.occurrences||[]){
   add({title:o.item.title+' · '+o.date+' · '+short(o.id),text:[o.instructions||o.item.instructions,doseText(o.dose),o.outcome?'نتیجه: '+outcomeLabels[o.outcome.result]:'گزارش نشده',!o.eligible?'خارج از دامنه ثبت فعلی':undefined].filter(Boolean).join('\n'),fields:o.eligible?[field('outcomeFeedback','بازخورد اختیاری'),...(o.outcome?[field('amendReason','دلیل اصلاح نتیجه')]:[])]:undefined,actions:o.eligible?writes(Object.entries(outcomeLabels).map(([result,label])=>command((o.outcome?'اصلاح: ':'ثبت: ')+label,o.outcome?'amend':'report',{id:o.id,result,feedback:v.outcomeFeedback,reason:v.amendReason||''}))):[]})
@@ -162,6 +162,7 @@ export function domainScreen(c,s,f){
    ...(owns&&x.onlineEnabled?writes([command('ایجاد درخواست پرداخت آزمایشی','onlineIntent',{amountMinor:v.paymentMinor||undefined})]):[])
   ]})
  }
+ if(d.checkout&&financial&&d.checkout.charge.state==='assessed'&&!d.checkout.charge.reviewRequired)add({title:'تعدیل صورتحساب آزمایشی',text:'مبلغ تغییر مثبت یا منفی با علت، طبق سیاست سرور و نسخه فعلی صورتحساب. این عمل دریافت وجه نیست.',fields:[field('adjustMinor','تغییر مبلغ ریال (مثلاً -10000)'),field('adjustReason','دلیل تعدیل')],actions:writes([command('ثبت تعدیل آزمایشی','chargeAdjust',{deltaMinor:v.adjustMinor||'',reason:v.adjustReason||''})])})
  if(d.checkoutIntent)add({title:'درخواست پرداخت نمونه',text:d.checkoutIntent.amountMinor+' '+d.checkoutIntent.currencyCode+' · '+d.checkoutIntent.state+'\nاعتبار تا '+d.checkoutIntent.expiresAt+'؛ درگاه واقعی نیست.',actions:d.checkoutIntent.state==='pending'?writes([command('شبیه‌سازی موفقیت پرداخت','onlineSimulate',{success:true}),command('شبیه‌سازی عدم موفقیت','onlineSimulate',{success:false})]):[]})
  for(const r of d.checkoutReceipts||[])add({title:'رسید آنلاین نمونه · '+short(r.id),text:r.payeeName+' · '+r.signedAmountMinor+' '+r.currencyCode+' · '+r.recordedAt,fields:financial&&r.kind==='payment'?[field('refundMinor','مبلغ برگشت ریال',true),field('refundReason','دلیل بازپرداخت')]:undefined,actions:financial&&r.kind==='payment'?writes([command('ثبت بازپرداخت آنلاین آزمایشی','onlineRefund',{id:r.id,amountMinor:v.refundMinor||'',reason:v.refundReason||''})]):[]})
  for(const r of d.cashReceipts||[])add({title:'رسید حضوری '+r.receiptNumber,text:r.signedAmountMinor+' '+r.currencyCode+' · '+r.method+' · '+r.recordedAt})

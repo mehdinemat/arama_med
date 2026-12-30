@@ -1,5 +1,6 @@
 import {AramaClient, ApiError, type Result} from '../../api-client/src/index'
 import {readDomain,prepareDomain,type DomainState,type ReadIntent,type Mutation} from './domain'
+import {commandKinds,decodeMarker,sameMarker,type RecoveryMarker,type CommandJournal} from './recovery'
 export type Role = 'patient'|'therapist'|'clinic'
 type Context = Result<'contexts'>['items'][number]
 type Account = Result<'me'>
@@ -10,12 +11,12 @@ export interface SecureSlot {
   clear(): Promise<void>
   newKey(): Promise<string>
 }
-export type Options = {role:Role; deviceLabel:string} & (
+export type Options = {role:Role; deviceLabel:string; journal:CommandJournal} & (
   {kind:'native'; origin:string; slot:SecureSlot} |
   {kind:'web'; lock:<T>(fn:()=>Promise<T>)=>Promise<T>; newKey:()=>Promise<string>; logoutFence:{get:()=>boolean;set:(value:boolean)=>void}}
 )
 type Phase = 'boot'|'signedOut'|'challenge'|'connected'|'locked'
-export type State = {phase:Phase;busy:boolean;account?:Account;contexts:Context[];selected?:Context;challengeExpiresAt?:string;onboarding?:Onboarding;error?:string;notice?:string;pendingCommand?:boolean;logoutPending?:boolean;domain?:DomainState;offline?:boolean;connectionLost?:boolean}
+export type State = {phase:Phase;busy:boolean;account?:Account;contexts:Context[];selected?:Context;challengeExpiresAt?:string;onboarding?:Onboarding;error?:string;notice?:string;pendingCommand?:boolean;recoveryAvailable?:boolean;canRetry?:boolean;logoutPending?:boolean;domain?:DomainState;offline?:boolean;connectionLost?:boolean}
 const allowed: Record<Role,readonly Context['role'][]> = {patient:['P','G'],therapist:['T'],clinic:['R','M','F']}
 const unauthorized = (e:unknown)=>e instanceof ApiError && e.status===401
 const unknown = (e:unknown)=>e instanceof ApiError && e.outcomeUnknown
@@ -33,7 +34,7 @@ const message = (e:unknown) => {
   return 'عملیات انجام نشد. اتصال آزمایشی یا ذخیره امن را بررسی کنید.'
 }
 type Scope = {accountId:string;context:Context}
-type Command = {accountId:string; key:string; scope?:Scope;run:(key:string)=>Promise<void|DomainState>}
+type Command = {accountId:string; marker:RecoveryMarker; attempted:boolean; scope?:Scope;run:(key:string)=>Promise<void|DomainState>}
 const sameScope=(a:Scope|undefined,b:Scope|undefined)=>!!a&&!!b&&a.accountId===b.accountId&&['id','role','workspaceId','siteId','recordId'].every(k=>a.context[k as keyof Context]===b.context[k as keyof Context])
 const empty=(phase:Phase):State=>({phase,busy:false,contexts:[]})
 export class SessionController {
@@ -41,6 +42,7 @@ export class SessionController {
   private csrf?:string
   private challenge?:string
   private pending?:Command
+  private recovery?:RecoveryMarker
   private state:State=empty('boot')
   private offline=false
   private generation=0
@@ -58,7 +60,9 @@ export class SessionController {
   snapshot=()=>this.state
   subscribe=(fn:()=>void)=>{this.listeners.add(fn);return ()=>{this.listeners.delete(fn)}}
   private set(patch:Partial<State>){
-    this.state={...this.state,...patch,offline:this.offline,connectionLost:this.lost}
+    this.state={...this.state,...patch,offline:this.offline,connectionLost:this.lost,
+      pendingCommand:!!(this.recovery||this.pending),canRetry:!!this.pending}
+    this.state.recoveryAvailable=!!this.recovery&&(!this.recovery.contextId||this.state.selected?.id===this.recovery.contextId)
     // An asynchronous response must never republish projections after a disconnect.
     if(this.offline||this.lost&&this.state.phase!=='connected')this.state={...this.state,phase:this.offline?'locked':this.state.phase,account:undefined,contexts:[],selected:undefined,domain:undefined,onboarding:undefined,challengeExpiresAt:undefined,notice:undefined}
     for(const fn of this.listeners)fn()
@@ -105,7 +109,7 @@ export class SessionController {
     }
   }
   private async clearNative(){if(this.options.kind==='native')await this.options.slot.clear()}
-  private async drop(phase:Phase='signedOut'){this.access=undefined;this.csrf=undefined;this.challenge=undefined;this.pending=undefined;this.resumeScope=undefined;this.lost=false;this.reset(phase);try{await this.clearNative()}catch(e){this.reset('locked');throw e}}
+  private async drop(phase:Phase='signedOut'){this.access=undefined;this.csrf=undefined;this.challenge=undefined;this.pending=undefined;this.recovery=undefined;this.resumeScope=undefined;this.lost=false;this.reset(phase);try{await this.clearNative()}catch(e){this.reset('locked');throw e}}
   private async save(pair:Result<'verify'>){
     if(this.options.kind!=='native')throw Error('transport')
     // A replacement token is saved before exposing the session.
@@ -161,8 +165,11 @@ export class SessionController {
     if(this.options.kind==='web'&&this.options.logoutFence.get()){this.reset('locked',{logoutPending:true});throw Error('logout pending')}
     // Reconnect can restore only the same immutable scope after fresh authorization.
     const same=previous?.account?.id===account.id
-    if(this.pending&&this.pending.accountId!==account.id)this.pending=undefined
-    const selected=contexts.find(context=>sameScope(prior,{accountId:account.id,context}))
+    const recovery=decodeMarker(await this.options.journal.get(account.id))
+    this.assertConnection(generation)
+    if(this.pending&&(this.pending.accountId!==account.id||!sameMarker(this.pending.marker,recovery)))this.pending=undefined
+    this.recovery=recovery
+    const selected=contexts.find(context=>sameScope(prior,{accountId:account.id,context}))??(!prior&&recovery?.contextId?contexts.find(c=>c.id===recovery.contextId):undefined)
     this.resumeScope=selected?{accountId:account.id,context:selected}:undefined
     this.lost=false
     this.reset('connected',{account,contexts,selected,onboarding:same?previous?.onboarding:undefined,pendingCommand:!!this.pending})
@@ -209,7 +216,7 @@ export class SessionController {
       throw e
     }
   })
-  externalLogout=()=>{if(this.options.kind==='web'&&this.options.logoutFence.get()){this.pending=undefined;this.csrf=undefined;this.reset('locked',{logoutPending:true})}}
+  externalLogout=()=>{if(this.options.kind==='web'&&this.options.logoutFence.get()){this.pending=undefined;this.recovery=undefined;this.csrf=undefined;this.reset('locked',{logoutPending:true})}}
   revalidate=()=>this.exclusive(async()=>{
     if(this.state.phase!=='connected')return
     const previous=this.state;this.remember();this.reset('boot')
@@ -239,7 +246,7 @@ export class SessionController {
     throw Error('current session unavailable')
   }
   logout=()=>this.exclusive(async()=>{
-    this.pending=undefined;this.challenge=undefined;this.resumeScope=undefined;this.lost=false;this.reset('locked',{logoutPending:true})
+    this.pending=undefined;this.recovery=undefined;this.challenge=undefined;this.resumeScope=undefined;this.lost=false;this.reset('locked',{logoutPending:true})
     try{
       if(this.options.kind==='web'){
         this.options.logoutFence.set(true)
@@ -278,17 +285,35 @@ export class SessionController {
     }catch(e){if(!validated||unauthorized(e))this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()});else this.set({domain:undefined});throw e}
   })
   domainMutate=(intent:Mutation)=>this.exclusive(async()=>{
-    const scope=this.scope();if(!scope||this.pending)return
+    const scope=this.scope();if(!scope||this.pending||this.recovery)return
     const run=prepareDomain({...scope.context},this.state.domain??{},JSON.parse(JSON.stringify(intent)) as Mutation)
-    await this.command(key=>run(this.client,key),scope)
+    await this.command(commandKinds[intent.kind],key=>run(this.client,key),scope)
   })
-  private command=async(run:(key:string)=>Promise<void|DomainState>,scope?:Scope)=>{
+  private command=async(kind:string,run:(key:string)=>Promise<void|DomainState>,scope?:Scope)=>{
     const account=this.state.account
-    if(this.state.phase!=='connected'||!account||this.pending)return
+    if(this.state.phase!=='connected'||!account||this.pending||this.recovery)return
     const generation=this.generation
+    // Each web tab reads the same account/role journal under the existing cross-tab lock.
+    // The marker is durably written before ANY request is sent, even if the app dies.
+    const existing=decodeMarker(await this.options.journal.get(account.id))
+    if(existing){this.recovery=existing;this.set({});return}
     const key=await (this.options.kind==='native'?this.options.slot.newKey():this.options.newKey())
     this.assertConnection(generation)
-    this.pending={accountId:account.id,key,run,scope};await this.executePending()
+    const marker:RecoveryMarker={version:1,key,kind,...(scope?{contextId:scope.context.id}:{})}
+    decodeMarker(JSON.stringify(marker))
+    await this.options.journal.put(account.id,JSON.stringify(marker))
+    this.recovery=marker
+    this.pending={accountId:account.id,marker,run,scope,attempted:false}
+    await this.executePending()
+  }
+  private async forget(accountId:string,marker:RecoveryMarker){
+    // If deletion fails, retain the marker and block further writes; next restore can
+    // safely reconcile the already acknowledged command.
+    this.pending=undefined;this.set({})
+    const current=decodeMarker(await this.options.journal.get(accountId))
+    if(!sameMarker(current,marker))throw Error('Recovery journal changed')
+    await this.options.journal.clear(accountId)
+    this.pending=undefined;this.recovery=undefined;this.set({})
   }
   private async executePending(){
     const cmd=this.pending
@@ -298,16 +323,25 @@ export class SessionController {
     // be executed with a different browser tab's cookies.
     try{
       await this.identity(previous)
-      if(this.state.account?.id!==cmd.accountId)return
+      if(this.state.account?.id!==cmd.accountId||this.pending!==cmd||!sameMarker(this.recovery,cmd.marker))return
       if(this.options.kind==='web')await this.webSession(false)
       this.assertConnection(generation)
       if(this.options.kind==='web'&&this.options.logoutFence.get())throw Error('logout pending')
     }catch(e){this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()});throw e}
     if(cmd.scope&&!this.stillScope(cmd.scope)){this.set({pendingCommand:true});throw new ApiError('http',403)}
     let result:void|DomainState
+    const wasAttempted=cmd.attempted
+    cmd.attempted=true
     try{
-      result=await cmd.run(cmd.key);this.pending=undefined
-    }catch(e){if(!unknown(e))this.pending=undefined;this.set({pendingCommand:!!this.pending});if(unauthorized(e))this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()});throw e}
+      result=await cmd.run(cmd.marker.key)
+    }catch(e){
+      // A definitive failure of the first attempt can clear the marker. A subsequent
+      // 401/404/409 cannot prove a previous ambiguous request didn't commit.
+      if(!wasAttempted&&e instanceof ApiError&&!unknown(e))await this.forget(cmd.accountId,cmd.marker)
+      if(unauthorized(e))this.reset('locked',{logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()})
+      throw e
+    }
+    await this.forget(cmd.accountId,cmd.marker)
     // An acknowledged command must not be repeated even if context reload fails.
     this.set({pendingCommand:false})
     this.assertConnection(generation)
@@ -316,14 +350,28 @@ export class SessionController {
     this.set({notice:'پاسخ عملیات از سرور دریافت شد.'})
   }
   retryCommand=()=>this.exclusive(()=>this.executePending())
+  reconcileCommand=()=>this.exclusive(async()=>{
+    const account=this.state.account,marker=this.recovery,previous=this.state,generation=this.generation
+    if(!account||!marker||this.state.phase!=='connected')return
+    await this.identity(previous)
+    if(this.state.account?.id!==account.id||!sameMarker(this.recovery,marker))return
+    if(marker.contextId!==undefined&&this.state.selected?.id!==marker.contextId)throw new ApiError('http',403)
+    if(this.options.kind==='web')await this.webSession(false)
+    this.assertConnection(generation)
+    const body={commandKind:marker.kind,clientKey:marker.key}
+    const result=marker.contextId?await this.client.call('recoverScoped',{contextId:marker.contextId,body}):await this.client.call('recoverSelf',{body})
+    await this.forget(account.id,marker)
+    this.assertConnection(generation)
+    this.set({domain:undefined,notice:result.state==='committed'?'سرور ثبت عملیات قبلی را تأیید کرد؛ اطلاعات را دوباره دریافت کنید.':'سرور کلید قبلی را بست؛ عملیات قبلی ثبت نشده و دیگر قابل اجرا نیست. پس از بررسی اطلاعات می‌توانید درخواست تازه بسازید.'})
+  })
   privatePractice=(name:string,timezone:string)=>this.exclusive(async()=>{
     if(this.options.role!=='therapist')return
-    await this.command(async key=>{await this.client.call('privatePractice',{idempotencyKey:key,body:{name,timezone}})})
+    await this.command('privatePractice',async key=>{await this.client.call('privatePractice',{idempotencyKey:key,body:{name,timezone}})})
   })
   onboarding=(name:string,timezone:string)=>this.exclusive(async()=>{
     const kind=this.options.role
     if(kind==='patient')return
-    await this.command(async key=>{const onboarding=await this.client.call('requestOnboarding',{idempotencyKey:key,body:{kind,name,timezone}});this.set({onboarding})})
+    await this.command('requestOnboarding',async key=>{const onboarding=await this.client.call('requestOnboarding',{idempotencyKey:key,body:{kind,name,timezone}});this.set({onboarding})})
   })
   readOnboarding=(id:string)=>this.exclusive(async()=>{
     if(this.state.phase!=='connected'||this.options.role==='patient')return
@@ -332,5 +380,5 @@ export class SessionController {
     const generation=this.generation,onboarding=await this.client.call('readOnboarding',{id})
     this.assertConnection(generation);this.set({onboarding})
   })
-  acceptInvitation=(id:string,token:string)=>this.exclusive(()=>this.command(async key=>{await this.client.call('acceptInvitation',{id,idempotencyKey:key,body:{token}})}))
+  acceptInvitation=(id:string,token:string)=>this.exclusive(()=>this.command('acceptInvitation',async key=>{await this.client.call('acceptInvitation',{id,idempotencyKey:key,body:{token}})}))
 }

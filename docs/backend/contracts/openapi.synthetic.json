@@ -709,6 +709,226 @@
         }
       }
     },
+    "/operations/recovery": {
+      "post": {
+        "operationId": "recoverScoped",
+        "summary": "recover Scoped",
+        "description": "Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.",
+        "security": [
+          {
+            "nativeBearer": []
+          },
+          {
+            "webCookie": []
+          }
+        ],
+        "x-transport-auth": "scoped",
+        "x-command-kind": "recoverScoped",
+        "parameters": [
+          {
+            "name": "X-Context-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "description": "Required for cookie-authenticated mutations; omitted for native bearer."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "commandKind": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "\\S"
+                  },
+                  "clientKey": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                  }
+                },
+                "required": [
+                  "commandKind",
+                  "clientKey"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful synthetic response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recovery"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "412": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "413": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "415": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "422": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "429": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "500": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/SafeError"
+          }
+        }
+      }
+    },
+    "/me/operations/recovery": {
+      "post": {
+        "operationId": "recoverSelf",
+        "summary": "recover Self",
+        "description": "Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.",
+        "security": [
+          {
+            "nativeBearer": []
+          },
+          {
+            "webCookie": []
+          }
+        ],
+        "x-transport-auth": "self",
+        "x-command-kind": "recoverSelf",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "description": "Required for cookie-authenticated mutations; omitted for native bearer."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "commandKind": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "\\S"
+                  },
+                  "clientKey": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                  }
+                },
+                "required": [
+                  "commandKind",
+                  "clientKey"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful synthetic response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recovery"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "412": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "413": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "415": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "422": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "429": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "500": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/SafeError"
+          }
+        }
+      }
+    },
     "/operations/health": {
       "get": {
         "operationId": "opsHealth",
@@ -23690,6 +23910,22 @@
         "required": [
           "contextId",
           "refreshRequired"
+        ],
+        "additionalProperties": false
+      },
+      "Recovery": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "committed",
+              "sealed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
         ],
         "additionalProperties": false
       },

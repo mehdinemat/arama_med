@@ -243,6 +243,100 @@ export const routes = {
     "binaryOut": false,
     "response": "Sync"
   },
+  "recoverScoped": {
+    "method": "POST",
+    "path": "/operations/recovery",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "description": "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "commandKind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "\\S"
+        },
+        "clientKey": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      "required": [
+        "commandKind",
+        "clientKey"
+      ],
+      "additionalProperties": false
+    },
+    "bodyRequired": true,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "Recovery"
+  },
+  "recoverSelf": {
+    "method": "POST",
+    "path": "/me/operations/recovery",
+    "auth": "self",
+    "params": [
+      {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "description": "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "commandKind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "\\S"
+        },
+        "clientKey": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      "required": [
+        "commandKind",
+        "clientKey"
+      ],
+      "additionalProperties": false
+    },
+    "bodyRequired": true,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "Recovery"
+  },
   "opsHealth": {
     "method": "GET",
     "path": "/operations/health",
@@ -13713,6 +13807,22 @@ export const schemas = {
     "required": [
       "contextId",
       "refreshRequired"
+    ],
+    "additionalProperties": false
+  },
+  "Recovery": {
+    "type": "object",
+    "properties": {
+      "state": {
+        "enum": [
+          "committed",
+          "sealed"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "state"
     ],
     "additionalProperties": false
   },

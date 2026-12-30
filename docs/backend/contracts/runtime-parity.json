@@ -57,6 +57,20 @@
       "status": "implemented-reconciled"
     },
     {
+      "method": "POST",
+      "path": "/operations/recovery",
+      "operationId": "recoverScoped",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/me/operations/recovery",
+      "operationId": "recoverSelf",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
       "method": "GET",
       "path": "/operations/health",
       "operationId": "opsHealth",

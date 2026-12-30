@@ -50,6 +50,8 @@ export type Mutation=
  |{kind:'draftCreate'|'draftPatch';title:string;effectiveFrom:string;effectiveTo:string;exerciseVersionId:string;weekdays:number[];repetitions:number}
  |{kind:'publish';effectiveFrom:string}
  |{kind:'discard'}
+ |{kind:'endPlan';effectiveFrom:string;reason:string}
+ |{kind:'chargeAdjust';deltaMinor:string;reason:string}
  |{kind:'report'|'amend';id:string;result:Outcome;feedback?:string;reason?:string}
  |{kind:'note';body:string}
  |{kind:'reviseNote';id:string;body:string;reason:string}
@@ -232,6 +234,8 @@ export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClie
     return async(api,key)=>{const draft=prior?await api.call('planPatch',{contextId,id:prior.id,revision:prior.revision,idempotencyKey:key,body}):await api.call('planCreate',{contextId,id:cc.id,idempotencyKey:key,body});return done({draft,drafts:undefined},'پیش‌نویس ذخیره شد؛ منتشر نشده است.')}
   }
   case 'publish':case 'discard':{permit(therapist(c));const draft=need(d.draft);return async(api,key)=>{const opt={contextId,id:draft.id,revision:draft.revision,idempotencyKey:key};if(i.kind==='publish')await api.call('planPublish',{...opt,body:{effectiveFrom:i.effectiveFrom}});else await api.call('planDiscard',{...opt,body:{}});return done({draft:undefined,drafts:undefined,plans:undefined,plan:undefined,occurrences:undefined,progress:undefined},i.kind==='publish'?'برنامه از سرور منتشر شد.':'پیش‌نویس حذف شد.')}}
+  case 'endPlan':{permit(therapist(c));const plan=need(d.plan);const body={effectiveFrom:i.effectiveFrom,reason:i.reason};return async(api,key)=>{await api.call('planEnd',{contextId,id:plan.id,revision:plan.planRevision,idempotencyKey:key,body});return done({plan:undefined,plans:undefined,occurrences:undefined,progress:undefined},'پایان برنامه در سرور ثبت شد؛ برنامه‌ها را دوباره دریافت کنید.')}}
+  case 'chargeAdjust':{permit(finance(c));const charge=need(d.checkout).charge;const body={deltaMinor:i.deltaMinor,reason:i.reason,policyRef:'synthetic-fin-v1'};return async(api,key)=>{await api.call('finAdjust',{contextId,id:charge.id,revision:charge.revision,idempotencyKey:key,body});return done({checkout:undefined,checkoutList:undefined,checkoutSummary:undefined},'تعدیل آزمایشی هزینه ثبت شد؛ مانده را دوباره دریافت کنید.')}}
   case 'report':case 'amend':{permit(patient(c)||therapist(c));const o=checked(d.occurrences,i.id);permit(o.eligible&&(i.kind==='report'?!o.outcome:!!o.outcome));const body={result:i.result,...(i.feedback?{feedback:i.feedback}:{})};return async(api,key)=>{const opt={contextId,id:o.id,revision:o.revision,idempotencyKey:key};if(i.kind==='report')await api.call('outcomeReport',{...opt,body});else await api.call('outcomeAmend',{...opt,body:{...body,reason:need(i.reason)}});return done({occurrences:undefined,progress:undefined},'نتیجه تمرین از سرور ثبت شد.')}}
   case 'note':{permit(therapist(c));const id=caseId(d),body={body:i.body};return async(api,key)=>{await api.call('noteCreate',{contextId,id,idempotencyKey:key,body});return done({notes:undefined},'یادداشت خصوصی ثبت شد.')}}
   case 'conversationCreate':{permit(communications(c));const id=need(d.talkCaseId),peer=checked(d.peers,i.peerId);return async(api,key)=>{const conversation=await api.call('conversationCreate',{contextId,id,idempotencyKey:key,body:{peerContextId:peer.id}});return done({conversation,conversations:undefined,messages:undefined},'گفت‌وگوی مجاز ایجاد شد.')}}

@@ -194,6 +194,7 @@ export class IamService {
     return Buffer.from(this.hash('access',header.slice(7)),'hex')
   }
   self(op:string,bearer:unknown,body:Json,correlation:string) {
+    if(op==='recoverSelf')return this.invoke(this.identity,'SELECT arama.b613_recover_self($1::bytea,$2::jsonb) AS value',[this.access(bearer),JSON.stringify(body)])
     const extended=['requestOnboarding','readOnboarding','acceptInvitation'].includes(op)
     const query=op==='privatePractice'?'SELECT arama.b603c_identity($1,$2::bytea,$3::jsonb,$4::uuid) AS value':extended?'SELECT arama.b603b_identity($1,$2::bytea,$3::jsonb,$4::uuid) AS value':'SELECT arama.b603_identity($1,$2::bytea,$3::jsonb,$4::uuid) AS value'
     return this.invoke(this.identity,query,
@@ -202,6 +203,7 @@ export class IamService {
   async scoped(op:string,bearer:unknown,context:unknown,body:Json,correlation:string) {
     const access=this.access(bearer)
     if(typeof context!=='string'||!uuidPattern.test(context)) fail(400)
+    if(op==='recoverScoped')return this.invoke(this.tenant,'SELECT arama.b613_recover_scoped($1::bytea,$2::uuid,$3::jsonb) AS value',[access,context,JSON.stringify(body)])
     let input=body
     if(Object.hasOwn(body,'contact')){
       const value=body.contact

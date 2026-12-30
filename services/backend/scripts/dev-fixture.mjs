@@ -203,6 +203,36 @@ try{
     await page.getByRole('button',{name:'دریافت تقویم'}).click()
     await page.getByText(new RegExp('نوبت '+expected)).waitFor()
     assert.equal(await page.getByText(new RegExp('نوبت '+forbidden)).count(),0)
+    // Deliver exactly one original request to the actual fixture API, then lose the
+    // response before the browser can see it. Reload and explicitly reconcile the key.
+    let originalCalls=0
+    const pattern=app==='patient'?/\/v1\/checkout-intents\/[^/]+\/simulate$/:/\/v1\/appointments\/[^/]+\/confirm$/
+    let delivered
+    const deliveryDone=new Promise(resolve=>{delivered=resolve})
+    await page.route(pattern,async route=>{
+      originalCalls++
+      try {
+        const response=await route.fetch({maxRetries:0})
+        await route.abort('failed')
+        delivered(response.status())
+      }catch{await route.abort('failed').catch(()=>{});delivered(0)}
+    })
+    const recoverAfterReload=async()=>{
+      let timer
+      try{
+        const status=await Promise.race([deliveryDone,new Promise(resolve=>{timer=setTimeout(()=>resolve(0),20000)})])
+        assert.equal(status,200,'Original request did not commit')
+      }finally{clearTimeout(timer)}
+      await page.reload()
+      await page.getByRole('button',{name:'بررسی نتیجه و بستن کلید قبلی'}).waitFor()
+      assert.equal(await page.getByRole('button',{name:'پیگیری همان درخواست'}).count(),0,'Payload must not survive reload')
+      assert.equal(await page.getByRole('button',{name:'تأیید نوبت',exact:true}).count(),0)
+      await page.getByRole('button',{name:'بررسی نتیجه و بستن کلید قبلی'}).click()
+      await page.getByText('سرور ثبت عملیات قبلی را تأیید کرد؛ اطلاعات را دوباره دریافت کنید.',{exact:true}).waitFor()
+      assert.equal(originalCalls,1)
+      await page.getByRole('button',{name:'دریافت تقویم'}).click()
+      await page.getByText(new RegExp('نوبت '+expected)).waitFor()
+    }
     if(app==='patient'){
      await ctx.setOffline(true)
      await page.getByText('ارتباط قطع است؛ داده‌ها پنهان شده‌اند. هیچ درخواست جدیدی ارسال نمی‌شود.',{exact:true}).waitFor()
@@ -213,17 +243,23 @@ try{
      await page.getByRole('button',{name:'هزینه و پرداخت این نوبت'}).click()
      await page.getByRole('button',{name:'ایجاد درخواست پرداخت آزمایشی'}).click()
      await page.getByRole('button',{name:'شبیه‌سازی موفقیت پرداخت'}).click()
-     await page.getByText(/succeeded/).waitFor()
+     await recoverAfterReload()
+     await page.getByRole('button',{name:'هزینه و پرداخت این نوبت'}).click()
+     await page.getByRole('button',{name:'رسیدهای آنلاین آزمایشی'}).click()
+     await page.getByText(/رسید آنلاین نمونه/).waitFor()
+     assert.equal(await page.getByText(/رسید آنلاین نمونه/).count(),1)
     }else if(app==='therapist'){
      await page.getByRole('button',{name:'تأیید نوبت',exact:true}).click()
-     await page.getByText('پاسخ عملیات از سرور دریافت شد.',{exact:true}).waitFor()
+     await recoverAfterReload()
+     await page.getByText(/تأیید شده/).first().waitFor()
      await page.getByRole('button',{name:/Synthetic clinic —/}).click()
      await page.getByRole('button',{name:'دریافت تقویم'}).click()
      await page.getByText(/نوبت Synthetic clinic session/).waitFor()
      assert.equal(await page.getByText(/نوبت Synthetic private session/).count(),0)
     }else{
      await page.getByRole('button',{name:'تأیید نوبت',exact:true}).click()
-     await page.getByText('پاسخ عملیات از سرور دریافت شد.',{exact:true}).waitFor()
+     await recoverAfterReload()
+     await page.getByText(/تأیید شده/).first().waitFor()
     }
     await page.getByRole('button',{name:'خروج',exact:true}).click()
     await page.getByLabel('شناسه آزمایشی').waitFor()

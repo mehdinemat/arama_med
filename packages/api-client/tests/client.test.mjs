@@ -90,7 +90,7 @@ test('query encoding, cursor and explicit scoped retrieval',async()=>{
   assert.equal(result.nextCursor,key)
 })
 test('route metadata covers each B06 operation and excludes design-only operations',()=>{
-  assert.equal(Object.keys(routes).length,163)
+  assert.equal(Object.keys(routes).length,165)
   assert(!('audit' in routes));assert(!('exportCase' in routes))
   assert.equal(routes.scheduleBook.auth,'scoped')
   assert.equal(routes.opsByKey.path,'/operations/by-key/{id}')

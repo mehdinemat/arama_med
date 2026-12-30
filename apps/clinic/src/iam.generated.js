@@ -255,6 +255,100 @@ var routes = {
     binaryOut: !1,
     response: "Sync"
   },
+  recoverScoped: {
+    method: "POST",
+    path: "/operations/recovery",
+    auth: "scoped",
+    params: [
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-CSRF-Token",
+        in: "header",
+        required: !1,
+        schema: {
+          type: "string",
+          pattern: "^[a-f0-9]{64}$"
+        },
+        description: "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    body: {
+      type: "object",
+      properties: {
+        commandKind: {
+          type: "string",
+          minLength: 1,
+          maxLength: 500,
+          pattern: "\\S"
+        },
+        clientKey: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      required: [
+        "commandKind",
+        "clientKey"
+      ],
+      additionalProperties: !1
+    },
+    bodyRequired: !0,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "Recovery"
+  },
+  recoverSelf: {
+    method: "POST",
+    path: "/me/operations/recovery",
+    auth: "self",
+    params: [
+      {
+        name: "X-CSRF-Token",
+        in: "header",
+        required: !1,
+        schema: {
+          type: "string",
+          pattern: "^[a-f0-9]{64}$"
+        },
+        description: "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    body: {
+      type: "object",
+      properties: {
+        commandKind: {
+          type: "string",
+          minLength: 1,
+          maxLength: 500,
+          pattern: "\\S"
+        },
+        clientKey: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      required: [
+        "commandKind",
+        "clientKey"
+      ],
+      additionalProperties: !1
+    },
+    bodyRequired: !0,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "Recovery"
+  },
   opsHealth: {
     method: "GET",
     path: "/operations/health",
@@ -13727,6 +13821,22 @@ var routes = {
     ],
     additionalProperties: !1
   },
+  Recovery: {
+    type: "object",
+    properties: {
+      state: {
+        enum: [
+          "committed",
+          "sealed"
+        ],
+        type: "string"
+      }
+    },
+    required: [
+      "state"
+    ],
+    additionalProperties: !1
+  },
   Operation: {
     type: "object",
     properties: {
@@ -14983,6 +15093,16 @@ function prepareDomain(c, d, i) {
         return i.kind === "publish" ? await api.call("planPublish", { ...opt, body: { effectiveFrom: i.effectiveFrom } }) : await api.call("planDiscard", { ...opt, body: {} }), done({ draft: void 0, drafts: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0 }, i.kind === "publish" ? "برنامه از سرور منتشر شد." : "پیش‌نویس حذف شد.");
       };
     }
+    case "endPlan": {
+      permit(therapist(c));
+      let plan = need(d.plan), body = { effectiveFrom: i.effectiveFrom, reason: i.reason };
+      return async (api, key) => (await api.call("planEnd", { contextId, id: plan.id, revision: plan.planRevision, idempotencyKey: key, body }), done({ plan: void 0, plans: void 0, occurrences: void 0, progress: void 0 }, "پایان برنامه در سرور ثبت شد؛ برنامه‌ها را دوباره دریافت کنید."));
+    }
+    case "chargeAdjust": {
+      permit(finance(c));
+      let charge = need(d.checkout).charge, body = { deltaMinor: i.deltaMinor, reason: i.reason, policyRef: "synthetic-fin-v1" };
+      return async (api, key) => (await api.call("finAdjust", { contextId, id: charge.id, revision: charge.revision, idempotencyKey: key, body }), done({ checkout: void 0, checkoutList: void 0, checkoutSummary: void 0 }, "تعدیل آزمایشی هزینه ثبت شد؛ مانده را دوباره دریافت کنید."));
+    }
     case "report":
     case "amend": {
       permit(patient(c) || therapist(c));
@@ -15106,6 +15226,65 @@ function prepareDomain(c, d, i) {
   }
 }
 
+// packages/iam-session/src/recovery.ts
+var commandKinds = {
+  createRecord: "createRecord",
+  updateRecord: "updateRecord",
+  createCase: "createCase",
+  book: "schBook",
+  reschedule: "schReschedule",
+  approveSlot: "schRequestDecide",
+  confirm: "schConfirm",
+  cancel: "schCancel",
+  arrival: "schArrival",
+  clinicalStart: "schClinicalStart",
+  clinicalComplete: "schClinicalComplete",
+  newRequest: "schRequestCreate",
+  changeRequest: "schRequestCreate",
+  withdraw: "schRequestWithdraw",
+  reject: "schRequestDecide",
+  approveCancel: "schRequestDecide",
+  exercise: "careExerciseCreate",
+  goal: "careGoalCreate",
+  goalChange: "careGoalUpdate",
+  draftCreate: "carePlanCreate",
+  draftPatch: "carePlanPatch",
+  publish: "carePlanPublish",
+  discard: "carePlanDiscard",
+  report: "careOutcomeReport",
+  amend: "careOutcomeAmend",
+  note: "careNoteCreate",
+  reviseNote: "careNoteRevise",
+  conversationCreate: "comConversationCreate",
+  messageSend: "comMessageSend",
+  messageRead: "comMessageRead",
+  notificationRead: "comNotificationRead",
+  preference: "comPreferenceUpdate",
+  reminderCreate: "comReminderCreate",
+  reminderCancel: "comReminderUpdate",
+  followupCreate: "comFollowupCreate",
+  followupUpdate: "comFollowupUpdate",
+  termsSet: "checkoutTermsSet",
+  priceCreate: "finPriceCreate",
+  onlineIntent: "checkoutIntent",
+  onlineSimulate: "checkoutSimulate",
+  onlineRefund: "checkoutRefund",
+  cashReceive: "finPayment",
+  cashClose: "finCashClose",
+  endPlan: "carePlanEnd",
+  chargeAdjust: "finChargeAdjust"
+}, selfKinds = ["privatePractice", "requestOnboarding", "acceptInvitation"], scopedKinds = new Set(Object.values(commandKinds)), uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function decodeMarker(raw) {
+  if (raw === null) return;
+  if (typeof raw != "string" || raw.length > 300) throw Error("Recovery journal invalid");
+  let m = JSON.parse(raw);
+  if (!m || typeof m != "object" || Array.isArray(m) || Object.keys(m).some((k) => !["version", "key", "kind", "contextId"].includes(k)) || m.version !== 1 || typeof m.key != "string" || !uuid.test(m.key) || typeof m.kind != "string" || (m.contextId === void 0 ? !selfKinds.includes(m.kind) : typeof m.contextId != "string" || !uuid.test(m.contextId) || !scopedKinds.has(m.kind))) throw Error("Recovery journal invalid");
+  return m;
+}
+function sameMarker(a, b) {
+  return !!a && !!b && a.key === b.key && a.kind === b.kind && a.contextId === b.contextId;
+}
+
 // packages/iam-session/src/session.ts
 var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] }, unauthorized = (e) => e instanceof ApiError && e.status === 401, unknown = (e) => e instanceof ApiError && e.outcomeUnknown, message = (e) => {
   if (e instanceof ApiError) {
@@ -15126,6 +15305,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     __publicField(this, "csrf");
     __publicField(this, "challenge");
     __publicField(this, "pending");
+    __publicField(this, "recovery");
     __publicField(this, "state", empty("boot"));
     __publicField(this, "offline", !1);
     __publicField(this, "generation", 0);
@@ -15217,7 +15397,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
       }
     }));
     __publicField(this, "externalLogout", () => {
-      this.options.kind === "web" && this.options.logoutFence.get() && (this.pending = void 0, this.csrf = void 0, this.reset("locked", { logoutPending: !0 }));
+      this.options.kind === "web" && this.options.logoutFence.get() && (this.pending = void 0, this.recovery = void 0, this.csrf = void 0, this.reset("locked", { logoutPending: !0 }));
     });
     __publicField(this, "revalidate", () => this.exclusive(async () => {
       if (this.state.phase !== "connected") return;
@@ -15243,7 +15423,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
       }
     }));
     __publicField(this, "logout", () => this.exclusive(async () => {
-      this.pending = void 0, this.challenge = void 0, this.resumeScope = void 0, this.lost = !1, this.reset("locked", { logoutPending: !0 });
+      this.pending = void 0, this.recovery = void 0, this.challenge = void 0, this.resumeScope = void 0, this.lost = !1, this.reset("locked", { logoutPending: !0 });
       try {
         if (this.options.kind === "web")
           this.options.logoutFence.set(!0), this.assertConnection(), await this.webSession(!1), await this.client.call("webLogout", { body: {} }), this.options.logoutFence.set(!1);
@@ -15285,25 +15465,40 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     }));
     __publicField(this, "domainMutate", (intent) => this.exclusive(async () => {
       let scope = this.scope();
-      if (!scope || this.pending) return;
+      if (!scope || this.pending || this.recovery) return;
       let run = prepareDomain({ ...scope.context }, this.state.domain ?? {}, JSON.parse(JSON.stringify(intent)));
-      await this.command((key) => run(this.client, key), scope);
+      await this.command(commandKinds[intent.kind], (key) => run(this.client, key), scope);
     }));
-    __publicField(this, "command", async (run, scope) => {
+    __publicField(this, "command", async (kind, run, scope) => {
       let account = this.state.account;
-      if (this.state.phase !== "connected" || !account || this.pending) return;
-      let generation = this.generation, key = await (this.options.kind === "native" ? this.options.slot.newKey() : this.options.newKey());
-      this.assertConnection(generation), this.pending = { accountId: account.id, key, run, scope }, await this.executePending();
+      if (this.state.phase !== "connected" || !account || this.pending || this.recovery) return;
+      let generation = this.generation, existing = decodeMarker(await this.options.journal.get(account.id));
+      if (existing) {
+        this.recovery = existing, this.set({});
+        return;
+      }
+      let key = await (this.options.kind === "native" ? this.options.slot.newKey() : this.options.newKey());
+      this.assertConnection(generation);
+      let marker = { version: 1, key, kind, ...scope ? { contextId: scope.context.id } : {} };
+      decodeMarker(JSON.stringify(marker)), await this.options.journal.put(account.id, JSON.stringify(marker)), this.recovery = marker, this.pending = { accountId: account.id, marker, run, scope, attempted: !1 }, await this.executePending();
     });
     __publicField(this, "retryCommand", () => this.exclusive(() => this.executePending()));
+    __publicField(this, "reconcileCommand", () => this.exclusive(async () => {
+      let account = this.state.account, marker = this.recovery, previous = this.state, generation = this.generation;
+      if (!account || !marker || this.state.phase !== "connected" || (await this.identity(previous), this.state.account?.id !== account.id || !sameMarker(this.recovery, marker))) return;
+      if (marker.contextId !== void 0 && this.state.selected?.id !== marker.contextId) throw new ApiError("http", 403);
+      this.options.kind === "web" && await this.webSession(!1), this.assertConnection(generation);
+      let body = { commandKind: marker.kind, clientKey: marker.key }, result = marker.contextId ? await this.client.call("recoverScoped", { contextId: marker.contextId, body }) : await this.client.call("recoverSelf", { body });
+      await this.forget(account.id, marker), this.assertConnection(generation), this.set({ domain: void 0, notice: result.state === "committed" ? "سرور ثبت عملیات قبلی را تأیید کرد؛ اطلاعات را دوباره دریافت کنید." : "سرور کلید قبلی را بست؛ عملیات قبلی ثبت نشده و دیگر قابل اجرا نیست. پس از بررسی اطلاعات می‌توانید درخواست تازه بسازید." });
+    }));
     __publicField(this, "privatePractice", (name, timezone) => this.exclusive(async () => {
-      this.options.role === "therapist" && await this.command(async (key) => {
+      this.options.role === "therapist" && await this.command("privatePractice", async (key) => {
         await this.client.call("privatePractice", { idempotencyKey: key, body: { name, timezone } });
       });
     }));
     __publicField(this, "onboarding", (name, timezone) => this.exclusive(async () => {
       let kind = this.options.role;
-      kind !== "patient" && await this.command(async (key) => {
+      kind !== "patient" && await this.command("requestOnboarding", async (key) => {
         let onboarding = await this.client.call("requestOnboarding", { idempotencyKey: key, body: { kind, name, timezone } });
         this.set({ onboarding });
       });
@@ -15315,14 +15510,21 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
       let generation = this.generation, onboarding = await this.client.call("readOnboarding", { id });
       this.assertConnection(generation), this.set({ onboarding });
     }));
-    __publicField(this, "acceptInvitation", (id, token) => this.exclusive(() => this.command(async (key) => {
+    __publicField(this, "acceptInvitation", (id, token) => this.exclusive(() => this.command("acceptInvitation", async (key) => {
       await this.client.call("acceptInvitation", { id, idempotencyKey: key, body: { token } });
     })));
     if (options.kind === "native" && !/^http:\/\/(10\.0\.2\.2|127\.0\.0\.1|localhost)(?::[1-9][0-9]{0,4})?$/.test(options.origin)) throw Error("Fixture loopback required");
     this.client = new AramaClient(options.kind === "native" ? { kind: "native", origin: options.origin, allowInsecureLocal: !0, getAccessToken: () => this.access } : { kind: "web", getCsrfToken: () => this.csrf }, fetcher);
   }
   set(patch) {
-    this.state = { ...this.state, ...patch, offline: this.offline, connectionLost: this.lost }, (this.offline || this.lost && this.state.phase !== "connected") && (this.state = { ...this.state, phase: this.offline ? "locked" : this.state.phase, account: void 0, contexts: [], selected: void 0, domain: void 0, onboarding: void 0, challengeExpiresAt: void 0, notice: void 0 });
+    this.state = {
+      ...this.state,
+      ...patch,
+      offline: this.offline,
+      connectionLost: this.lost,
+      pendingCommand: !!(this.recovery || this.pending),
+      canRetry: !!this.pending
+    }, this.state.recoveryAvailable = !!this.recovery && (!this.recovery.contextId || this.state.selected?.id === this.recovery.contextId), (this.offline || this.lost && this.state.phase !== "connected") && (this.state = { ...this.state, phase: this.offline ? "locked" : this.state.phase, account: void 0, contexts: [], selected: void 0, domain: void 0, onboarding: void 0, challengeExpiresAt: void 0, notice: void 0 });
     for (let fn of this.listeners) fn();
   }
   reset(phase, extra = {}) {
@@ -15361,7 +15563,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     this.options.kind === "native" && await this.options.slot.clear();
   }
   async drop(phase = "signedOut") {
-    this.access = void 0, this.csrf = void 0, this.challenge = void 0, this.pending = void 0, this.resumeScope = void 0, this.lost = !1, this.reset(phase);
+    this.access = void 0, this.csrf = void 0, this.challenge = void 0, this.pending = void 0, this.recovery = void 0, this.resumeScope = void 0, this.lost = !1, this.reset(phase);
     try {
       await this.clearNative();
     } catch (e) {
@@ -15405,9 +15607,9 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     let contexts = await this.contexts();
     if (this.assertConnection(generation), this.options.kind === "web" && this.options.logoutFence.get())
       throw this.reset("locked", { logoutPending: !0 }), Error("logout pending");
-    let same = previous?.account?.id === account.id;
-    this.pending && this.pending.accountId !== account.id && (this.pending = void 0);
-    let selected = contexts.find((context) => sameScope(prior, { accountId: account.id, context }));
+    let same = previous?.account?.id === account.id, recovery = decodeMarker(await this.options.journal.get(account.id));
+    this.assertConnection(generation), this.pending && (this.pending.accountId !== account.id || !sameMarker(this.pending.marker, recovery)) && (this.pending = void 0), this.recovery = recovery;
+    let selected = contexts.find((context) => sameScope(prior, { accountId: account.id, context })) ?? (!prior && recovery?.contextId ? contexts.find((c) => c.id === recovery.contextId) : void 0);
     this.resumeScope = selected ? { accountId: account.id, context: selected } : void 0, this.lost = !1, this.reset("connected", { account, contexts, selected, onboarding: same ? previous?.onboarding : void 0, pendingCommand: !!this.pending });
   }
   async currentSession() {
@@ -15427,25 +15629,32 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
   stillScope(scope) {
     return !this.offline && sameScope(scope, this.scope()) && !(this.options.kind === "web" && this.options.logoutFence.get());
   }
+  async forget(accountId, marker) {
+    this.pending = void 0, this.set({});
+    let current = decodeMarker(await this.options.journal.get(accountId));
+    if (!sameMarker(current, marker)) throw Error("Recovery journal changed");
+    await this.options.journal.clear(accountId), this.pending = void 0, this.recovery = void 0, this.set({});
+  }
   async executePending() {
     let cmd = this.pending;
     if (!cmd || this.state.account?.id !== cmd.accountId || this.state.phase !== "connected") return;
     let previous = this.state, generation = this.generation;
     try {
-      if (await this.identity(previous), this.state.account?.id !== cmd.accountId) return;
+      if (await this.identity(previous), this.state.account?.id !== cmd.accountId || this.pending !== cmd || !sameMarker(this.recovery, cmd.marker)) return;
       if (this.options.kind === "web" && await this.webSession(!1), this.assertConnection(generation), this.options.kind === "web" && this.options.logoutFence.get()) throw Error("logout pending");
     } catch (e) {
       throw this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }), e;
     }
     if (cmd.scope && !this.stillScope(cmd.scope))
       throw this.set({ pendingCommand: !0 }), new ApiError("http", 403);
-    let result;
+    let result, wasAttempted = cmd.attempted;
+    cmd.attempted = !0;
     try {
-      result = await cmd.run(cmd.key), this.pending = void 0;
+      result = await cmd.run(cmd.marker.key);
     } catch (e) {
-      throw unknown(e) || (this.pending = void 0), this.set({ pendingCommand: !!this.pending }), unauthorized(e) && this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }), e;
+      throw !wasAttempted && e instanceof ApiError && !unknown(e) && await this.forget(cmd.accountId, cmd.marker), unauthorized(e) && this.reset("locked", { logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }), e;
     }
-    this.set({ pendingCommand: !1 }), this.assertConnection(generation);
+    await this.forget(cmd.accountId, cmd.marker), this.set({ pendingCommand: !1 }), this.assertConnection(generation);
     try {
       await this.identity(this.state);
     } catch (e) {
@@ -15516,11 +15725,11 @@ function domainScreen(c, s, f) {
     reminderPreviewPlan: "messages"
   })[kind], action = (label, press, target) => ({ label, press, page: target }), read = (label, kind, extra = {}) => action(label, () => {
     c.domainRead({ kind, ...extra });
-  }, readPage(kind)), command = (label, kind, extra = {}) => action(label, () => {
+  }, readPage(kind)), command = (label, kind, extra = {}) => ({ ...action(label, () => {
     c.domainMutate({ kind, ...extra });
-  }), field = (key, label, numeric = !1) => ({ label, value: v[key] || "", change: (value) => f.set(key, value), numeric }), choice = (item, label, kind, selected) => ({ id: item.id, label, selected: item.id === selected, page: readPage(kind), press: () => {
+  }), mutation: !0 }), field = (key, label, numeric = !1) => ({ label, value: v[key] || "", change: (value) => f.set(key, value), numeric }), choice = (item, label, kind, selected) => ({ id: item.id, label, selected: item.id === selected, page: readPage(kind), press: () => {
     c.domainRead({ kind, id: item.id });
-  } }), range = { from: v.from, to: v.to }, window2 = { startsAt: v.windowFrom, endsAt: v.windowTo }, open = !!s.pendingCommand, writes = (items) => open ? [] : items, active = (a) => ["scheduled", "confirmed"].includes(a.state), duration = (a) => (Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 6e4;
+  } }), range = { from: v.from, to: v.to }, window2 = { startsAt: v.windowFrom, endsAt: v.windowTo }, open = !!s.pendingCommand, writes = (items) => open ? items.filter((item) => !item.mutation) : items, active = (a) => ["scheduled", "confirmed"].includes(a.state), duration = (a) => (Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 6e4;
   ctx.role !== "F" && add({ title: "نوبت‌ها و تقویم", text: "بازه تاریخ میلادی را انتخاب کنید.", fields: [field("from", "از تاریخ YYYY-MM-DD"), field("to", "تا تاریخ YYYY-MM-DD")], actions: [
     read("دریافت تقویم", "agenda", { range }),
     read("دریافت درخواست‌های نوبت", "requests"),
@@ -15555,9 +15764,9 @@ function domainScreen(c, s, f) {
   d.exercises && (add({ title: "بانک تمرین مجاز", text: d.exercises.map((e) => e.title + " · " + doseText(e.defaultDose)).join(`
 `), empty: d.exercises.length ? void 0 : "تمرینی در بانک وجود ندارد." }), add({ title: "تمرین جدید آزمایشی", fields: [field("exerciseTitle", "عنوان تمرین"), field("exerciseCategory", "دسته تمرین"), field("exerciseInstructions", "دستور تمرین آزمایشی"), field("repetitions", "تعداد تکرار", !0)], actions: writes([command("ثبت تمرین", "exercise", { title: v.exerciseTitle || "", category: v.exerciseCategory || "", instructions: v.exerciseInstructions || "", repetitions: Number(v.repetitions) })]) })), d.drafts && add({ title: "پیش‌نویس‌های موجود", empty: d.drafts.length ? void 0 : "پیش‌نویسی وجود ندارد.", choices: d.drafts.map((p) => choice(p, p.title + " · " + short(p.id), "draft", d.draft?.id)) }), d.careCase && d.site && d.exercises && add({ title: d.draft ? "افزودن تمرین به پیش‌نویس" : "ساخت برنامه درمانی", text: d.draft ? "تمرین جدید به موارد فعلی اضافه می‌شود؛ موارد قبلی حذف نمی‌شوند." : "تمرین اول برنامه را انتخاب کنید؛ سپس می‌توانید موارد بیشتری اضافه کنید.", fields: [...d.draft ? [] : [field("planTitle", "عنوان برنامه"), field("effectiveFrom", "شروع برنامه YYYY-MM-DD"), field("effectiveTo", "پایان برنامه YYYY-MM-DD")], field("weekdays", "روزها ISO: 1 دوشنبه تا 7 یکشنبه، با کاما"), field("repetitions", "تکرار", !0)], actions: writes(d.exercises.map((e) => command((d.draft ? "افزودن " : "ساخت برنامه با ") + e.title, d.draft ? "draftPatch" : "draftCreate", { title: v.planTitle || "", effectiveFrom: v.effectiveFrom, effectiveTo: v.effectiveTo, exerciseVersionId: e.versionId, weekdays: (v.weekdays || "").split(",").map((n) => Number(n.trim())), repetitions: Number(v.repetitions) }))) }), d.draft && add({ title: "پیش‌نویس: " + d.draft.title, text: d.draft.effectiveFrom + " تا " + d.draft.effectiveTo + " · " + d.draft.timezone + `
 ` + d.draft.items.map((i) => (d.exercises?.find((e) => e.versionId === i.exerciseVersionId)?.title || short(i.exerciseVersionId)) + " · " + doseText(i.dose) + " · " + weekdaysLabel(i.weekdays)).join(`
-`), fields: [field("publishFrom", "تاریخ موثر انتشار YYYY-MM-DD")], actions: writes([command("انتشار برنامه در سرور", "publish", { effectiveFrom: v.publishFrom }), command("حذف پیش‌نویس", "discard")]) }), d.plans && add({ title: "برنامه‌های منتشرشده", empty: d.plans.length ? void 0 : "برنامه منتشرشده‌ای وجود ندارد.", choices: d.plans.map((p) => choice(p, p.title + " · " + p.effectiveFrom, "plan", d.plan?.id)) }), d.plan && add({ title: "برنامه: " + d.plan.title, text: d.plan.effectiveFrom + " تا " + d.plan.effectiveTo + " · " + d.plan.timezone + `
+`), fields: [field("publishFrom", "تاریخ موثر انتشار YYYY-MM-DD")], actions: writes([command("انتشار برنامه در سرور", "publish", { effectiveFrom: v.publishFrom }), command("حذف پیش‌نویس", "discard")]) }), d.plans && add({ title: "برنامه‌های منتشرشده", empty: d.plans.length ? void 0 : "برنامه منتشرشده‌ای وجود ندارد.", choices: d.plans.map((p) => choice(p, p.title + " · " + p.effectiveFrom, "plan", d.plan?.id)) }), d.plan && add({ title: "برنامه: " + d.plan.title, fields: therapist2 ? [field("endFrom", "تاریخ پایان از YYYY-MM-DD"), field("endReason", "دلیل پایان برنامه")] : void 0, text: d.plan.effectiveFrom + " تا " + d.plan.effectiveTo + " · " + d.plan.timezone + `
 ` + d.plan.items.map((i) => i.exercise.title + " · " + doseText(i.dose) + " · " + weekdaysLabel(i.weekdays)).join(`
-`), actions: [read("دریافت تمرین‌های این بازه", "occurrences", { range }), read("پیش‌نمایش یادآور برنامه", "reminderPreviewPlan", { id: d.plan.id, scheduledAt: v.reminderAt || "" })] }), d.occurrences && add({ title: "تمرین‌های برنامه", empty: d.occurrences.length ? void 0 : "تمرینی در این بازه وجود ندارد." });
+`), actions: [read("دریافت تمرین‌های این بازه", "occurrences", { range }), read("پیش‌نمایش یادآور برنامه", "reminderPreviewPlan", { id: d.plan.id, scheduledAt: v.reminderAt || "" }), ...therapist2 ? writes([command("پایان برنامه درمانی", "endPlan", { effectiveFrom: v.endFrom || "", reason: v.endReason || "" })]) : []] }), d.occurrences && add({ title: "تمرین‌های برنامه", empty: d.occurrences.length ? void 0 : "تمرینی در این بازه وجود ندارد." });
   for (let o of d.occurrences || [])
     add({ title: o.item.title + " · " + o.date + " · " + short(o.id), text: [o.instructions || o.item.instructions, doseText(o.dose), o.outcome ? "نتیجه: " + outcomeLabels[o.outcome.result] : "گزارش نشده", o.eligible ? void 0 : "خارج از دامنه ثبت فعلی"].filter(Boolean).join(`
 `), fields: o.eligible ? [field("outcomeFeedback", "بازخورد اختیاری"), ...o.outcome ? [field("amendReason", "دلیل اصلاح نتیجه")] : []] : void 0, actions: o.eligible ? writes(Object.entries(outcomeLabels).map(([result, label]) => command((o.outcome ? "اصلاح: " : "ثبت: ") + label, o.outcome ? "amend" : "report", { id: o.id, result, feedback: v.outcomeFeedback, reason: v.amendReason || "" }))) : [] });
@@ -15597,7 +15806,7 @@ function domainScreen(c, s, f) {
       ...owns && x.onlineEnabled ? writes([command("ایجاد درخواست پرداخت آزمایشی", "onlineIntent", { amountMinor: v.paymentMinor || void 0 })]) : []
     ] });
   }
-  d.checkoutIntent && add({ title: "درخواست پرداخت نمونه", text: d.checkoutIntent.amountMinor + " " + d.checkoutIntent.currencyCode + " · " + d.checkoutIntent.state + `
+  d.checkout && financial && d.checkout.charge.state === "assessed" && !d.checkout.charge.reviewRequired && add({ title: "تعدیل صورتحساب آزمایشی", text: "مبلغ تغییر مثبت یا منفی با علت، طبق سیاست سرور و نسخه فعلی صورتحساب. این عمل دریافت وجه نیست.", fields: [field("adjustMinor", "تغییر مبلغ ریال (مثلاً -10000)"), field("adjustReason", "دلیل تعدیل")], actions: writes([command("ثبت تعدیل آزمایشی", "chargeAdjust", { deltaMinor: v.adjustMinor || "", reason: v.adjustReason || "" })]) }), d.checkoutIntent && add({ title: "درخواست پرداخت نمونه", text: d.checkoutIntent.amountMinor + " " + d.checkoutIntent.currencyCode + " · " + d.checkoutIntent.state + `
 اعتبار تا ` + d.checkoutIntent.expiresAt + "؛ درگاه واقعی نیست.", actions: d.checkoutIntent.state === "pending" ? writes([command("شبیه‌سازی موفقیت پرداخت", "onlineSimulate", { success: !0 }), command("شبیه‌سازی عدم موفقیت", "onlineSimulate", { success: !1 })]) : [] });
   for (let r of d.checkoutReceipts || []) add({ title: "رسید آنلاین نمونه · " + short(r.id), text: r.payeeName + " · " + r.signedAmountMinor + " " + r.currencyCode + " · " + r.recordedAt, fields: financial && r.kind === "payment" ? [field("refundMinor", "مبلغ برگشت ریال", !0), field("refundReason", "دلیل بازپرداخت")] : void 0, actions: financial && r.kind === "payment" ? writes([command("ثبت بازپرداخت آنلاین آزمایشی", "onlineRefund", { id: r.id, amountMinor: v.refundMinor || "", reason: v.refundReason || "" })]) : [] });
   for (let r of d.cashReceipts || []) add({ title: "رسید حضوری " + r.receiptNumber, text: r.signedAmountMinor + " " + r.currencyCode + " · " + r.method + " · " + r.recordedAt });
@@ -15613,7 +15822,7 @@ function domainScreen(c, s, f) {
 var modeRequested = () => typeof window < "u" && new URLSearchParams(window.location.search).get("arama") === "synthetic";
 function webOptions(role) {
   if (typeof window > "u" || location.protocol !== "https:" || !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) || !navigator.locks || !crypto.randomUUID) return null;
-  let fence = "arama-synthetic-logout-pending";
+  let fence = "arama-synthetic-logout-pending", journalKey = (accountId) => "arama-synthetic-recovery-v1:" + role + ":" + accountId;
   try {
     localStorage.getItem(fence);
   } catch {
@@ -15625,6 +15834,7 @@ function webOptions(role) {
     deviceLabel: "Synthetic " + role + " web",
     lock: (fn) => navigator.locks.request("arama-synthetic-iam", fn),
     newKey: async () => crypto.randomUUID(),
+    journal: { get: async (accountId) => localStorage.getItem(journalKey(accountId)), put: async (accountId, value) => localStorage.setItem(journalKey(accountId), value), clear: async (accountId) => localStorage.removeItem(journalKey(accountId)) },
     logoutFence: { get: () => localStorage.getItem(fence) === "1", set: (value) => value ? localStorage.setItem(fence, "1") : localStorage.removeItem(fence) }
   };
 }
@@ -15685,9 +15895,11 @@ function screen(c, s, f, options, domainFields) {
     c.restore();
   }), action("خروج", () => {
     c.logout();
-  })] }), s.selected && sections.push({ title: "محیط انتخاب‌شده", text: s.selected.label + " — " + names[s.selected.role] + "؛ داده‌های این بخش فقط از سرور آزمایشی دریافت می‌شوند." }), s.domain?.receipt && sections.push({ title: "نتیجه آخرین عملیات", text: s.domain.receipt }), s.pendingCommand && sections.push({ title: "نتیجه نامشخص عملیات", text: "فقط همان درخواست با همان کلید در محیط اولیه قابل پیگیری است. درخواست جدید نسازید.", actions: [action("پیگیری همان درخواست", () => {
+  })] }), s.selected && sections.push({ title: "محیط انتخاب‌شده", text: s.selected.label + " — " + names[s.selected.role] + "؛ داده‌های این بخش فقط از سرور آزمایشی دریافت می‌شوند." }), s.domain?.receipt && sections.push({ title: "نتیجه آخرین عملیات", text: s.domain.receipt }), s.pendingCommand && sections.push({ title: "نتیجه نامشخص عملیات", text: s.recoveryAvailable ? "برای جلوگیری از تکرار، ابتدا از سرور بررسی کنید. اگر عملیات هنوز ثبت نشده باشد، سرور کلید قبلی را می‌بندد. هیچ داده یا پرداختی خودکار دوباره ارسال نمی‌شود." : "محیط اولیه را انتخاب کنید. اگر دسترسی آن لغو شده است، نتیجه نامشخص باقی می‌ماند.", actions: s.recoveryAvailable ? [action("بررسی نتیجه و بستن کلید قبلی", () => {
+    c.reconcileCommand();
+  }), ...s.canRetry ? [action("پیگیری همان درخواست", () => {
     c.retryCommand();
-  })] }), s.selected && domainFields && sections.push(...domainScreen(c, s, domainFields)), s.pendingCommand || (options.role !== "patient" && (sections.push({ page: "account", title: "درخواست ثبت‌نام " + roleNames[options.role], text: "درخواست به سرور ارسال می‌شود؛ نیازمند بررسی و تایید.", fields: [field("نام آزمایشی", f.name, f.setName), field("منطقه زمانی IANA", f.timezone, f.setTimezone)], actions: [action("ارسال درخواست بررسی", () => {
+  })] : []] : [] }), s.selected && domainFields && sections.push(...domainScreen(c, s, domainFields)), s.pendingCommand || (options.role !== "patient" && (sections.push({ page: "account", title: "درخواست ثبت‌نام " + roleNames[options.role], text: "درخواست به سرور ارسال می‌شود؛ نیازمند بررسی و تایید.", fields: [field("نام آزمایشی", f.name, f.setName), field("منطقه زمانی IANA", f.timezone, f.setTimezone)], actions: [action("ارسال درخواست بررسی", () => {
     c.onboarding(f.name.trim(), f.timezone.trim());
   }), ...options.role === "therapist" ? [action("ایجاد مطب مستقل (درمانگر تاییدشده)", () => {
     c.privatePractice(f.name.trim(), f.timezone.trim());
@@ -15772,7 +15984,7 @@ function ClinicGate({ role = "clinic", enabled = !1, slot, children }) {
     let options = webOptions(role);
     return options ? /* @__PURE__ */ jsx(NativeScreen, { options }) : /* @__PURE__ */ jsx(BlockedScreen, {});
   }
-  return enabled ? /* @__PURE__ */ jsx(NativeScreen, { options: { kind: "native", role, deviceLabel: "Synthetic clinic Expo", origin: Platform.OS === "android" ? "http://10.0.2.2:3100" : "http://127.0.0.1:3100", slot } }) : children;
+  return enabled ? /* @__PURE__ */ jsx(NativeScreen, { options: { kind: "native", role, deviceLabel: "Synthetic clinic Expo", origin: Platform.OS === "android" ? "http://10.0.2.2:3100" : "http://127.0.0.1:3100", slot, journal: slot.journal } }) : children;
 }
 function AndroidGate({ role, children }) {
   let [enabled, setEnabled] = useState3(null), slot = NativeModules.AramaIamSession;
@@ -15789,7 +16001,7 @@ function AndroidGate({ role, children }) {
     }), () => {
       mounted = !1;
     };
-  }, [slot]), enabled === null ? /* @__PURE__ */ jsx(View, { style: styles.root, children: /* @__PURE__ */ jsx(ActivityIndicator, { color: "#196b60" }) }) : enabled === "blocked" ? /* @__PURE__ */ jsx(View, { style: [styles.root, styles.wrap], children: /* @__PURE__ */ jsx(Text, { style: styles.text, children: "حالت آزمایشی قابل بررسی نیست." }) }) : enabled ? /* @__PURE__ */ jsx(NativeScreen, { options: { kind: "native", role, deviceLabel: "Synthetic " + role + " Android", origin: "http://10.0.2.2:3100", slot: { get: () => slot.get(), put: (v) => slot.put(v), clear: () => slot.clear(), newKey: () => slot.newKey() } } }) : children;
+  }, [slot]), enabled === null ? /* @__PURE__ */ jsx(View, { style: styles.root, children: /* @__PURE__ */ jsx(ActivityIndicator, { color: "#196b60" }) }) : enabled === "blocked" ? /* @__PURE__ */ jsx(View, { style: [styles.root, styles.wrap], children: /* @__PURE__ */ jsx(Text, { style: styles.text, children: "حالت آزمایشی قابل بررسی نیست." }) }) : enabled ? /* @__PURE__ */ jsx(NativeScreen, { options: { kind: "native", role, deviceLabel: "Synthetic " + role + " Android", origin: "http://10.0.2.2:3100", slot: { get: () => slot.get(), put: (v) => slot.put(v), clear: () => slot.clear(), newKey: () => slot.newKey() }, journal: { get: (id) => slot.readCommand(id), put: (id, value) => slot.writeCommand(id, value), clear: (id) => slot.clearCommand(id) } } }) : children;
 }
 export {
   AndroidGate,

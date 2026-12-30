@@ -73,7 +73,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     assert.equal((await q("SELECT count(*)::int n FROM permission_grant WHERE membership_id=$1 AND action_id IN ('service.read','service.manage','practitioner.profile.read','practitioner.profile.update')",[oldMember])).rows[0].n,4)
     assert(catalogResult.some(r=>r.migrationName==='012_iam_review_team'&&r.status==='Success'))
     assert(catalogResult.some(r=>r.migrationName==='013_catalog'&&r.status==='Success'))
-    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success'],['018_care_core','Success'],['019_com_core','Success'],['020_fin_core','Success'],['021_ops_core','Success'],['022_client_discovery','Success'],['023_checkout','Success']])
+    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success'],['018_care_core','Success'],['019_com_core','Success'],['020_fin_core','Success'],['021_ops_core','Success'],['022_client_discovery','Success'],['023_checkout','Success'],['024_command_recovery','Success']])
     assert.equal((await q("SELECT convalidated FROM pg_constraint WHERE conname='contact_envelope_v1'")).rows[0].convalidated,true)
     assert.equal((await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:migrationUrl})).length,0)
     assert.equal((await q("SELECT count(*)::int n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='arama' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].n,91)
@@ -138,6 +138,17 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       const key=randomUUID(),body={name:'Synthetic contract practice',timezone:'Asia/Tehran'}
       const practice=await client.call('privatePractice',{idempotencyKey:key,body})
       assert.deepEqual(await client.call('privatePractice',{idempotencyKey:key,body}),practice)
+      // Recovery releases acknowledged self commands without resubmitting the payload.
+      const selfRecover=(clientKey,commandKind='privatePractice')=>req('POST','/me/operations/recovery',{token:access,payload:{clientKey,commandKind}})
+      assert.deepEqual(await selfRecover(key),{status:200,body:{state:'committed'}})
+      const never=randomUUID()
+      assert.deepEqual(await selfRecover(never,'requestOnboarding'),{status:200,body:{state:'sealed'}})
+      assert.deepEqual(await selfRecover(never,'requestOnboarding'),{status:200,body:{state:'sealed'}})
+      await assert.rejects(()=>client.call('requestOnboarding',{idempotencyKey:never,body:{kind:'therapist',name:'Synthetic sealed request',timezone:'Asia/Tehran'}}),e=>e.status===409)
+      assert.equal((await selfRecover(randomUUID(),'invalidKind')).status,400)
+      const acceptedKey=randomUUID()
+      assert.deepEqual(await selfRecover(acceptedKey,'acceptInvitation'),{status:200,body:{state:'sealed'}})
+      assert.equal((await q("SELECT count(*)::int n FROM operation_record WHERE client_key=$1 AND state='sealed' AND context_key='self'",[acceptedKey])).rows[0].n,2)
       const contexts=await client.call('contexts',{})
       const contextId=contexts.items.find(x=>x.workspaceId===practice.id).id
       assert.equal((await client.call('workspace',{id:practice.id,contextId})).id,practice.id)
@@ -149,7 +160,19 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       const origin='http://127.0.0.1:'+handle.app.getHttpServer().address().port
       let stored=null
       const slot={get:async()=>stored,put:async v=>{stored=v},clear:async()=>{stored=null},newKey:async()=>randomUUID()}
-      const adapter=new SessionController({kind:'native',role:'therapist',origin,slot,deviceLabel:'Synthetic IAM adapter'})
+      const journalData=new Map()
+      const journal={get:async id=>journalData.get(id)??null,put:async(id,value)=>journalData.set(id,value),clear:async id=>journalData.delete(id)}
+      const options={kind:'native',role:'therapist',origin,slot,journal,deviceLabel:'Synthetic IAM adapter'}
+      let loseEnd=false, endCalls=0
+      const fetcher=async(url,init)=>{
+        const response=await fetch(url,init)
+        if(new URL(url).pathname.endsWith('/end')){
+          endCalls++
+          if(loseEnd){assert.equal(response.status,200);throw Error('Synthetic lost committed response')}
+        }
+        return response
+      }
+      const adapter=new SessionController(options,fetcher)
       await adapter.restore()
       await adapter.requestCode('fixture-iam-adapter')
       const otp=[...inbox.values()].find(x=>x.recipient==='fixture-iam-adapter').code
@@ -197,13 +220,25 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       await adapter.domainRead({kind:'plan',id:draft.id})
       await adapter.domainRead({kind:'occurrences',range:{from:date,to:end}})
       assert.equal(adapter.snapshot().domain.occurrences.length,6)
-      await adapter.domainRead({kind:'agenda',range:{from:date,to:end}})
-      assert.equal(adapter.snapshot().domain.agenda.length,0)
-      assert(stored);await adapter.restore()
-      assert.equal(adapter.snapshot().domain,undefined)
-      assert.equal(adapter.snapshot().selected.id,context.id)
-      await adapter.logout()
-      assert.equal(stored,null);assert.equal(adapter.snapshot().phase,'signedOut')
+      // A real committed plan-end response is lost, followed by a fresh native controller.
+      loseEnd=true
+      const cut=new Date(Date.now()+2*86400000).toISOString().slice(0,10)
+      await adapter.domainMutate({kind:'endPlan',effectiveFrom:cut,reason:'Synthetic end'})
+      assert(adapter.snapshot().pendingCommand)
+      assert.equal(endCalls,1)
+      const marker=JSON.parse(journalData.values().next().value)
+      assert.equal(marker.kind,'carePlanEnd');assert(!JSON.stringify(marker).includes('Synthetic end'))
+      const restored=new SessionController(options,fetcher);await restored.restore()
+      assert(restored.snapshot().pendingCommand&&!restored.snapshot().canRetry)
+      assert.equal(restored.snapshot().selected.id,context.id)
+      await restored.reconcileCommand()
+      assert(!restored.snapshot().pendingCommand);assert.equal(journalData.size,0);assert.equal(endCalls,1)
+      assert.equal((await q("SELECT state FROM treatment_plan WHERE id=$1",[draft.id])).rows[0].state,'ended')
+      await restored.domainRead({kind:'agenda',range:{from:date,to:end}})
+      assert.equal(restored.snapshot().domain.agenda.length,0)
+      await restored.logout()
+      assert.equal(stored,null);assert.equal(restored.snapshot().phase,'signedOut')
+
     })
     let therapist,receptionToken,caregiver,outsider,managerToken
     let practice,privateContext,privateSite,record,clinicalCase,clinicRecord,grant
@@ -1578,6 +1613,14 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
         const terms={serviceId:service.id,mode,...(mode==='deposit'?{depositMinor:'30000'}:{})},termsKey=randomUUID()
         ok(await post('/sites/'+site+'/checkout-terms',owner,terms,undefined,termsKey))
         ok(await post('/sites/'+site+'/checkout-terms',owner,terms,undefined,termsKey))
+        const raceKey=randomUUID()
+        const [write,recovery]=await Promise.all([
+          post('/sites/'+site+'/checkout-terms',owner,terms,undefined,raceKey),
+          req('POST','/operations/recovery',{...owner,payload:{clientKey:raceKey,commandKind:'checkoutTermsSet'}})
+        ])
+        assert.equal(recovery.status,200)
+        assert([200,409].includes(write.status))
+        assert.equal(recovery.body.state,write.status===200?'committed':'sealed')
         assert.equal(ok(await get('/services/'+service.id+'/checkout-terms',owner)).mode,mode)
         const from=new Date(Date.now()+35*86400000).toISOString().slice(0,10),to=new Date(Date.now()+49*86400000).toISOString().slice(0,10)
         const preview=ok(await req('POST','/availability/preview',{...owner,payload:{siteId:site,recordId:rec,practitionerId:profile,serviceId:service.id,from,to,durationMinutes:45}}))
@@ -1608,6 +1651,15 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
         assert.equal(confirmed.state,'succeeded')
         const winner=contenders[index]
         assert.deepEqual(ok(await post(simulatePath(winner.item),who,{success:true},undefined,winner.key)),confirmed)
+        // Recovery of a committed simulated payment reports only command state.
+        const recover=(clientKey,commandKind,actor=who)=>req('POST','/operations/recovery',{...actor,payload:{clientKey,commandKind}})
+        assert.deepEqual(await recover(winner.key,'checkoutSimulate'),{status:200,body:{state:'committed'}})
+        assert.deepEqual(await recover(key,'checkoutIntent'),{status:200,body:{state:'committed'}})
+        assert.equal((await recover(winner.key,'checkoutSimulate',{...who,context:kind==='clinic'?privateActor.context:managerActor.context})).status,404)
+        const sealed=randomUUID()
+        assert.deepEqual(await recover(sealed,'checkoutSimulate'),{status:200,body:{state:'sealed'}})
+        assert.equal((await post(simulatePath(winner.item),who,{success:true},undefined,sealed)).status,409)
+        assert.deepEqual(await recover(sealed,'checkoutSimulate'),{status:200,body:{state:'sealed'}})
         assert.equal(ok(await get(base+'/checkout-receipts',who)).items.length,1)
         const receipt=ok(await get(base+'/checkout-receipts',who)).items[0];assert.equal(receipt.kind,'payment');assert.equal(receipt.signedAmountMinor,intent.amountMinor)
         const current=ok(await get(base+'/checkout',who));assert.equal(current.charge.netReceivedMinor,intent.amountMinor)
@@ -1681,8 +1733,12 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
         latencies.sort((a,b)=>a-b)
         t.diagnostic('240 reads; 120 allowed/120 denied; '+(240000/elapsed).toFixed(1)+' requests/s; p50 '+latencies[119].toFixed(1)+' ms; p95 '+latencies[227].toFixed(1)+' ms; max '+latencies.at(-1).toFixed(1)+' ms; peak handlers '+report.peakHandlers+'; zero server errors or shedding (local, not SLA)')
       })
+      await assert.rejects(()=>identity.query("SELECT arama.b613_recover_scoped(NULL,NULL,'{}')"),e=>e.code==='42501')
+      await assert.rejects(()=>tenant.query("SELECT arama.b613_recover_self(NULL,'{}')"),e=>e.code==='42501')
+      await assert.rejects(()=>tenant.query("SELECT arama.b613_recover_core(NULL,NULL,NULL,NULL,NULL)"),e=>e.code==='42501')
       await q('UPDATE patient_access_grant SET revoked_at=now() WHERE id=$1',[fixtures[0].grantId])
       assert.equal((await get(fixtures[0].base+'/checkout',fixtures[0].who)).status,404)
+      assert.equal((await req('POST','/operations/recovery',{...fixtures[0].who,payload:{clientKey:randomUUID(),commandKind:'checkoutSimulate'}})).status,404)
       for(const client of [identity,tenant])for(const table of ['synthetic_checkout_receipt','synthetic_checkout_intent','synthetic_checkout_terms'])await assert.rejects(()=>client.query('SELECT * FROM arama.'+table),e=>e.code==='42501')
       await q('UPDATE synthetic_finance_policy SET enabled=false WHERE site_id=$1',[newSite])
     })

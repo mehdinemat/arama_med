@@ -130,13 +130,14 @@ export const schemas={
  Receipt:obj({id:uuid,method:fields.movementMethod,chargeId:uuid,cashDayId:uuid,movementId:uuid,recordedAt:timestamp,currencyCode,receiptNumber:string,signedAmountMinor:amountString}),
  CashDay:obj({...idFields,state:string,businessDate:date,currencyCode,expectedCashMinor:amountString,expectedCardMinor:amountString},{actualCashMinor:amountString,actualCardMinor:amountString,cardVarianceMinor:amountString,cashVarianceMinor:amountString}),
  Sync:obj({contextId:uuid,refreshRequired:bool}),
+ Recovery:obj({state:enumOf('committed','sealed')}),
  Operation:obj({operationId:uuid,state:enumOf('committed')},{resourceId:uuid,revision}),
  OpsHealth:obj({state:enumOf('ok','degraded')})
 }
 for(const name of ['CheckoutListItem','ConversationCase','CheckoutReceipt','CareCase','PlanDraft','BookingOption','Context','Session','Site','Membership','OnboardingQueueItem','IdentityReview','Service','Provider','Record','Shift','Exception','Block','Appointment','BookingRequest','Exercise','Goal','PlanPublished','Occurrence','NoteProjection','Conversation','Peer','Message','Followup','Reminder','AttachmentLink','Notification','Preference','Receipt','CashDay']) schemas[name+'Page']=page(ref(name))
 export const responses={
  challenge:'Challenge',verify:'TokenPair',refresh:'TokenPair',webVerify:'WebSession',webRefresh:'WebSession',webCsrf:'Csrf',webLogout:'Ack',
- opsSync:'Sync',opsHealth:'OpsHealth',opsByKey:'Operation',opsById:'Operation',
+ recoverScoped:'Recovery',recoverSelf:'Recovery',opsSync:'Sync',opsHealth:'OpsHealth',opsByKey:'Operation',opsById:'Operation',
  checkoutList:'CheckoutListItemPage',checkoutSummary:'CheckoutSummary',checkoutTerms:'CheckoutTerms',checkoutTermsSet:'Ack',checkoutGet:'Checkout',checkoutReceipts:'CheckoutReceiptPage',checkoutIntent:'CheckoutIntent',checkoutSimulate:'CheckoutIntent',checkoutRefund:'CheckoutReceipt',
  finQuote:'PriceQuote',finPriceCreate:'PriceCreated',finChargeGet:'Charge',finAdjust:'Charge',finPayment:'Receipt',finRefund:'Receipt',finCorrection:'Receipt',finReceipt:'Receipt',finChargeReceipts:'ReceiptPage',finDayReceipts:'ReceiptPage',finCashList:'CashDayPage',finCashClose:'CashDay',
  agenda:'AppointmentPage',schedulePreview:'Availability',scheduleBook:'AppointmentBatch',scheduleConfirm:'Appointment',scheduleCancel:'AppointmentBatch',scheduleReschedule:'AppointmentBatch',scheduleArrival:'Appointment',scheduleClinicalStart:'Appointment',scheduleClinicalComplete:'Appointment',

@@ -6,10 +6,12 @@ export const modeRequested=()=>typeof window!=='undefined'&&new URLSearchParams(
 export function webOptions(role){
   if(typeof window==='undefined'||location.protocol!=='https:'||!['localhost','127.0.0.1','[::1]'].includes(location.hostname)||!navigator.locks||!crypto.randomUUID) return null
   const fence='arama-synthetic-logout-pending'
+  const journalKey=accountId=>'arama-synthetic-recovery-v1:'+role+':'+accountId
   try{localStorage.getItem(fence)}catch{return null}
   return {role,kind:'web',deviceLabel:'Synthetic '+role+' web',
     lock:fn=>navigator.locks.request('arama-synthetic-iam',fn),
     newKey:async()=>crypto.randomUUID(),
+    journal:{get:async accountId=>localStorage.getItem(journalKey(accountId)),put:async(accountId,value)=>localStorage.setItem(journalKey(accountId),value),clear:async accountId=>localStorage.removeItem(journalKey(accountId))},
     logoutFence:{get:()=>localStorage.getItem(fence)==='1',set:value=>value?localStorage.setItem(fence,'1'):localStorage.removeItem(fence)}}
 }
 export const names={P:'بیمار',G:'همراه مجاز',T:'کاردرمانگر',R:'پذیرش',M:'مدیریت کلینیک',F:'مالی کلینیک'}
@@ -72,7 +74,7 @@ export function screen(c,s,f,options,domainFields){
     sections.push({title:s.account.displayName,text:'نشست تأییدشده سرور. انتخاب نقش و محیط کاری از مجوزهای سرور انجام می‌شود.',choices:s.contexts.map(context=>({id:context.id,label:context.label+' — '+names[context.role],selected:context.id===s.selected?.id,press:()=>void c.select(context.id)})),empty:s.contexts.length===0?'هنوز دسترسی فعال برای این اپ وجود ندارد.':undefined,actions:[action('بررسی دوباره دسترسی‌ها',()=>void c.revalidate()),action('تازه‌سازی نشست',()=>void c.restore()),action('خروج',()=>void c.logout())]})
     if(s.selected)sections.push({title:'محیط انتخاب‌شده',text:s.selected.label+' — '+names[s.selected.role]+'؛ داده‌های این بخش فقط از سرور آزمایشی دریافت می‌شوند.'})
     if(s.domain?.receipt)sections.push({title:'نتیجه آخرین عملیات',text:s.domain.receipt})
-    if(s.pendingCommand)sections.push({title:'نتیجه نامشخص عملیات',text:'فقط همان درخواست با همان کلید در محیط اولیه قابل پیگیری است. درخواست جدید نسازید.',actions:[action('پیگیری همان درخواست',()=>void c.retryCommand())]})
+    if(s.pendingCommand)sections.push({title:'نتیجه نامشخص عملیات',text:s.recoveryAvailable?'برای جلوگیری از تکرار، ابتدا از سرور بررسی کنید. اگر عملیات هنوز ثبت نشده باشد، سرور کلید قبلی را می‌بندد. هیچ داده یا پرداختی خودکار دوباره ارسال نمی‌شود.':'محیط اولیه را انتخاب کنید. اگر دسترسی آن لغو شده است، نتیجه نامشخص باقی می‌ماند.',actions:s.recoveryAvailable?[action('بررسی نتیجه و بستن کلید قبلی',()=>void c.reconcileCommand()),...(s.canRetry?[action('پیگیری همان درخواست',()=>void c.retryCommand())]:[])]:[]})
     if(s.selected&&domainFields)sections.push(...domainScreen(c,s,domainFields))
     if(!s.pendingCommand){
       if(options.role!=='patient'){

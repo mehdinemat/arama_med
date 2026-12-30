@@ -76,7 +76,40 @@ public final class AramaIamSession extends ReactContextBaseJavaModule {
         }catch(Exception e){reject(p);}
     }
     @ReactMethod public synchronized void clear(Promise p){
-        try{requireEnabled();if(!storage.edit().clear().commit())throw new IllegalStateException();p.resolve(null);}
+        try{requireEnabled();if(!storage.edit().remove("ciphertext").commit())throw new IllegalStateException();p.resolve(null);}
+        catch(Exception e){reject(p);}
+    }
+    private String commandKey(String accountId) {
+        if(accountId==null||!accountId.matches("[0-9a-fA-F-]{36}"))throw new IllegalArgumentException();
+        return "command-v1:"+accountId;
+    }
+    @ReactMethod public synchronized void readCommand(String accountId,Promise p){
+        try {
+            requireEnabled();String record=storage.getString(commandKey(accountId),null);
+            if(record==null){p.resolve(null);return;}
+            String[] parts=record.split(":",-1);
+            if(parts.length!=2)throw new IllegalStateException();
+            Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE,key(false),new GCMParameterSpec(128,Base64.decode(parts[0],Base64.NO_WRAP)));
+            cipher.updateAAD(commandKey(accountId).getBytes(StandardCharsets.UTF_8));
+            String value=new String(cipher.doFinal(Base64.decode(parts[1],Base64.NO_WRAP)),StandardCharsets.UTF_8);
+            if(value.length()>300)throw new IllegalStateException();
+            p.resolve(value);
+        }catch(Exception e){reject(p);}
+    }
+    @ReactMethod public synchronized void writeCommand(String accountId,String value,Promise p){
+        try {
+            requireEnabled();if(value==null||value.length()>300)throw new IllegalArgumentException();
+            String name=commandKey(accountId);
+            Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE,key(true));cipher.updateAAD(name.getBytes(StandardCharsets.UTF_8));
+            String record=Base64.encodeToString(cipher.getIV(),Base64.NO_WRAP)+":"+Base64.encodeToString(cipher.doFinal(value.getBytes(StandardCharsets.UTF_8)),Base64.NO_WRAP);
+            if(!storage.edit().putString(name,record).commit())throw new IllegalStateException();
+            p.resolve(null);
+        }catch(Exception e){reject(p);}
+    }
+    @ReactMethod public synchronized void clearCommand(String accountId,Promise p){
+        try{requireEnabled();if(!storage.edit().remove(commandKey(accountId)).commit())throw new IllegalStateException();p.resolve(null);}
         catch(Exception e){reject(p);}
     }
     @ReactMethod public void newKey(Promise p){try{requireEnabled();p.resolve(UUID.randomUUID().toString());}catch(Exception e){reject(p);}}

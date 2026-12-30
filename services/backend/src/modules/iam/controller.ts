@@ -170,6 +170,8 @@ export class IamController {
     if(Object.keys(q).length!==1||!check(q.projectionKey,'careShort'))fail(400)
     return this.scoped(req,'opsSync',{projectionKey:q.projectionKey})
   }
+  @Post('operations/recovery') @HttpCode(200) recoverScoped(@Req() req:FastifyRequest){return this.scoped(req,'recoverScoped',body(req,{commandKind:'careShort',clientKey:'uuid'}))}
+  @Post('me/operations/recovery') @HttpCode(200) recoverSelf(@Req() req:FastifyRequest){return this.self(req,'recoverSelf',body(req,{commandKind:'careShort',clientKey:'uuid'}))}
   @Get('operations/health') opsHealth(@Req() req:FastifyRequest){return this.scoped(req,'opsHealth')}
   @Get('operations/by-key/:id') opsByKey(@Req() req:FastifyRequest){
     const q=(req.query??{}) as Json

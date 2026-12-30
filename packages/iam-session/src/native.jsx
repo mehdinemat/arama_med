@@ -33,7 +33,7 @@ function BlockedScreen(){return <View style={[styles.root,styles.wrap]}><Text st
 export function ClinicGate({role='clinic',enabled=false,slot,children}){
   if(Platform.OS==='web'){if(!modeRequested())return children;const options=webOptions(role);return options?<NativeScreen options={options}/>:<BlockedScreen/>}
   if(!enabled)return children
-  return <NativeScreen options={{kind:'native',role,deviceLabel:'Synthetic clinic Expo',origin:Platform.OS==='android'?'http://10.0.2.2:3100':'http://127.0.0.1:3100',slot}}/>
+  return <NativeScreen options={{kind:'native',role,deviceLabel:'Synthetic clinic Expo',origin:Platform.OS==='android'?'http://10.0.2.2:3100':'http://127.0.0.1:3100',slot,journal:slot.journal}}/>
 }
 export function AndroidGate({role,children}){
   const [enabled,setEnabled]=useState(null)
@@ -42,5 +42,5 @@ export function AndroidGate({role,children}){
   if(enabled===null)return <View style={styles.root}><ActivityIndicator color="#196b60"/></View>
   if(enabled==='blocked')return <View style={[styles.root,styles.wrap]}><Text style={styles.text}>حالت آزمایشی قابل بررسی نیست.</Text></View>
   if(!enabled)return children
-  return <NativeScreen options={{kind:'native',role,deviceLabel:'Synthetic '+role+' Android',origin:'http://10.0.2.2:3100',slot:{get:()=>slot.get(),put:v=>slot.put(v),clear:()=>slot.clear(),newKey:()=>slot.newKey()}}}/>
+  return <NativeScreen options={{kind:'native',role,deviceLabel:'Synthetic '+role+' Android',origin:'http://10.0.2.2:3100',slot:{get:()=>slot.get(),put:v=>slot.put(v),clear:()=>slot.clear(),newKey:()=>slot.newKey()},journal:{get:id=>slot.readCommand(id),put:(id,value)=>slot.writeCommand(id,value),clear:id=>slot.clearCommand(id)}}}/>
 }

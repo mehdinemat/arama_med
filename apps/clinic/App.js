@@ -155,6 +155,11 @@ const fixtureSlot = {
   put: value => SecureStore.setItemAsync(slotKey, value, slotOptions),
   clear: () => SecureStore.deleteItemAsync(slotKey, slotOptions),
   newKey: async () => Crypto.randomUUID(),
+  journal: {
+    get: accountId => SecureStore.getItemAsync('arama.fixture.command.v1.'+accountId,slotOptions),
+    put: (accountId,value) => SecureStore.setItemAsync('arama.fixture.command.v1.'+accountId,value,slotOptions),
+    clear: accountId => SecureStore.deleteItemAsync('arama.fixture.command.v1.'+accountId,slotOptions),
+  },
 };
 export default function App() {
   const [ready, error] = useFonts({
