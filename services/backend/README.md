@@ -126,3 +126,7 @@ ARAMA_PG_BIN=/path/to/postgresql/17/bin ARAMA_TEST_BROWSER_BINARY=/path/to/chrom
 ```
 
 See [B08-01 evidence and open release gates](../../docs/backend/B08-01-LOCAL-VALIDATION-RECOVERY.md). Payment gateway integration is deferred, not approved for live usage.
+
+### B08-02: manual synthetic three-client launcher
+
+See [B08-02 setup and evidence](../../docs/backend/B08-02-CLIENT-RESILIENCE-FIXTURE.md). After building backend and all three web bundles, set ARAMA_PG_BIN and ARAMA_TEST_CLINIC_WEB_DIR; run `pnpm backend:fixture`. Creates a fresh synthetic cluster with four fixture identities and local TLS + native HTTP; never uses an existing database, external gateway or actual SMS. The `--smoke` argument to the direct Node script runs on ephemeral ports and executes real PostgreSQL/HTTPS browser tests. The terminal-only synthetic OTP is not enabled in the ordinary backend. Physical native devices and remote CI remain unverified.

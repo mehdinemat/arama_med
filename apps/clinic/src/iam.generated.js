@@ -15127,11 +15127,36 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     __publicField(this, "challenge");
     __publicField(this, "pending");
     __publicField(this, "state", empty("boot"));
+    __publicField(this, "offline", !1);
+    __publicField(this, "generation", 0);
+    __publicField(this, "reconnectRequested", !1);
+    __publicField(this, "resumeScope");
+    __publicField(this, "lost", !1);
     __publicField(this, "listeners", /* @__PURE__ */ new Set());
     __publicField(this, "client");
     __publicField(this, "snapshot", () => this.state);
     __publicField(this, "subscribe", (fn) => (this.listeners.add(fn), () => {
       this.listeners.delete(fn);
+    }));
+    // Browser signals are hints, not proof of server reachability. Only a successful
+    // identity/context read unlocks the UI; online never replays a write or refresh token.
+    __publicField(this, "networkChanged", (available) => {
+      if (!available) {
+        if (this.offline) return;
+        this.remember(), this.offline = !0, this.generation++, this.reconnectRequested = !1, this.suspend();
+        return;
+      }
+      this.offline && (this.offline = !1, this.set({}), this.reconnectRequested = !0, this.state.busy || this.reconnect());
+    });
+    __publicField(this, "reconnect", () => this.exclusive(async () => {
+      if (this.reconnectRequested = !1, this.state.logoutPending || this.options.kind === "web" && this.options.logoutFence.get() || !this.lost && this.state.phase !== "connected") return;
+      let previous = this.state;
+      this.reset("boot", { pendingCommand: !!this.pending });
+      try {
+        await this.identity(previous);
+      } catch (e) {
+        throw this.suspend(), e;
+      }
     }));
     __publicField(this, "restore", () => this.exclusive(async () => {
       if (this.state.logoutPending || this.options.kind === "web" && this.options.logoutFence.get()) {
@@ -15139,10 +15164,12 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
         return;
       }
       let previous = this.state;
-      this.reset("boot");
+      this.remember(), this.reset("boot");
       try {
         if (this.options.kind === "native") {
           if (!await this.rotateNative()) {
+            if (this.pending)
+              throw this.suspend(), Error("pending command requires explicit exit");
             await this.drop();
             return;
           }
@@ -15159,7 +15186,9 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
         await this.identity(previous);
       } catch (e) {
         if (this.options.kind === "web" && this.options.logoutFence.get())
-          throw this.reset("locked", { logoutPending: !0 }), e;
+          throw this.reset("locked", { logoutPending: !0, pendingCommand: !!this.pending }), e;
+        if (this.pending || this.offline)
+          throw this.suspend(), e;
         if (await this.drop(unauthorized(e) ? "signedOut" : "locked"), !unauthorized(e)) throw e;
       }
     }));
@@ -15171,8 +15200,8 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
       }
       if (!/^fixture-[a-z0-9-]{1,60}$/.test(recipient)) throw new ApiError("invalid_input");
       this.challenge = void 0, this.reset("signedOut");
-      let r = await this.client.call("challenge", { body: { recipient, purpose: "login" } });
-      this.challenge = r.challengeId, this.reset("challenge", { challengeExpiresAt: r.expiresAt });
+      let generation = this.generation, r = await this.client.call("challenge", { body: { recipient, purpose: "login" } });
+      this.assertConnection(generation), this.challenge = r.challengeId, this.reset("challenge", { challengeExpiresAt: r.expiresAt });
     }));
     __publicField(this, "verify", (code) => this.exclusive(async () => {
       if (this.options.kind === "web" && this.options.logoutFence.get()) {
@@ -15181,8 +15210,8 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
       }
       if (this.state.phase !== "challenge" || !this.challenge || !/^\d{6}$/.test(code)) throw new ApiError("invalid_input");
       try {
-        let opt = { id: this.challenge, body: { code, deviceLabel: this.options.deviceLabel } };
-        this.options.kind === "native" ? await this.save(await this.client.call("verify", opt)) : this.csrf = (await this.client.call("webVerify", opt)).csrfToken, this.challenge = void 0, await this.identity();
+        let generation = this.generation, opt = { id: this.challenge, body: { code, deviceLabel: this.options.deviceLabel } };
+        this.options.kind === "native" ? await this.save(await this.client.call("verify", opt)) : this.csrf = (await this.client.call("webVerify", opt)).csrfToken, this.assertConnection(generation), this.challenge = void 0, await this.identity();
       } catch (e) {
         throw (unknown(e) || !this.challenge || !(e instanceof ApiError) || e.status === 409) && await this.drop("locked"), e;
       }
@@ -15193,7 +15222,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     __publicField(this, "revalidate", () => this.exclusive(async () => {
       if (this.state.phase !== "connected") return;
       let previous = this.state;
-      this.reset("boot");
+      this.remember(), this.reset("boot");
       try {
         await this.identity(previous);
       } catch (e) {
@@ -15203,23 +15232,23 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     __publicField(this, "select", (id) => this.exclusive(async () => {
       if (this.state.phase !== "connected" || !this.state.contexts.some((c) => c.id === id)) return;
       let previous = this.state;
-      this.reset("boot");
+      this.remember(), this.reset("boot");
       try {
         if (await this.identity(previous), this.state.account?.id !== previous.account?.id) return;
         let selected = this.state.contexts.find((c) => c.id === id);
         if (!selected) throw new ApiError("http", 403);
-        this.set({ selected });
+        this.resumeScope = { accountId: this.state.account.id, context: selected }, this.set({ selected });
       } catch (e) {
         throw this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }), e;
       }
     }));
     __publicField(this, "logout", () => this.exclusive(async () => {
-      this.pending = void 0, this.challenge = void 0, this.reset("locked", { logoutPending: !0 });
+      this.pending = void 0, this.challenge = void 0, this.resumeScope = void 0, this.lost = !1, this.reset("locked", { logoutPending: !0 });
       try {
         if (this.options.kind === "web")
-          this.options.logoutFence.set(!0), await this.webSession(!1), await this.client.call("webLogout", { body: {} }), this.options.logoutFence.set(!1);
+          this.options.logoutFence.set(!0), this.assertConnection(), await this.webSession(!1), await this.client.call("webLogout", { body: {} }), this.options.logoutFence.set(!1);
         else {
-          if (await this.options.slot.get() && await this.rotateNative(), await this.clearNative(), !this.access) throw Error("no access");
+          if (this.assertConnection(), await this.options.slot.get() && await this.rotateNative(), await this.clearNative(), !this.access) throw Error("no access");
           await this.client.call("revoke", { id: await this.currentSession(), body: {} });
         }
         await this.drop(), this.set({ notice: "خروج از نشست تایید شد." });
@@ -15234,7 +15263,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
         }
         this.set({ logoutPending: !0, error: "خروج محلی انجام شد؛ لغو نشست در سرور تایید نشده است." });
       }
-    }));
+    }, !0));
     // Native operator can abandon an unconfirmed revocation only after explicitly acknowledging it.
     __publicField(this, "abandonLocal", () => this.exclusive(async () => {
       this.options.kind === "native" && this.state.logoutPending && (await this.drop(), this.set({ notice: "نشست پیشین در سرور تایید نشده است." }));
@@ -15263,8 +15292,8 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     __publicField(this, "command", async (run, scope) => {
       let account = this.state.account;
       if (this.state.phase !== "connected" || !account || this.pending) return;
-      let key = await (this.options.kind === "native" ? this.options.slot.newKey() : this.options.newKey());
-      this.pending = { accountId: account.id, key, run, scope }, await this.executePending();
+      let generation = this.generation, key = await (this.options.kind === "native" ? this.options.slot.newKey() : this.options.newKey());
+      this.assertConnection(generation), this.pending = { accountId: account.id, key, run, scope }, await this.executePending();
     });
     __publicField(this, "retryCommand", () => this.exclusive(() => this.executePending()));
     __publicField(this, "privatePractice", (name, timezone) => this.exclusive(async () => {
@@ -15282,7 +15311,9 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     __publicField(this, "readOnboarding", (id) => this.exclusive(async () => {
       if (this.state.phase !== "connected" || this.options.role === "patient") return;
       let previous = this.state;
-      await this.identity(previous), this.state.account?.id === previous.account?.id && this.set({ onboarding: await this.client.call("readOnboarding", { id }) });
+      if (await this.identity(previous), this.state.account?.id !== previous.account?.id) return;
+      let generation = this.generation, onboarding = await this.client.call("readOnboarding", { id });
+      this.assertConnection(generation), this.set({ onboarding });
     }));
     __publicField(this, "acceptInvitation", (id, token) => this.exclusive(() => this.command(async (key) => {
       await this.client.call("acceptInvitation", { id, idempotencyKey: key, body: { token } });
@@ -15291,30 +15322,46 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     this.client = new AramaClient(options.kind === "native" ? { kind: "native", origin: options.origin, allowInsecureLocal: !0, getAccessToken: () => this.access } : { kind: "web", getCsrfToken: () => this.csrf }, fetcher);
   }
   set(patch) {
-    this.state = { ...this.state, ...patch };
+    this.state = { ...this.state, ...patch, offline: this.offline, connectionLost: this.lost }, (this.offline || this.lost && this.state.phase !== "connected") && (this.state = { ...this.state, phase: this.offline ? "locked" : this.state.phase, account: void 0, contexts: [], selected: void 0, domain: void 0, onboarding: void 0, challengeExpiresAt: void 0, notice: void 0 });
     for (let fn of this.listeners) fn();
   }
   reset(phase, extra = {}) {
-    this.state = { ...empty(phase), busy: this.state.busy, ...extra };
-    for (let fn of this.listeners) fn();
+    this.state = { ...empty(phase), busy: this.state.busy }, this.set(extra);
   }
-  async exclusive(fn) {
-    if (!this.state.busy) {
-      this.set({ busy: !0, error: void 0, notice: void 0 });
-      try {
-        this.options.kind === "web" ? await this.options.lock(fn) : await fn();
-      } catch (e) {
-        this.set({ error: message(e) });
-      } finally {
-        this.set({ busy: !1 });
-      }
+  remember() {
+    let scope = this.scope();
+    scope && (this.resumeScope = scope);
+  }
+  assertConnection(generation = this.generation) {
+    if (this.offline || generation !== this.generation) throw new ApiError("transport");
+  }
+  suspend() {
+    this.remember(), this.lost = !0, this.challenge = void 0, this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.state.logoutPending });
+  }
+  async exclusive(fn, allowOffline = !1) {
+    if (this.state.busy) return;
+    if (this.offline && !allowOffline) {
+      this.set({ error: "ارتباط قطع است؛ ابتدا اتصال را برقرار کنید." });
+      return;
+    }
+    let generation = this.generation;
+    this.set({ busy: !0, error: void 0, notice: void 0 });
+    try {
+      let run = async () => {
+        allowOffline || this.assertConnection(generation), await fn();
+      };
+      this.options.kind === "web" ? await this.options.lock(run) : await run();
+    } catch (e) {
+      e instanceof ApiError && e.kind === "transport" && !this.state.logoutPending && this.state.phase !== "signedOut" && this.state.phase !== "challenge" && this.suspend(), this.set({ error: message(e) });
+    } finally {
+      this.set({ busy: !1 }), this.reconnectRequested && !this.offline && this.reconnect();
     }
   }
   async clearNative() {
     this.options.kind === "native" && await this.options.slot.clear();
   }
   async drop(phase = "signedOut") {
-    this.access = void 0, this.csrf = void 0, this.challenge = void 0, this.pending = void 0, this.reset(phase);
+    this.access = void 0, this.csrf = void 0, this.challenge = void 0, this.pending = void 0, this.resumeScope = void 0, this.lost = !1, this.reset(phase);
     try {
       await this.clearNative();
     } catch (e) {
@@ -15327,11 +15374,12 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
   }
   async rotateNative() {
     if (this.options.kind !== "native") throw Error("transport");
-    let old = await this.options.slot.get();
-    return await this.options.slot.clear(), this.access = void 0, old ? (await this.save(await this.client.call("refresh", { body: { refreshToken: old } })), !0) : !1;
+    let generation = this.generation, old = await this.options.slot.get();
+    return this.assertConnection(generation), await this.options.slot.clear(), this.access = void 0, old ? (this.assertConnection(generation), await this.save(await this.client.call("refresh", { body: { refreshToken: old } })), !0) : !1;
   }
   async webSession(refresh) {
-    if (this.csrf = (await this.client.call("webCsrf", {})).csrfToken, refresh) {
+    let generation = this.generation;
+    if (this.assertConnection(), this.csrf = (await this.client.call("webCsrf", {})).csrfToken, this.assertConnection(generation), refresh) {
       if (this.options.kind !== "web") throw Error("transport");
       this.options.logoutFence.set(!0), this.csrf = (await this.client.call("webRefresh", { body: {} })).csrfToken, this.options.logoutFence.set(!1);
     }
@@ -15350,8 +15398,17 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
   async identity(previous) {
     if (this.options.kind === "web" && this.options.logoutFence.get())
       throw this.reset("locked", { logoutPending: !0 }), Error("logout pending");
-    let account = await this.client.call("me", {}), contexts = await this.contexts(), same = previous?.account?.id === account.id;
-    this.pending && this.pending.accountId !== account.id && (this.pending = void 0), this.reset("connected", { account, contexts, selected: same ? contexts.find((c) => c.id === previous?.selected?.id) : void 0, onboarding: same ? previous?.onboarding : void 0, pendingCommand: !!this.pending });
+    let generation = this.generation;
+    this.assertConnection();
+    let prior = previous?.account && previous.selected ? { accountId: previous.account.id, context: previous.selected } : this.resumeScope, account = await this.client.call("me", {});
+    this.assertConnection(generation);
+    let contexts = await this.contexts();
+    if (this.assertConnection(generation), this.options.kind === "web" && this.options.logoutFence.get())
+      throw this.reset("locked", { logoutPending: !0 }), Error("logout pending");
+    let same = previous?.account?.id === account.id;
+    this.pending && this.pending.accountId !== account.id && (this.pending = void 0);
+    let selected = contexts.find((context) => sameScope(prior, { accountId: account.id, context }));
+    this.resumeScope = selected ? { accountId: account.id, context: selected } : void 0, this.lost = !1, this.reset("connected", { account, contexts, selected, onboarding: same ? previous?.onboarding : void 0, pendingCommand: !!this.pending });
   }
   async currentSession() {
     let cursor, seen = /* @__PURE__ */ new Set();
@@ -15368,15 +15425,15 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     return phase === "connected" && account && selected ? { accountId: account.id, context: selected } : void 0;
   }
   stillScope(scope) {
-    return sameScope(scope, this.scope()) && !(this.options.kind === "web" && this.options.logoutFence.get());
+    return !this.offline && sameScope(scope, this.scope()) && !(this.options.kind === "web" && this.options.logoutFence.get());
   }
   async executePending() {
     let cmd = this.pending;
     if (!cmd || this.state.account?.id !== cmd.accountId || this.state.phase !== "connected") return;
-    let previous = this.state;
+    let previous = this.state, generation = this.generation;
     try {
       if (await this.identity(previous), this.state.account?.id !== cmd.accountId) return;
-      this.options.kind === "web" && await this.webSession(!1);
+      if (this.options.kind === "web" && await this.webSession(!1), this.assertConnection(generation), this.options.kind === "web" && this.options.logoutFence.get()) throw Error("logout pending");
     } catch (e) {
       throw this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }), e;
     }
@@ -15388,7 +15445,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     } catch (e) {
       throw unknown(e) || (this.pending = void 0), this.set({ pendingCommand: !!this.pending }), unauthorized(e) && this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }), e;
     }
-    this.set({ pendingCommand: !1 });
+    this.set({ pendingCommand: !1 }), this.assertConnection(generation);
     try {
       await this.identity(this.state);
     } catch (e) {
@@ -15412,25 +15469,70 @@ function domainScreen(c, s, f) {
   if (s.phase !== "connected" || !s.selected) return [];
   let ctx = s.selected, d = s.domain || {}, v = f.values, sections = [], patient2 = ["P", "G"].includes(ctx.role), therapist2 = ctx.role === "T", staff2 = ["T", "R", "M"].includes(ctx.role);
   if (!patient2 && !staff2 && ctx.role !== "F") return [{ title: "دسترسی عملیاتی", text: "نقش مالی به بخش بالینی و رزرو این مرحله دسترسی ندارد." }];
-  let financial = ctx.role === "F" || ctx.role === "R" || ctx.role === "M" || therapist2 && d.workspaceKind === "private_practice", com = patient2 || therapist2, action = (label, press) => ({ label, press }), read = (label, kind, extra = {}) => action(label, () => {
+  let financial = ctx.role === "F" || ctx.role === "R" || ctx.role === "M" || therapist2 && d.workspaceKind === "private_practice", com = patient2 || therapist2, page = "schedule", add = (...cards) => sections.push(...cards.map((card) => ({ ...card, page }))), readPage = (kind) => ({
+    agenda: "schedule",
+    requests: "schedule",
+    bookingOptions: "schedule",
+    preview: "schedule",
+    shifts: "schedule",
+    blocks: "schedule",
+    sites: "workspace",
+    site: "workspace",
+    records: "workspace",
+    record: "workspace",
+    services: "workspace",
+    service: "workspace",
+    providers: "workspace",
+    ownRecord: "care",
+    cases: "care",
+    case: "care",
+    goals: "care",
+    exercises: "care",
+    drafts: "care",
+    draft: "care",
+    plans: "care",
+    plan: "care",
+    occurrences: "care",
+    progress: "care",
+    notes: "care",
+    checkout: "finance",
+    checkoutTerms: "finance",
+    checkoutReceipts: "finance",
+    cashReceipts: "finance",
+    cashDays: "finance",
+    checkoutList: "finance",
+    checkoutSummary: "finance",
+    talkCases: "messages",
+    talkCase: "messages",
+    peers: "messages",
+    conversations: "messages",
+    conversation: "messages",
+    messages: "messages",
+    notifications: "messages",
+    preferences: "messages",
+    reminders: "messages",
+    followups: "messages",
+    reminderPreview: "messages",
+    reminderPreviewPlan: "messages"
+  })[kind], action = (label, press, target) => ({ label, press, page: target }), read = (label, kind, extra = {}) => action(label, () => {
     c.domainRead({ kind, ...extra });
-  }), command = (label, kind, extra = {}) => action(label, () => {
+  }, readPage(kind)), command = (label, kind, extra = {}) => action(label, () => {
     c.domainMutate({ kind, ...extra });
-  }), field = (key, label, numeric = !1) => ({ label, value: v[key] || "", change: (value) => f.set(key, value), numeric }), choice = (item, label, kind, selected) => ({ id: item.id, label, selected: item.id === selected, press: () => {
+  }), field = (key, label, numeric = !1) => ({ label, value: v[key] || "", change: (value) => f.set(key, value), numeric }), choice = (item, label, kind, selected) => ({ id: item.id, label, selected: item.id === selected, page: readPage(kind), press: () => {
     c.domainRead({ kind, id: item.id });
   } }), range = { from: v.from, to: v.to }, window2 = { startsAt: v.windowFrom, endsAt: v.windowTo }, open = !!s.pendingCommand, writes = (items) => open ? [] : items, active = (a) => ["scheduled", "confirmed"].includes(a.state), duration = (a) => (Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 6e4;
-  ctx.role === "F" ? sections.push({ title: "امور مالی شعبه", text: "فقط اطلاعات مالی مجاز؛ بدون پرونده درمانی.", fields: [field("from", "از تاریخ YYYY-MM-DD"), field("to", "تا تاریخ YYYY-MM-DD")], actions: [read("شعبه‌های مجاز", "sites")] }) : sections.push({ title: "نوبت‌ها و درمان از سرور", text: d.receipt || "بازه تاریخ میلادی را انتخاب کنید. داده‌ها فقط از محیط انتخاب‌شده سرور دریافت می‌شوند.", fields: [field("from", "از تاریخ YYYY-MM-DD"), field("to", "تا تاریخ YYYY-MM-DD")], actions: [
+  ctx.role !== "F" && add({ title: "نوبت‌ها و تقویم", text: "بازه تاریخ میلادی را انتخاب کنید.", fields: [field("from", "از تاریخ YYYY-MM-DD"), field("to", "تا تاریخ YYYY-MM-DD")], actions: [
     read("دریافت تقویم", "agenda", { range }),
     read("دریافت درخواست‌های نوبت", "requests"),
-    ...patient2 ? [read("پرونده خودم", "ownRecord"), read("خدمت‌های مجاز برای درخواست جدید", "bookingOptions"), read("برنامه‌های منتشرشده", "plans"), read("خلاصه پیشرفت", "progress", { range })] : [read("شعبه‌های مجاز", "sites")],
-    ...therapist2 ? [read("بانک تمرین", "exercises"), read("زمان‌های مسدود شخصی", "blocks"), read("بررسی نوع محیط مالی", "financeWorkspace")] : []
-  ] }), d.agenda && sections.push({ title: "تقویم تأییدشده سرور", empty: d.agenda.length ? void 0 : "در بازه انتخاب‌شده نوبتی وجود ندارد.", text: d.range ? d.range.from + " تا " + d.range.to : void 0 });
+    ...patient2 ? [read("خدمت‌های مجاز برای درخواست جدید", "bookingOptions")] : [read("شعبه‌های مجاز", "sites")],
+    ...therapist2 ? [read("زمان‌های مسدود شخصی", "blocks"), read("بررسی نوع محیط مالی", "financeWorkspace")] : []
+  ] }), d.agenda && add({ title: "تقویم تأییدشده سرور", empty: d.agenda.length ? void 0 : "در بازه انتخاب‌شده نوبتی وجود ندارد.", text: d.range ? d.range.from + " تا " + d.range.to : void 0 });
   for (let a of d.agenda || []) {
     let actions = [];
-    patient2 && active(a) && actions.push(command("درخواست لغو این نوبت", "changeRequest", { id: a.id, change: "cancel" }), command("درخواست زمان جایگزین", "changeRequest", { id: a.id, change: "reschedule", window: window2 })), staff2 && active(a) && (a.state === "scheduled" && actions.push(command("تأیید نوبت", "confirm", { id: a.id })), actions.push(command("لغو همین نوبت", "cancel", { id: a.id }), read("بررسی زمان جایگزین", "preview", { purpose: "reschedule", targetId: a.id, duration: duration(a), range })), !a.arrivalAt && !therapist2 && actions.push(command("ثبت ورود بیمار", "arrival", { id: a.id })), therapist2 && d.careCase?.recordId === a.recordId && actions.push(command("شروع جلسه بالینی", "clinicalStart", { id: a.id }))), therapist2 && a.state === "in_progress" && actions.push(command("پایان جلسه بالینی", "clinicalComplete", { id: a.id })), (ctx.role === "P" || financial) && actions.push(read("هزینه و پرداخت این نوبت", "checkout", { id: a.id })), active(a) && actions.push(read("پیش‌نمایش یادآور نوبت", "reminderPreview", { id: a.id, scheduledAt: v.reminderAt || "" })), sections.push({ title: "نوبت " + a.service.name + " · " + short(a.id), text: [a.patientDisplayName, a.practitioner.displayName, a.site.name, timeText(a), apptLabels[a.state] || a.state, a.arrivalAt ? "ورود ثبت شده: " + a.arrivalAt : ""].filter(Boolean).join(`
+    patient2 && active(a) && actions.push(command("درخواست لغو این نوبت", "changeRequest", { id: a.id, change: "cancel" }), command("درخواست زمان جایگزین", "changeRequest", { id: a.id, change: "reschedule", window: window2 })), staff2 && active(a) && (a.state === "scheduled" && actions.push(command("تأیید نوبت", "confirm", { id: a.id })), actions.push(command("لغو همین نوبت", "cancel", { id: a.id }), read("بررسی زمان جایگزین", "preview", { purpose: "reschedule", targetId: a.id, duration: duration(a), range })), !a.arrivalAt && !therapist2 && actions.push(command("ثبت ورود بیمار", "arrival", { id: a.id })), therapist2 && d.careCase?.recordId === a.recordId && actions.push(command("شروع جلسه بالینی", "clinicalStart", { id: a.id }))), therapist2 && a.state === "in_progress" && actions.push(command("پایان جلسه بالینی", "clinicalComplete", { id: a.id })), (ctx.role === "P" || financial) && actions.push(read("هزینه و پرداخت این نوبت", "checkout", { id: a.id })), active(a) && actions.push(read("پیش‌نمایش یادآور نوبت", "reminderPreview", { id: a.id, scheduledAt: v.reminderAt || "" })), add({ title: "نوبت " + a.service.name + " · " + short(a.id), text: [a.patientDisplayName, a.practitioner.displayName, a.site.name, timeText(a), apptLabels[a.state] || a.state, a.arrivalAt ? "ورود ثبت شده: " + a.arrivalAt : ""].filter(Boolean).join(`
 `), fields: patient2 && active(a) ? [field("windowFrom", "شروع زمان پیشنهادی ISO با منطقه زمانی"), field("windowTo", "پایان زمان پیشنهادی ISO با منطقه زمانی")] : void 0, actions: writes(actions) });
   }
-  d.requests && sections.push({ title: "درخواست‌های نوبت", empty: d.requests.length ? void 0 : "درخواستی وجود ندارد." });
+  d.requests && add({ title: "درخواست‌های نوبت", empty: d.requests.length ? void 0 : "درخواستی وجود ندارد." });
   for (let r of d.requests || []) {
     let actions = [];
     if (r.state === "pending" && !r.isDue && (patient2 && actions.push(command("پس‌گرفتن درخواست", "withdraw", { id: r.id })), staff2))
@@ -15439,71 +15541,71 @@ function domainScreen(c, s, f) {
         let a = d.agenda?.find((a2) => a2.id === r.appointmentId);
         a && actions.push(read("بررسی ظرفیت درخواست تغییر", "preview", { purpose: "approve", targetId: r.id, duration: duration(a), range }));
       } else for (let p of d.providers || []) p.siteId === r.siteId && p.serviceId === r.serviceId && !p.revokedAt && actions.push(read("بررسی ظرفیت درمانگر " + short(p.practitionerId), "preview", { purpose: "approve", targetId: r.id, practitionerId: p.practitionerId, duration: Number(v.duration), range }));
-    sections.push({ title: kindLabels[r.kind] + " · " + short(r.id), text: [requestLabels[r.state], r.isDue ? "مهلت گذشته؛ نیازمند تعیین وضعیت سرور" : "", ...r.desiredWindows.map(windowText), staff2 && r.kind === "new" ? "برای بررسی نوبت جدید، شعبه و خدمت " + short(r.serviceId) + " را انتخاب و درمانگران مجاز آن را دریافت کنید." : "", staff2 && r.kind === "reschedule" ? "نوبت مرتبط " + short(r.appointmentId) + " باید در تقویم دریافت شده باشد." : ""].filter(Boolean).join(`
+    add({ title: kindLabels[r.kind] + " · " + short(r.id), text: [requestLabels[r.state], r.isDue ? "مهلت گذشته؛ نیازمند تعیین وضعیت سرور" : "", ...r.desiredWindows.map(windowText), staff2 && r.kind === "new" ? "برای بررسی نوبت جدید، شعبه و خدمت " + short(r.serviceId) + " را انتخاب و درمانگران مجاز آن را دریافت کنید." : "", staff2 && r.kind === "reschedule" ? "نوبت مرتبط " + short(r.appointmentId) + " باید در تقویم دریافت شده باشد." : ""].filter(Boolean).join(`
 `), actions: writes(actions) });
   }
   if (patient2 && d.bookingOptions) {
-    sections.push({ title: "خدمت‌های قابل درخواست", empty: d.bookingOptions.length ? void 0 : "خدمتی برای درخواست جدید در مجوز فعلی وجود ندارد.", fields: [field("windowFrom", "شروع بازه پیشنهادی ISO با offset"), field("windowTo", "پایان بازه پیشنهادی ISO با offset")] });
-    for (let o of d.bookingOptions) sections.push({ title: o.service.name + " · " + o.site.name + " · " + short(o.id), text: "منطقه زمانی " + o.site.timezone + "؛ مدت‌های مجاز " + o.service.durationsMinutes.join("، ") + " دقیقه. ثبت درخواست به معنی رزرو نیست.", actions: writes([command("ارسال درخواست نوبت", "newRequest", { optionId: o.id, window: window2 })]) });
+    add({ title: "خدمت‌های قابل درخواست", empty: d.bookingOptions.length ? void 0 : "خدمتی برای درخواست جدید در مجوز فعلی وجود ندارد.", fields: [field("windowFrom", "شروع بازه پیشنهادی ISO با offset"), field("windowTo", "پایان بازه پیشنهادی ISO با offset")] });
+    for (let o of d.bookingOptions) add({ title: o.service.name + " · " + o.site.name + " · " + short(o.id), text: "منطقه زمانی " + o.site.timezone + "؛ مدت‌های مجاز " + o.service.durationsMinutes.join("، ") + " دقیقه. ثبت درخواست به معنی رزرو نیست.", actions: writes([command("ارسال درخواست نوبت", "newRequest", { optionId: o.id, window: window2 })]) });
   }
-  (staff2 || financial) && d.sites && sections.push({ title: "شعبه و مطب", empty: d.sites.length ? void 0 : "شعبه مجاز وجود ندارد.", choices: d.sites.map((site) => choice(site, site.name, "site", d.site?.id)) }), staff2 && d.site && sections.push({ title: "شعبه انتخاب‌شده: " + d.site.name, text: d.site.timezone, fields: [field("q", "جستجوی نام مراجع آزمایشی")], actions: [read("مراجعان این شعبه", "records", { q: v.q }), read("خدمت‌های این شعبه", "services"), read("شیفت‌های مجاز", "shifts")] }), ctx.role === "F" && d.site && sections.push({ title: d.site.name, actions: [read("خدمت‌های مجاز", "services")] }), staff2 && d.site && sections.push({ title: "مراجع جدید آزمایشی", text: "ثبت در همین شعبه و محیط کاری؛ اطلاعات واقعی وارد نکنید.", fields: [field("recordName", "نام مراجع آزمایشی"), field("ageMonths", "سن گزارش‌شده (ماه؛ اختیاری)", !0), field("ageAsOf", "تاریخ گزارش سن YYYY-MM-DD")], actions: writes([command("ایجاد پرونده", "createRecord", { name: v.recordName || "", ...v.ageMonths ? { ageMonths: Number(v.ageMonths), ageAsOf: v.ageAsOf } : {} })]) }), d.records && sections.push({ title: "فهرست مراجعان مجاز", empty: d.records.length ? void 0 : "نتیجه‌ای یافت نشد.", choices: d.records.map((r) => choice(r, r.displayName, "record", d.record?.id)) }), d.record && (sections.push({ title: "پرونده: " + d.record.displayName, text: [d.record.state, d.record.reportedAgeMonths !== void 0 ? d.record.reportedAgeMonths + " ماه" : void 0, d.record.birthDate, d.record.contact].filter(Boolean).join(" · "), actions: therapist2 ? [read("پرونده‌های درمانی مجاز", "cases"), read("برنامه‌های منتشرشده", "plans"), read("خلاصه پیشرفت", "progress", { range })] : [] }), staff2 && sections.push({ title: "ویرایش اداری پرونده", fields: [field("updateName", "نام جدید آزمایشی")], actions: writes([command("ذخیره نام", "updateRecord", { name: v.updateName || "" })]) }), therapist2 && sections.push({ title: "ایجاد پرونده درمانی", text: "دسترسی درمانی مستقل بر اساس انتساب تأییدشده سرور.", fields: [field("caseCategory", "دسته درمان")], actions: writes([command("ایجاد پرونده درمانی", "createCase", { category: v.caseCategory || "" })]) })), d.services && sections.push({ title: "خدمات قابل انتخاب", empty: d.services.length ? void 0 : "خدمت فعالی وجود ندارد.", choices: d.services.map((svc) => choice(svc, svc.name + " · " + short(svc.id), "service", d.service?.id)) }), staff2 && d.service && sections.push({ title: "خدمت انتخاب‌شده: " + d.service.name, text: "مدت‌های مجاز: " + d.service.durationsMinutes.join("، ") + " دقیقه", fields: [field("duration", "مدت جلسه (دقیقه)", !0)], actions: [read("درمانگران واجد شرایط", "providers")] }), d.providers && sections.push({ title: "درمانگران مجاز خدمت", empty: d.providers.length ? void 0 : "درمانگر فعالی برای این خدمت وجود ندارد.", text: "شناسه‌های برگردانده‌شده سرور: " + d.providers.filter((p) => !p.revokedAt).map((p) => short(p.practitionerId)).join("، "), actions: d.record ? d.providers.filter((p) => !p.revokedAt).map((p) => read("بررسی ظرفیت رزرو · " + short(p.practitionerId), "preview", { purpose: "book", practitionerId: p.practitionerId, duration: Number(v.duration), range })) : [] }), d.preview && sections.push({ title: "زمان‌های آزاد پیشنهادی سرور", text: "نتیجه بررسی ظرفیت قطعی نیست؛ تنها پس از پاسخ موفق ثبت نوبت، رزرو انجام شده است.", empty: d.preview.windows.length ? void 0 : "زمانی متناسب یافت نشد.", actions: writes(d.preview.windows.map((w) => command((d.preview.purpose === "book" ? "رزرو" : d.preview.purpose === "approve" ? "تأیید درخواست" : "ثبت تغییر") + " · " + windowText(w), d.preview.purpose === "book" ? "book" : d.preview.purpose === "approve" ? "approveSlot" : "reschedule", { startsAt: w.startsAt }))) }), d.shifts && sections.push({ title: "شیفت‌های مجاز", text: d.shifts.map((x) => weekdaysLabel([x.weekday]) + " · " + x.localStart + " تا " + x.localEnd + " · " + short(x.practitionerId)).join(`
-`), empty: d.shifts.length ? void 0 : "شیفتی یافت نشد." }), d.blocks && sections.push({ title: "زمان‌های مسدود شخصی", text: d.blocks.filter((x) => !x.revokedAt).map(windowText).join(`
-`), empty: d.blocks.length ? void 0 : "زمان مسدودی وجود ندارد." }), d.cases && sections.push({ title: "پرونده‌های درمانی منتسب", empty: d.cases.length ? void 0 : "پرونده درمانی فعال و منتسب وجود ندارد.", choices: d.cases.map((x) => choice(x, x.category + " · " + short(x.id), "case", d.careCase?.id)) }), d.careCase && (sections.push({ title: "پرونده درمانی · " + d.careCase.category, text: d.careCase.state, actions: [read("هدف‌های درمان", "goals"), read("پیش‌نویس‌های خودم", "drafts"), read("یادداشت‌های مجاز", "notes")] }), sections.push({ title: "هدف جدید", fields: [field("goalTitle", "عنوان هدف"), field("goalTarget", "معیار هدف")], actions: writes([command("ثبت هدف", "goal", { title: v.goalTitle || "", target: v.goalTarget || "" })]) }), sections.push({ title: "یادداشت بالینی خصوصی", fields: [field("noteBody", "متن یادداشت آزمایشی")], actions: writes([command("ثبت یادداشت خصوصی", "note", { body: v.noteBody || "" })]) }));
-  for (let g of d.goals || []) sections.push({ title: "هدف: " + g.title + " · " + short(g.id), text: g.target + " · " + (goalLabels[g.state] || g.state), actions: writes(g.state === "active" ? [command("ثبت دستی دستیابی به هدف", "goalChange", { id: g.id, state: "achieved" }), command("پایان هدف", "goalChange", { id: g.id, state: "ended" })] : []) });
-  d.exercises && (sections.push({ title: "بانک تمرین مجاز", text: d.exercises.map((e) => e.title + " · " + doseText(e.defaultDose)).join(`
-`), empty: d.exercises.length ? void 0 : "تمرینی در بانک وجود ندارد." }), sections.push({ title: "تمرین جدید آزمایشی", fields: [field("exerciseTitle", "عنوان تمرین"), field("exerciseCategory", "دسته تمرین"), field("exerciseInstructions", "دستور تمرین آزمایشی"), field("repetitions", "تعداد تکرار", !0)], actions: writes([command("ثبت تمرین", "exercise", { title: v.exerciseTitle || "", category: v.exerciseCategory || "", instructions: v.exerciseInstructions || "", repetitions: Number(v.repetitions) })]) })), d.drafts && sections.push({ title: "پیش‌نویس‌های موجود", empty: d.drafts.length ? void 0 : "پیش‌نویسی وجود ندارد.", choices: d.drafts.map((p) => choice(p, p.title + " · " + short(p.id), "draft", d.draft?.id)) }), d.careCase && d.site && d.exercises && sections.push({ title: d.draft ? "افزودن تمرین به پیش‌نویس" : "ساخت برنامه درمانی", text: d.draft ? "تمرین جدید به موارد فعلی اضافه می‌شود؛ موارد قبلی حذف نمی‌شوند." : "تمرین اول برنامه را انتخاب کنید؛ سپس می‌توانید موارد بیشتری اضافه کنید.", fields: [...d.draft ? [] : [field("planTitle", "عنوان برنامه"), field("effectiveFrom", "شروع برنامه YYYY-MM-DD"), field("effectiveTo", "پایان برنامه YYYY-MM-DD")], field("weekdays", "روزها ISO: 1 دوشنبه تا 7 یکشنبه، با کاما"), field("repetitions", "تکرار", !0)], actions: writes(d.exercises.map((e) => command((d.draft ? "افزودن " : "ساخت برنامه با ") + e.title, d.draft ? "draftPatch" : "draftCreate", { title: v.planTitle || "", effectiveFrom: v.effectiveFrom, effectiveTo: v.effectiveTo, exerciseVersionId: e.versionId, weekdays: (v.weekdays || "").split(",").map((n) => Number(n.trim())), repetitions: Number(v.repetitions) }))) }), d.draft && sections.push({ title: "پیش‌نویس: " + d.draft.title, text: d.draft.effectiveFrom + " تا " + d.draft.effectiveTo + " · " + d.draft.timezone + `
+  page = "workspace", (staff2 || financial) && add({ title: "محیط کاری و خدمت", text: "فقط شعبه‌ها و مراجعان مجاز همین محیط.", actions: [read("شعبه‌های مجاز", "sites")] }), (staff2 || financial) && d.sites && add({ title: "شعبه و مطب", empty: d.sites.length ? void 0 : "شعبه مجاز وجود ندارد.", choices: d.sites.map((site) => choice(site, site.name, "site", d.site?.id)) }), staff2 && d.site && add({ title: "شعبه انتخاب‌شده: " + d.site.name, text: d.site.timezone, fields: [field("q", "جستجوی نام مراجع آزمایشی")], actions: [read("مراجعان این شعبه", "records", { q: v.q }), read("خدمت‌های این شعبه", "services"), read("شیفت‌های مجاز", "shifts")] }), ctx.role === "F" && d.site && add({ title: d.site.name, actions: [read("خدمت‌های مجاز", "services")] }), staff2 && d.site && add({ title: "مراجع جدید آزمایشی", text: "ثبت در همین شعبه و محیط کاری؛ اطلاعات واقعی وارد نکنید.", fields: [field("recordName", "نام مراجع آزمایشی"), field("ageMonths", "سن گزارش‌شده (ماه؛ اختیاری)", !0), field("ageAsOf", "تاریخ گزارش سن YYYY-MM-DD")], actions: writes([command("ایجاد پرونده", "createRecord", { name: v.recordName || "", ...v.ageMonths ? { ageMonths: Number(v.ageMonths), ageAsOf: v.ageAsOf } : {} })]) }), d.records && add({ title: "فهرست مراجعان مجاز", empty: d.records.length ? void 0 : "نتیجه‌ای یافت نشد.", choices: d.records.map((r) => choice(r, r.displayName, "record", d.record?.id)) }), patient2 && (page = "care"), d.record && (add({ title: "پرونده: " + d.record.displayName, text: [d.record.state, d.record.reportedAgeMonths !== void 0 ? d.record.reportedAgeMonths + " ماه" : void 0, d.record.birthDate, d.record.contact].filter(Boolean).join(" · "), actions: therapist2 ? [read("پرونده‌های درمانی مجاز", "cases"), read("برنامه‌های منتشرشده", "plans"), read("خلاصه پیشرفت", "progress", { range })] : [] }), staff2 && add({ title: "ویرایش اداری پرونده", fields: [field("updateName", "نام جدید آزمایشی")], actions: writes([command("ذخیره نام", "updateRecord", { name: v.updateName || "" })]) }), therapist2 && add({ title: "ایجاد پرونده درمانی", text: "دسترسی درمانی مستقل بر اساس انتساب تأییدشده سرور.", fields: [field("caseCategory", "دسته درمان")], actions: writes([command("ایجاد پرونده درمانی", "createCase", { category: v.caseCategory || "" })]) })), page = "workspace", d.services && add({ title: "خدمات قابل انتخاب", empty: d.services.length ? void 0 : "خدمت فعالی وجود ندارد.", choices: d.services.map((svc) => choice(svc, svc.name + " · " + short(svc.id), "service", d.service?.id)) }), staff2 && d.service && add({ title: "خدمت انتخاب‌شده: " + d.service.name, text: "مدت‌های مجاز: " + d.service.durationsMinutes.join("، ") + " دقیقه", fields: [field("duration", "مدت جلسه (دقیقه)", !0)], actions: [read("درمانگران واجد شرایط", "providers")] }), d.providers && add({ title: "درمانگران مجاز خدمت", empty: d.providers.length ? void 0 : "درمانگر فعالی برای این خدمت وجود ندارد.", text: "شناسه‌های برگردانده‌شده سرور: " + d.providers.filter((p) => !p.revokedAt).map((p) => short(p.practitionerId)).join("، "), actions: d.record ? d.providers.filter((p) => !p.revokedAt).map((p) => read("بررسی ظرفیت رزرو · " + short(p.practitionerId), "preview", { purpose: "book", practitionerId: p.practitionerId, duration: Number(v.duration), range })) : [] }), page = "schedule", d.preview && add({ title: "زمان‌های آزاد پیشنهادی سرور", text: "نتیجه بررسی ظرفیت قطعی نیست؛ تنها پس از پاسخ موفق ثبت نوبت، رزرو انجام شده است.", empty: d.preview.windows.length ? void 0 : "زمانی متناسب یافت نشد.", actions: writes(d.preview.windows.map((w) => command((d.preview.purpose === "book" ? "رزرو" : d.preview.purpose === "approve" ? "تأیید درخواست" : "ثبت تغییر") + " · " + windowText(w), d.preview.purpose === "book" ? "book" : d.preview.purpose === "approve" ? "approveSlot" : "reschedule", { startsAt: w.startsAt }))) }), d.shifts && add({ title: "شیفت‌های مجاز", text: d.shifts.map((x) => weekdaysLabel([x.weekday]) + " · " + x.localStart + " تا " + x.localEnd + " · " + short(x.practitionerId)).join(`
+`), empty: d.shifts.length ? void 0 : "شیفتی یافت نشد." }), d.blocks && add({ title: "زمان‌های مسدود شخصی", text: d.blocks.filter((x) => !x.revokedAt).map(windowText).join(`
+`), empty: d.blocks.length ? void 0 : "زمان مسدودی وجود ندارد." }), page = "care", patient2 && add({ title: "درمان و تمرین‌ها", fields: [field("from", "از تاریخ YYYY-MM-DD"), field("to", "تا تاریخ YYYY-MM-DD")], actions: [read("پرونده خودم", "ownRecord"), read("برنامه‌های منتشرشده", "plans"), read("خلاصه پیشرفت", "progress", { range })] }), therapist2 && add({ title: "درمان و تمرین‌ها", text: "ابتدا مراجع و پرونده مجاز را در بخش محیط کاری انتخاب کنید.", actions: [read("بانک تمرین", "exercises"), read("شعبه‌های مجاز", "sites")] }), d.cases && add({ title: "پرونده‌های درمانی منتسب", empty: d.cases.length ? void 0 : "پرونده درمانی فعال و منتسب وجود ندارد.", choices: d.cases.map((x) => choice(x, x.category + " · " + short(x.id), "case", d.careCase?.id)) }), d.careCase && (add({ title: "پرونده درمانی · " + d.careCase.category, text: d.careCase.state, actions: [read("هدف‌های درمان", "goals"), read("پیش‌نویس‌های خودم", "drafts"), read("یادداشت‌های مجاز", "notes")] }), add({ title: "هدف جدید", fields: [field("goalTitle", "عنوان هدف"), field("goalTarget", "معیار هدف")], actions: writes([command("ثبت هدف", "goal", { title: v.goalTitle || "", target: v.goalTarget || "" })]) }), add({ title: "یادداشت بالینی خصوصی", fields: [field("noteBody", "متن یادداشت آزمایشی")], actions: writes([command("ثبت یادداشت خصوصی", "note", { body: v.noteBody || "" })]) }));
+  for (let g of d.goals || []) add({ title: "هدف: " + g.title + " · " + short(g.id), text: g.target + " · " + (goalLabels[g.state] || g.state), actions: writes(g.state === "active" ? [command("ثبت دستی دستیابی به هدف", "goalChange", { id: g.id, state: "achieved" }), command("پایان هدف", "goalChange", { id: g.id, state: "ended" })] : []) });
+  d.exercises && (add({ title: "بانک تمرین مجاز", text: d.exercises.map((e) => e.title + " · " + doseText(e.defaultDose)).join(`
+`), empty: d.exercises.length ? void 0 : "تمرینی در بانک وجود ندارد." }), add({ title: "تمرین جدید آزمایشی", fields: [field("exerciseTitle", "عنوان تمرین"), field("exerciseCategory", "دسته تمرین"), field("exerciseInstructions", "دستور تمرین آزمایشی"), field("repetitions", "تعداد تکرار", !0)], actions: writes([command("ثبت تمرین", "exercise", { title: v.exerciseTitle || "", category: v.exerciseCategory || "", instructions: v.exerciseInstructions || "", repetitions: Number(v.repetitions) })]) })), d.drafts && add({ title: "پیش‌نویس‌های موجود", empty: d.drafts.length ? void 0 : "پیش‌نویسی وجود ندارد.", choices: d.drafts.map((p) => choice(p, p.title + " · " + short(p.id), "draft", d.draft?.id)) }), d.careCase && d.site && d.exercises && add({ title: d.draft ? "افزودن تمرین به پیش‌نویس" : "ساخت برنامه درمانی", text: d.draft ? "تمرین جدید به موارد فعلی اضافه می‌شود؛ موارد قبلی حذف نمی‌شوند." : "تمرین اول برنامه را انتخاب کنید؛ سپس می‌توانید موارد بیشتری اضافه کنید.", fields: [...d.draft ? [] : [field("planTitle", "عنوان برنامه"), field("effectiveFrom", "شروع برنامه YYYY-MM-DD"), field("effectiveTo", "پایان برنامه YYYY-MM-DD")], field("weekdays", "روزها ISO: 1 دوشنبه تا 7 یکشنبه، با کاما"), field("repetitions", "تکرار", !0)], actions: writes(d.exercises.map((e) => command((d.draft ? "افزودن " : "ساخت برنامه با ") + e.title, d.draft ? "draftPatch" : "draftCreate", { title: v.planTitle || "", effectiveFrom: v.effectiveFrom, effectiveTo: v.effectiveTo, exerciseVersionId: e.versionId, weekdays: (v.weekdays || "").split(",").map((n) => Number(n.trim())), repetitions: Number(v.repetitions) }))) }), d.draft && add({ title: "پیش‌نویس: " + d.draft.title, text: d.draft.effectiveFrom + " تا " + d.draft.effectiveTo + " · " + d.draft.timezone + `
 ` + d.draft.items.map((i) => (d.exercises?.find((e) => e.versionId === i.exerciseVersionId)?.title || short(i.exerciseVersionId)) + " · " + doseText(i.dose) + " · " + weekdaysLabel(i.weekdays)).join(`
-`), fields: [field("publishFrom", "تاریخ موثر انتشار YYYY-MM-DD")], actions: writes([command("انتشار برنامه در سرور", "publish", { effectiveFrom: v.publishFrom }), command("حذف پیش‌نویس", "discard")]) }), d.plans && sections.push({ title: "برنامه‌های منتشرشده", empty: d.plans.length ? void 0 : "برنامه منتشرشده‌ای وجود ندارد.", choices: d.plans.map((p) => choice(p, p.title + " · " + p.effectiveFrom, "plan", d.plan?.id)) }), d.plan && sections.push({ title: "برنامه: " + d.plan.title, text: d.plan.effectiveFrom + " تا " + d.plan.effectiveTo + " · " + d.plan.timezone + `
+`), fields: [field("publishFrom", "تاریخ موثر انتشار YYYY-MM-DD")], actions: writes([command("انتشار برنامه در سرور", "publish", { effectiveFrom: v.publishFrom }), command("حذف پیش‌نویس", "discard")]) }), d.plans && add({ title: "برنامه‌های منتشرشده", empty: d.plans.length ? void 0 : "برنامه منتشرشده‌ای وجود ندارد.", choices: d.plans.map((p) => choice(p, p.title + " · " + p.effectiveFrom, "plan", d.plan?.id)) }), d.plan && add({ title: "برنامه: " + d.plan.title, text: d.plan.effectiveFrom + " تا " + d.plan.effectiveTo + " · " + d.plan.timezone + `
 ` + d.plan.items.map((i) => i.exercise.title + " · " + doseText(i.dose) + " · " + weekdaysLabel(i.weekdays)).join(`
-`), actions: [read("دریافت تمرین‌های این بازه", "occurrences", { range }), read("پیش‌نمایش یادآور برنامه", "reminderPreviewPlan", { id: d.plan.id, scheduledAt: v.reminderAt || "" })] }), d.occurrences && sections.push({ title: "تمرین‌های برنامه", empty: d.occurrences.length ? void 0 : "تمرینی در این بازه وجود ندارد." });
+`), actions: [read("دریافت تمرین‌های این بازه", "occurrences", { range }), read("پیش‌نمایش یادآور برنامه", "reminderPreviewPlan", { id: d.plan.id, scheduledAt: v.reminderAt || "" })] }), d.occurrences && add({ title: "تمرین‌های برنامه", empty: d.occurrences.length ? void 0 : "تمرینی در این بازه وجود ندارد." });
   for (let o of d.occurrences || [])
-    sections.push({ title: o.item.title + " · " + o.date + " · " + short(o.id), text: [o.instructions || o.item.instructions, doseText(o.dose), o.outcome ? "نتیجه: " + outcomeLabels[o.outcome.result] : "گزارش نشده", o.eligible ? void 0 : "خارج از دامنه ثبت فعلی"].filter(Boolean).join(`
+    add({ title: o.item.title + " · " + o.date + " · " + short(o.id), text: [o.instructions || o.item.instructions, doseText(o.dose), o.outcome ? "نتیجه: " + outcomeLabels[o.outcome.result] : "گزارش نشده", o.eligible ? void 0 : "خارج از دامنه ثبت فعلی"].filter(Boolean).join(`
 `), fields: o.eligible ? [field("outcomeFeedback", "بازخورد اختیاری"), ...o.outcome ? [field("amendReason", "دلیل اصلاح نتیجه")] : []] : void 0, actions: o.eligible ? writes(Object.entries(outcomeLabels).map(([result, label]) => command((o.outcome ? "اصلاح: " : "ثبت: ") + label, o.outcome ? "amend" : "report", { id: o.id, result, feedback: v.outcomeFeedback, reason: v.amendReason || "" }))) : [] });
-  d.progress && sections.push({ title: "خلاصه پیشرفت ثبت‌شده", text: "تمرین‌های موعدرسیده: " + d.progress.due + `
+  d.progress && add({ title: "خلاصه پیشرفت ثبت‌شده", text: "تمرین‌های موعدرسیده: " + d.progress.due + `
 گزارش‌شده: ` + d.progress.reported + `
 بدون گزارش: ` + d.progress.missing + `
 تکمیل‌شده: ` + d.progress.completed + `
 درصد تکمیل: ` + (d.progress.completionPercent === null ? "نامشخص" : d.progress.completionPercent + "٪") });
-  for (let n of d.notes || []) sections.push({ title: (n.kind === "clinical" ? "یادداشت خصوصی" : "نسخه اشتراک‌گذاری‌شده") + " · " + short(n.kind === "clinical" ? n.id : n.shareId), text: n.authorLabel + " · " + n.recordedAt + `
+  for (let n of d.notes || []) add({ title: (n.kind === "clinical" ? "یادداشت خصوصی" : "نسخه اشتراک‌گذاری‌شده") + " · " + short(n.kind === "clinical" ? n.id : n.shareId), text: n.authorLabel + " · " + n.recordedAt + `
 ` + (n.kind === "clinical" ? n.body : n.sharedExcerpt), fields: n.kind === "clinical" ? [field("reviseBody", "متن اصلاح‌شده"), field("reviseReason", "دلیل اصلاح")] : void 0, actions: n.kind === "clinical" ? writes([command("ثبت نسخه اصلاح‌شده", "reviseNote", { id: n.id, body: v.reviseBody || "", reason: v.reviseReason || "" })]) : [] });
-  ctx.role !== "F" && sections.push({ title: "پیام‌رسانی و اعلان‌های سرور", text: "ارسال درون‌اپ آزمایشی؛ بدون پیامک یا پوش واقعی.", fields: [field("reminderAt", "زمان یادآور ISO همراه منطقه زمانی")], actions: [
+  page = "messages", ctx.role !== "F" && add({ title: "پیام‌رسانی و اعلان‌های سرور", text: "ارسال درون‌اپ آزمایشی؛ بدون پیامک یا پوش واقعی.", fields: [field("reminderAt", "زمان یادآور ISO همراه منطقه زمانی")], actions: [
     ...com ? [read("پرونده‌های دارای مجوز گفت‌وگو", "talkCases")] : [],
     read("اعلان‌ها", "notifications"),
     read("تنظیم اعلان", "preferences"),
     read("یادآورها", "reminders"),
     ...therapist2 ? [read("پیگیری‌ها", "followups")] : [],
     read("پاک‌سازی و دریافت مجدد تقویم", "refreshProjection", { projectionKey: "agenda" })
-  ] }), d.talkCases && sections.push({ title: "پرونده‌های مجاز گفت‌وگو", empty: d.talkCases.length ? void 0 : "پرونده‌ای با مجوز گفتگو وجود ندارد.", choices: d.talkCases.map((cc) => choice(cc, "پرونده " + short(cc.id), "talkCase", d.talkCaseId)) }), d.talkCaseId && sections.push({ title: "گفت‌وگوهای پرونده " + short(d.talkCaseId), actions: [read("گفت‌وگوها", "conversations"), read("طرف‌های مجاز", "peers")], choices: (d.conversations || []).map((cv) => choice(cv, cv.title, "conversation", d.conversation?.id)) }), d.peers && sections.push({ title: "طرف‌های دارای مجوز", empty: d.peers.length ? void 0 : "طرف مجاز وجود ندارد.", actions: writes(d.peers.map((peer) => command("ایجاد گفت‌وگو با " + peer.label, "conversationCreate", { peerId: peer.id }))) }), d.conversation && sections.push({ title: "گفت‌وگو: " + d.conversation.title, fields: [field("messageBody", "متن پیام آزمایشی؛ بدون اطلاعات واقعی")], actions: [read("خواندن تاریخچه", "messages"), ...writes([command("ارسال پیام آزمایشی", "messageSend", { body: v.messageBody || "" })])] });
-  for (let m of d.messages || []) sections.push({ title: m.mine ? "پیام من" : "پیام " + m.senderLabel, text: m.sentAt + `
+  ] }), d.talkCases && add({ title: "پرونده‌های مجاز گفت‌وگو", empty: d.talkCases.length ? void 0 : "پرونده‌ای با مجوز گفتگو وجود ندارد.", choices: d.talkCases.map((cc) => choice(cc, "پرونده " + short(cc.id), "talkCase", d.talkCaseId)) }), d.talkCaseId && add({ title: "گفت‌وگوهای پرونده " + short(d.talkCaseId), actions: [read("گفت‌وگوها", "conversations"), read("طرف‌های مجاز", "peers")], choices: (d.conversations || []).map((cv) => choice(cv, cv.title, "conversation", d.conversation?.id)) }), d.peers && add({ title: "طرف‌های دارای مجوز", empty: d.peers.length ? void 0 : "طرف مجاز وجود ندارد.", actions: writes(d.peers.map((peer) => command("ایجاد گفت‌وگو با " + peer.label, "conversationCreate", { peerId: peer.id }))) }), d.conversation && add({ title: "گفت‌وگو: " + d.conversation.title, fields: [field("messageBody", "متن پیام آزمایشی؛ بدون اطلاعات واقعی")], actions: [read("خواندن تاریخچه", "messages"), ...writes([command("ارسال پیام آزمایشی", "messageSend", { body: v.messageBody || "" })])] });
+  for (let m of d.messages || []) add({ title: m.mine ? "پیام من" : "پیام " + m.senderLabel, text: m.sentAt + `
 ` + (m.body || "پیوست؛ مشاهده فایل در این پنل فعال نیست.") + (m.readAt ? `
 خوانده‌شده` : ""), fields: therapist2 ? [field("followupAt", "موعد پیگیری ISO")] : void 0, actions: writes([...m.mine || m.readAt ? [] : [command("ثبت خواندن", "messageRead", { id: m.id })], ...therapist2 ? [command("ایجاد پیگیری پیام", "followupCreate", { id: m.id, dueAt: v.followupAt || "" })] : []]) });
-  for (let n of d.notifications || []) sections.push({ title: "اعلان " + n.category, text: n.readAt ? "خوانده‌شده" : "خوانده‌نشده", actions: n.readAt ? [] : writes([command("ثبت خواندن اعلان", "notificationRead", { id: n.id })]) });
-  for (let p of d.preferences || []) sections.push({ title: p.eventType + " · " + p.channel, text: p.enabled ? "فعال" : "غیرفعال", actions: writes([command(p.enabled ? "غیرفعال‌کردن" : "فعال‌کردن", "preference", { eventType: p.eventType, channel: p.channel, enabled: !p.enabled })]) });
-  d.reminderPreview && sections.push({ title: "پیش‌نمایش یادآور", text: d.reminderPreview.body.scheduledAt + " · " + d.reminderPreview.body.timezone, actions: d.reminderPreview.canSchedule ? writes([command("ثبت یادآور آزمایشی", "reminderCreate")]) : [] });
-  for (let r of d.reminders || []) sections.push({ title: "یادآور " + short(r.id), text: r.scheduledAt + " · " + r.state, actions: r.state === "scheduled" ? writes([command("لغو یادآور", "reminderCancel", { id: r.id })]) : [] });
-  for (let r of d.followups || []) sections.push({ title: "پیگیری " + r.sourceKind, text: r.dueAt + " · " + r.state, actions: writes((r.state === "pending" ? ["reviewed"] : r.state === "reviewed" ? ["completed", "dismissed"] : []).map((state) => command(state, "followupUpdate", { id: r.id, state }))) });
-  if (financial && d.site && d.service) {
+  for (let n of d.notifications || []) add({ title: "اعلان " + n.category, text: n.readAt ? "خوانده‌شده" : "خوانده‌نشده", actions: n.readAt ? [] : writes([command("ثبت خواندن اعلان", "notificationRead", { id: n.id })]) });
+  for (let p of d.preferences || []) add({ title: p.eventType + " · " + p.channel, text: p.enabled ? "فعال" : "غیرفعال", actions: writes([command(p.enabled ? "غیرفعال‌کردن" : "فعال‌کردن", "preference", { eventType: p.eventType, channel: p.channel, enabled: !p.enabled })]) });
+  d.reminderPreview && add({ title: "پیش‌نمایش یادآور", text: d.reminderPreview.body.scheduledAt + " · " + d.reminderPreview.body.timezone, actions: d.reminderPreview.canSchedule ? writes([command("ثبت یادآور آزمایشی", "reminderCreate")]) : [] });
+  for (let r of d.reminders || []) add({ title: "یادآور " + short(r.id), text: r.scheduledAt + " · " + r.state, actions: r.state === "scheduled" ? writes([command("لغو یادآور", "reminderCancel", { id: r.id })]) : [] });
+  for (let r of d.followups || []) add({ title: "پیگیری " + r.sourceKind, text: r.dueAt + " · " + r.state, actions: writes((r.state === "pending" ? ["reviewed"] : r.state === "reviewed" ? ["completed", "dismissed"] : []).map((state) => command(state, "followupUpdate", { id: r.id, state }))) });
+  if (page = "finance", (ctx.role === "P" || financial || therapist2) && add({ title: "پرداخت‌ها و صورتحساب‌ها", text: "برای جزئیات یک نوبت، از تقویم آن را انتخاب کنید. هیچ پول واقعی جابه‌جا نمی‌شود.", actions: [...ctx.role !== "F" ? [read("دریافت تقویم", "agenda", { range })] : [], ...financial ? [read("شعبه‌های مجاز", "sites")] : [], ...therapist2 ? [read("بررسی نوع محیط مالی", "financeWorkspace")] : []] }), financial && d.site && d.service) {
     let modes = { in_person: "حضوری", optional: "آنلاین اختیاری", full: "کامل آنلاین", deposit: "بیعانه" };
-    sections.push({ title: "تعرفه و شیوه پرداخت خدمت " + d.service.name, text: d.checkoutTerms ? modes[d.checkoutTerms.mode] + "؛ بیعانه: " + d.checkoutTerms.depositMinor + " IRR" : "فقط سیاست مالی نمونه؛ تغییر تعرفه/شرط روی نوبت‌های موجود اثر ندارد.", fields: [field("priceMinor", "تعرفه ریال (واحد نمونه)", !0), field("duration", "مدت خدمت دقیقه", !0), field("depositMinor", "بیعانه ریال (نمونه)", !0)], actions: [read("دریافت شیوه پرداخت", "checkoutTerms"), ...writes([command("انتشار تعرفه آزمایشی", "priceCreate", { amountMinor: v.priceMinor || "", duration: Number(v.duration) }), ...Object.entries(modes).map(([mode, label]) => command("شیوه: " + label, "termsSet", { mode, ...mode === "deposit" ? { depositMinor: v.depositMinor || "" } : {} }))])] });
+    add({ title: "تعرفه و شیوه پرداخت خدمت " + d.service.name, text: d.checkoutTerms ? modes[d.checkoutTerms.mode] + "؛ بیعانه: " + d.checkoutTerms.depositMinor + " IRR" : "فقط سیاست مالی نمونه؛ تغییر تعرفه/شرط روی نوبت‌های موجود اثر ندارد.", fields: [field("priceMinor", "تعرفه ریال (واحد نمونه)", !0), field("duration", "مدت خدمت دقیقه", !0), field("depositMinor", "بیعانه ریال (نمونه)", !0)], actions: [read("دریافت شیوه پرداخت", "checkoutTerms"), ...writes([command("انتشار تعرفه آزمایشی", "priceCreate", { amountMinor: v.priceMinor || "", duration: Number(v.duration) }), ...Object.entries(modes).map(([mode, label]) => command("شیوه: " + label, "termsSet", { mode, ...mode === "deposit" ? { depositMinor: v.depositMinor || "" } : {} }))])] });
   }
   if (d.checkout) {
     let x = d.checkout, ch = x.charge, owns = ctx.role === "P";
-    sections.push({ title: "صورتحساب " + x.payeeName, text: [x.ownerKind === "private_practice" ? "مطب مستقل" : "کلینیک", "حالت آزمایشی، بدون جابه‌جایی پول", "وضعیت: " + ch.state, "تعهد: " + (ch.assessedMinor ?? "نامشخص") + " " + ch.currencyCode, "پرداخت ثبت‌شده: " + (ch.netReceivedMinor ?? "نامشخص"), "مانده: " + (ch.balanceMinor ?? "نامشخص"), ch.reviewRequired ? "نیازمند بررسی؛ دریافت جدید منع شده" : void 0, "روش پرداخت: " + ({ in_person: "حضوری", optional: "آنلاین اختیاری", full: "کامل آنلاین", deposit: "بیعانه" }[x.mode] || x.mode), "مبلغ قابل پرداخت آنلاین: " + x.onlineDueMinor].filter(Boolean).join(`
+    add({ title: "صورتحساب " + x.payeeName, text: [x.ownerKind === "private_practice" ? "مطب مستقل" : "کلینیک", "حالت آزمایشی، بدون جابه‌جایی پول", "وضعیت: " + ch.state, "تعهد: " + (ch.assessedMinor ?? "نامشخص") + " " + ch.currencyCode, "پرداخت ثبت‌شده: " + (ch.netReceivedMinor ?? "نامشخص"), "مانده: " + (ch.balanceMinor ?? "نامشخص"), ch.reviewRequired ? "نیازمند بررسی؛ دریافت جدید منع شده" : void 0, "روش پرداخت: " + ({ in_person: "حضوری", optional: "آنلاین اختیاری", full: "کامل آنلاین", deposit: "بیعانه" }[x.mode] || x.mode), "مبلغ قابل پرداخت آنلاین: " + x.onlineDueMinor].filter(Boolean).join(`
 `), fields: [field("paymentMinor", "مبلغ ریال (اختیاری برای آنلاین)", !0), ...financial ? [field("businessDate", "تاریخ کاری شعبه YYYY-MM-DD")] : []], actions: [
       read("رسیدهای آنلاین آزمایشی", "checkoutReceipts"),
       ...financial ? [read("رسیدهای حضوری", "cashReceipts"), ...!ch.reviewRequired && ch.state === "assessed" ? writes([command("ثبت نقدی نمونه", "cashReceive", { amountMinor: v.paymentMinor || "", method: "cash", businessDate: v.businessDate }), command("ثبت کارت‌خوان نمونه", "cashReceive", { amountMinor: v.paymentMinor || "", method: "card_terminal", businessDate: v.businessDate })]) : []] : [],
       ...owns && x.onlineEnabled ? writes([command("ایجاد درخواست پرداخت آزمایشی", "onlineIntent", { amountMinor: v.paymentMinor || void 0 })]) : []
     ] });
   }
-  d.checkoutIntent && sections.push({ title: "درخواست پرداخت نمونه", text: d.checkoutIntent.amountMinor + " " + d.checkoutIntent.currencyCode + " · " + d.checkoutIntent.state + `
+  d.checkoutIntent && add({ title: "درخواست پرداخت نمونه", text: d.checkoutIntent.amountMinor + " " + d.checkoutIntent.currencyCode + " · " + d.checkoutIntent.state + `
 اعتبار تا ` + d.checkoutIntent.expiresAt + "؛ درگاه واقعی نیست.", actions: d.checkoutIntent.state === "pending" ? writes([command("شبیه‌سازی موفقیت پرداخت", "onlineSimulate", { success: !0 }), command("شبیه‌سازی عدم موفقیت", "onlineSimulate", { success: !1 })]) : [] });
-  for (let r of d.checkoutReceipts || []) sections.push({ title: "رسید آنلاین نمونه · " + short(r.id), text: r.payeeName + " · " + r.signedAmountMinor + " " + r.currencyCode + " · " + r.recordedAt, fields: financial && r.kind === "payment" ? [field("refundMinor", "مبلغ برگشت ریال", !0), field("refundReason", "دلیل بازپرداخت")] : void 0, actions: financial && r.kind === "payment" ? writes([command("ثبت بازپرداخت آنلاین آزمایشی", "onlineRefund", { id: r.id, amountMinor: v.refundMinor || "", reason: v.refundReason || "" })]) : [] });
-  for (let r of d.cashReceipts || []) sections.push({ title: "رسید حضوری " + r.receiptNumber, text: r.signedAmountMinor + " " + r.currencyCode + " · " + r.method + " · " + r.recordedAt });
-  financial && d.site && sections.push({ title: "صورتحساب‌ها و گزارش دریافتی " + d.site.name, text: "گزارش آزمایشی، نه گزارش تسویه بانکی یا سود.", fields: [field("from", "از تاریخ YYYY-MM-DD"), field("to", "تا تاریخ YYYY-MM-DD")], actions: [read("صورتحساب‌های شعبه", "checkoutList", { range }), read("خلاصه دریافتی", "checkoutSummary", { range })] });
-  for (let x of d.checkoutList || []) sections.push({ title: x.serviceName + " · " + x.localDate, text: "مانده: " + (x.charge.balanceMinor ?? "نامشخص") + " " + x.charge.currencyCode, actions: [read("جزئیات مالی نوبت", "checkout", { id: x.id })] });
-  d.checkoutSummary && sections.push({ title: "جمع دریافتی و بازپرداخت نمونه", text: ["آنلاین دریافت: " + d.checkoutSummary.onlineReceivedMinor, "آنلاین برگشت: " + d.checkoutSummary.onlineRefundedMinor, "خالص آنلاین: " + d.checkoutSummary.onlineNetMinor, "خالص نقد: " + d.checkoutSummary.cashNetMinor, "خالص کارت‌خوان: " + d.checkoutSummary.cardNetMinor, d.checkoutSummary.currencyCode].join(`
-`) }), financial && d.site && sections.push({ title: "صندوق نقد و کارت‌خوان شعبه / مطب", text: "پرداخت آنلاین در جمع صندوق فیزیکی وارد نمی‌شود.", fields: [field("businessDate", "تاریخ کاری YYYY-MM-DD")], actions: [read("دریافت صندوق", "cashDays", { businessDate: v.businessDate }), read("رفرش مالی", "refreshProjection", { projectionKey: "finance.cash" })] });
-  for (let day of d.cashDays || []) sections.push({ title: "صندوق " + day.businessDate, text: day.state + " · نقد " + day.expectedCashMinor + " · کارت " + day.expectedCardMinor + " " + day.currencyCode, fields: day.state === "open" ? [field("actualCash", "نقد واقعی نمونه", !0), field("actualCard", "کارت واقعی نمونه", !0), field("closeReason", "دلیل اختلاف")] : void 0, actions: day.state === "open" ? writes([command("بستن صندوق آزمایشی", "cashClose", { id: day.id, actualCashMinor: v.actualCash || "", actualCardMinor: v.actualCard || "", reason: v.closeReason || void 0 })]) : [] });
+  for (let r of d.checkoutReceipts || []) add({ title: "رسید آنلاین نمونه · " + short(r.id), text: r.payeeName + " · " + r.signedAmountMinor + " " + r.currencyCode + " · " + r.recordedAt, fields: financial && r.kind === "payment" ? [field("refundMinor", "مبلغ برگشت ریال", !0), field("refundReason", "دلیل بازپرداخت")] : void 0, actions: financial && r.kind === "payment" ? writes([command("ثبت بازپرداخت آنلاین آزمایشی", "onlineRefund", { id: r.id, amountMinor: v.refundMinor || "", reason: v.refundReason || "" })]) : [] });
+  for (let r of d.cashReceipts || []) add({ title: "رسید حضوری " + r.receiptNumber, text: r.signedAmountMinor + " " + r.currencyCode + " · " + r.method + " · " + r.recordedAt });
+  financial && d.site && add({ title: "صورتحساب‌ها و گزارش دریافتی " + d.site.name, text: "گزارش آزمایشی، نه گزارش تسویه بانکی یا سود.", fields: [field("from", "از تاریخ YYYY-MM-DD"), field("to", "تا تاریخ YYYY-MM-DD")], actions: [read("صورتحساب‌های شعبه", "checkoutList", { range }), read("خلاصه دریافتی", "checkoutSummary", { range })] });
+  for (let x of d.checkoutList || []) add({ title: x.serviceName + " · " + x.localDate, text: "مانده: " + (x.charge.balanceMinor ?? "نامشخص") + " " + x.charge.currencyCode, actions: [read("جزئیات مالی نوبت", "checkout", { id: x.id })] });
+  d.checkoutSummary && add({ title: "جمع دریافتی و بازپرداخت نمونه", text: ["آنلاین دریافت: " + d.checkoutSummary.onlineReceivedMinor, "آنلاین برگشت: " + d.checkoutSummary.onlineRefundedMinor, "خالص آنلاین: " + d.checkoutSummary.onlineNetMinor, "خالص نقد: " + d.checkoutSummary.cashNetMinor, "خالص کارت‌خوان: " + d.checkoutSummary.cardNetMinor, d.checkoutSummary.currencyCode].join(`
+`) }), financial && d.site && add({ title: "صندوق نقد و کارت‌خوان شعبه / مطب", text: "پرداخت آنلاین در جمع صندوق فیزیکی وارد نمی‌شود.", fields: [field("businessDate", "تاریخ کاری YYYY-MM-DD")], actions: [read("دریافت صندوق", "cashDays", { businessDate: v.businessDate }), read("رفرش مالی", "refreshProjection", { projectionKey: "finance.cash" })] });
+  for (let day of d.cashDays || []) add({ title: "صندوق " + day.businessDate, text: day.state + " · نقد " + day.expectedCashMinor + " · کارت " + day.expectedCardMinor + " " + day.currencyCode, fields: day.state === "open" ? [field("actualCash", "نقد واقعی نمونه", !0), field("actualCard", "کارت واقعی نمونه", !0), field("closeReason", "دلیل اختلاف")] : void 0, actions: day.state === "open" ? writes([command("بستن صندوق آزمایشی", "cashClose", { id: day.id, actualCashMinor: v.actualCash || "", actualCardMinor: v.actualCard || "", reason: v.closeReason || void 0 })]) : [] });
   return sections;
 }
 
@@ -15530,22 +15632,43 @@ var names = { P: "بیمار", G: "همراه مجاز", T: "کاردرمانگ�
 function useIam(options) {
   let [controller] = useState2(() => new SessionController(options)), state = useSyncExternalStore(controller.subscribe, controller.snapshot, controller.snapshot);
   return useEffect2(() => {
-    if (controller.restore(), options.kind !== "web") return;
+    if (options.kind !== "web") {
+      controller.restore();
+      return;
+    }
+    navigator.onLine === !1 ? controller.networkChanged(!1) : controller.restore();
     let focus = () => {
-      controller.externalLogout(), controller.revalidate();
-    }, visibility = () => {
+      controller.externalLogout(), navigator.onLine === !1 ? controller.networkChanged(!1) : controller.snapshot().offline ? controller.networkChanged(!0) : controller.snapshot().connectionLost ? controller.reconnect() : controller.revalidate();
+    }, offline = () => controller.networkChanged(!1), online = () => controller.networkChanged(!0), visibility = () => {
       document.visibilityState === "visible" && focus();
     }, storage = () => {
-      controller.externalLogout(), controller.revalidate();
+      controller.externalLogout(), controller.snapshot().offline || controller.revalidate();
     };
-    return window.addEventListener("focus", focus), window.addEventListener("storage", storage), document.addEventListener("visibilitychange", visibility), () => {
-      window.removeEventListener("focus", focus), window.removeEventListener("storage", storage), document.removeEventListener("visibilitychange", visibility);
+    return window.addEventListener("offline", offline), window.addEventListener("online", online), window.addEventListener("focus", focus), window.addEventListener("storage", storage), document.addEventListener("visibilitychange", visibility), () => {
+      window.removeEventListener("offline", offline), window.removeEventListener("online", online), window.removeEventListener("focus", focus), window.removeEventListener("storage", storage), document.removeEventListener("visibilitychange", visibility);
     };
   }, [controller, options.kind]), [controller, state];
 }
 function useFields() {
   let [recipient, setRecipient] = useState2("fixture-"), [otp, setOtp] = useState2(""), [name, setName] = useState2(""), [timezone, setTimezone] = useState2("Asia/Tehran"), [onboardingId, setOnboardingId] = useState2(""), [inviteId, setInviteId] = useState2(""), [inviteToken, setInviteToken] = useState2("");
   return { recipient, setRecipient, otp, setOtp, name, setName, timezone, setTimezone, onboardingId, setOnboardingId, inviteId, setInviteId, inviteToken, setInviteToken };
+}
+function useWorkflow(s) {
+  let scope = s.account && s.selected ? [s.account.id, s.selected.id, s.selected.role, s.selected.workspaceId, s.selected.siteId, s.selected.recordId].join(":") : "", initial2 = s.selected?.role === "F" ? "finance" : "schedule", [entry, setEntry] = useState2({ scope: "", page: "schedule" });
+  useEffect2(() => {
+    scope ? setEntry((old) => old.scope === scope ? old : { scope, page: initial2 }) : s.busy || setEntry({ scope: "", page: "schedule" });
+  }, [scope, initial2, s.busy]);
+  let role = s.selected?.role, choices = role ? [
+    ...role !== "F" ? [{ id: "schedule", label: "نوبت‌ها" }] : [],
+    ...["P", "G"].includes(role) ? [] : [{ id: "workspace", label: role === "F" ? "شعبه و خدمات" : "مراجعان و شعبه" }],
+    ...["P", "G", "T"].includes(role) ? [{ id: "care", label: "درمان و تمرین" }] : [],
+    ...role !== "F" ? [{ id: "messages", label: "پیام و اعلان" }] : [],
+    ...role !== "G" ? [{ id: "finance", label: "پرداخت‌ها" }] : [],
+    { id: "account", label: "حساب و دعوت" }
+  ] : [], page = entry.scope === scope && choices.some((x) => x.id === entry.page) ? entry.page : initial2;
+  return { choices, page, select: (id) => {
+    scope && choices.some((x) => x.id === id) && setEntry({ scope, page: id });
+  } };
 }
 function screen(c, s, f, options, domainFields) {
   let sections = [], field = (label, value, change, secret = !1, numeric = !1) => ({ label, value, change, secret, numeric }), action = (label, press) => ({ label, press });
@@ -15562,22 +15685,24 @@ function screen(c, s, f, options, domainFields) {
     c.restore();
   }), action("خروج", () => {
     c.logout();
-  })] }), s.selected && sections.push({ title: "محیط انتخاب‌شده", text: s.selected.label + " — " + names[s.selected.role] + "؛ داده‌های این بخش فقط از سرور آزمایشی دریافت می‌شوند." }), s.selected && domainFields && sections.push(...domainScreen(c, s, domainFields)), s.pendingCommand && sections.push({ title: "نتیجه نامشخص عملیات", text: "فقط همان درخواست با همان کلید در محیط اولیه قابل پیگیری است. درخواست جدید نسازید.", actions: [action("پیگیری همان درخواست", () => {
+  })] }), s.selected && sections.push({ title: "محیط انتخاب‌شده", text: s.selected.label + " — " + names[s.selected.role] + "؛ داده‌های این بخش فقط از سرور آزمایشی دریافت می‌شوند." }), s.domain?.receipt && sections.push({ title: "نتیجه آخرین عملیات", text: s.domain.receipt }), s.pendingCommand && sections.push({ title: "نتیجه نامشخص عملیات", text: "فقط همان درخواست با همان کلید در محیط اولیه قابل پیگیری است. درخواست جدید نسازید.", actions: [action("پیگیری همان درخواست", () => {
     c.retryCommand();
-  })] }), s.pendingCommand || (options.role !== "patient" && (sections.push({ title: "درخواست ثبت‌نام " + roleNames[options.role], text: "درخواست به سرور ارسال می‌شود؛ نیازمند بررسی و تایید.", fields: [field("نام آزمایشی", f.name, f.setName), field("منطقه زمانی IANA", f.timezone, f.setTimezone)], actions: [action("ارسال درخواست بررسی", () => {
+  })] }), s.selected && domainFields && sections.push(...domainScreen(c, s, domainFields)), s.pendingCommand || (options.role !== "patient" && (sections.push({ page: "account", title: "درخواست ثبت‌نام " + roleNames[options.role], text: "درخواست به سرور ارسال می‌شود؛ نیازمند بررسی و تایید.", fields: [field("نام آزمایشی", f.name, f.setName), field("منطقه زمانی IANA", f.timezone, f.setTimezone)], actions: [action("ارسال درخواست بررسی", () => {
     c.onboarding(f.name.trim(), f.timezone.trim());
   }), ...options.role === "therapist" ? [action("ایجاد مطب مستقل (درمانگر تاییدشده)", () => {
     c.privatePractice(f.name.trim(), f.timezone.trim());
-  })] : []] }), sections.push({ title: "پیگیری ثبت‌نام", text: s.onboarding ? "شناسه: " + s.onboarding.id + " — وضعیت: " + s.onboarding.state : "شناسه درخواست ثبت‌شده را وارد کنید.", fields: [field("شناسه درخواست", f.onboardingId, f.setOnboardingId)], actions: [action("مشاهده وضعیت", () => {
+  })] : []] }), sections.push({ page: "account", title: "پیگیری ثبت‌نام", text: s.onboarding ? "شناسه: " + s.onboarding.id + " — وضعیت: " + s.onboarding.state : "شناسه درخواست ثبت‌شده را وارد کنید.", fields: [field("شناسه درخواست", f.onboardingId, f.setOnboardingId)], actions: [action("مشاهده وضعیت", () => {
     c.readOnboarding(f.onboardingId.trim() || s.onboarding?.id || "");
-  })] })), sections.push({ title: "پذیرش دعوت", text: "فقط دعوت‌نامه معتبر صادرشده توسط سرور.", fields: [field("شناسه دعوت", f.inviteId, f.setInviteId), field("توکن دعوت آزمایشی", f.inviteToken, f.setInviteToken, !0)], actions: [action("پذیرش دعوت", () => {
+  })] })), sections.push({ page: "account", title: "پذیرش دعوت", text: "فقط دعوت‌نامه معتبر صادرشده توسط سرور.", fields: [field("شناسه دعوت", f.inviteId, f.setInviteId), field("توکن دعوت آزمایشی", f.inviteToken, f.setInviteToken, !0)], actions: [action("پذیرش دعوت", () => {
     let token = f.inviteToken;
     f.setInviteToken(""), c.acceptInvitation(f.inviteId.trim(), token);
-  })] }))), s.phase === "locked" && sections.push({ title: "دسترسی قفل است", text: s.logoutPending ? "لغو نشست در سرور تایید نشده است." : "نشست یا دسترسی‌ها باید دوباره اعتبارسنجی شوند.", actions: [...s.logoutPending ? [] : [action("بررسی نشست", () => {
+  })] }))), s.phase === "locked" && sections.push({ title: "دسترسی قفل است", text: s.logoutPending ? "لغو نشست در سرور تایید نشده است." : s.offline ? "ارتباط قطع است؛ داده‌ها پنهان شده‌اند. هیچ درخواست جدیدی ارسال نمی‌شود." : s.connectionLost ? "ارتباط با سرور قطع شد؛ ابتدا دسترسی‌ها را دوباره بررسی کنید." : "نشست یا دسترسی‌ها باید دوباره اعتبارسنجی شوند.", actions: [...s.logoutPending || s.offline ? [] : [...s.connectionLost ? [action("بررسی دوباره اتصال", () => {
+    c.reconnect();
+  })] : [], action("بررسی نشست", () => {
     c.restore();
-  })], action(s.logoutPending ? "پیگیری خروج" : "خروج از نشست", () => {
+  })], ...s.offline && s.logoutPending ? [] : [action(s.logoutPending ? "پیگیری خروج" : "خروج از نشست", () => {
     c.logout();
-  }), ...s.logoutPending && options.kind === "native" ? [action("بازگشت محلی (لغو سرور تایید نشده)", () => {
+  })], ...s.logoutPending && options.kind === "native" ? [action("بازگشت محلی (لغو سرور تایید نشده)", () => {
     c.abandonLocal();
   })] : []] }), sections;
 }
@@ -15601,11 +15726,13 @@ function Button({ label, press, disabled }) {
   return /* @__PURE__ */ jsx(TouchableOpacity, { accessibilityRole: "button", disabled, onPress: press, style: [styles.button, disabled && { opacity: 0.5 }], children: /* @__PURE__ */ jsx(Text, { style: styles.buttonText, children: label }) });
 }
 function NativeScreen({ options }) {
-  let [c, s] = useIam(options), f = useFields(), domainFields = useDomainFields(s.account && s.selected ? s.account.id + ":" + s.selected.id : "");
+  let [c, s] = useIam(options), f = useFields(), domainFields = useDomainFields(s.account && s.selected ? s.account.id + ":" + s.selected.id : ""), nav = useWorkflow(s), press = (a) => {
+    a.press(), a.page && nav.select(a.page);
+  };
   return useEffect3(() => {
     if (options.kind !== "native") return;
     let sub = AppState.addEventListener("change", (next) => {
-      next === "active" && c.revalidate();
+      next === "active" && (c.snapshot().connectionLost ? c.reconnect() : c.revalidate());
     });
     return () => sub.remove();
   }, [c, options.kind]), useEffect3(() => {
@@ -15619,16 +15746,17 @@ function NativeScreen({ options }) {
     s.busy || s.phase === "boot" ? /* @__PURE__ */ jsx(ActivityIndicator, { color: "#196b60", accessibilityLabel: "در حال بررسی نشست" }) : null,
     s.error ? /* @__PURE__ */ jsx(Text, { accessibilityRole: "alert", style: styles.status, children: s.error }) : null,
     s.notice ? /* @__PURE__ */ jsx(Text, { style: styles.text, children: s.notice }) : null,
-    screen(c, s, f, options, domainFields).map((section) => /* @__PURE__ */ jsxs(View, { style: styles.panel, children: [
+    nav.choices.length > 0 ? /* @__PURE__ */ jsx(View, { accessibilityLabel: "بخش‌های اپ", style: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 }, children: nav.choices.map((item) => /* @__PURE__ */ jsx(TouchableOpacity, { accessibilityRole: "button", accessibilityState: { selected: nav.page === item.id }, disabled: s.busy, onPress: () => nav.select(item.id), style: [styles.choice, { backgroundColor: nav.page === item.id ? "#dceee7" : "white" }], children: /* @__PURE__ */ jsx(Text, { style: styles.text, children: item.label }) }, item.id)) }) : null,
+    screen(c, s, f, options, domainFields).filter((section) => !section.page || !s.selected || section.page === nav.page).map((section) => /* @__PURE__ */ jsxs(View, { style: styles.panel, children: [
       /* @__PURE__ */ jsx(Text, { style: styles.heading, children: section.title }),
       section.text ? /* @__PURE__ */ jsx(Text, { selectable: !0, style: styles.text, children: section.text }) : null,
       section.empty ? /* @__PURE__ */ jsx(Text, { style: styles.text, children: section.empty }) : null,
-      section.choices?.map((choice) => /* @__PURE__ */ jsx(TouchableOpacity, { accessibilityRole: "button", accessibilityState: { selected: choice.selected }, disabled: s.busy, style: [styles.choice, choice.selected && { backgroundColor: "#dceee7", borderColor: "#196b60" }], onPress: choice.press, children: /* @__PURE__ */ jsx(Text, { style: styles.text, children: choice.label }) }, choice.id)),
+      section.choices?.map((choice) => /* @__PURE__ */ jsx(TouchableOpacity, { accessibilityRole: "button", accessibilityState: { selected: choice.selected }, disabled: s.busy, style: [styles.choice, choice.selected && { backgroundColor: "#dceee7", borderColor: "#196b60" }], onPress: () => press(choice), children: /* @__PURE__ */ jsx(Text, { style: styles.text, children: choice.label }) }, choice.id)),
       section.fields?.map((field) => /* @__PURE__ */ jsxs(View, { children: [
         /* @__PURE__ */ jsx(Text, { style: styles.text, children: field.label }),
         /* @__PURE__ */ jsx(TextInput, { accessibilityLabel: field.label, autoCapitalize: "none", autoCorrect: !1, editable: !s.busy, secureTextEntry: field.secret, keyboardType: field.numeric ? "number-pad" : "default", value: field.value, onChangeText: field.change, style: styles.input })
       ] }, field.label)),
-      section.actions?.map((a) => /* @__PURE__ */ jsx(Button, { ...a, disabled: s.busy }, a.label))
+      section.actions?.map((a) => /* @__PURE__ */ jsx(Button, { ...a, press: () => press(a), disabled: s.busy }, a.label))
     ] }, section.title))
   ] });
 }

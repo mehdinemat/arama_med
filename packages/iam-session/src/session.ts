@@ -15,7 +15,7 @@ export type Options = {role:Role; deviceLabel:string} & (
   {kind:'web'; lock:<T>(fn:()=>Promise<T>)=>Promise<T>; newKey:()=>Promise<string>; logoutFence:{get:()=>boolean;set:(value:boolean)=>void}}
 )
 type Phase = 'boot'|'signedOut'|'challenge'|'connected'|'locked'
-export type State = {phase:Phase;busy:boolean;account?:Account;contexts:Context[];selected?:Context;challengeExpiresAt?:string;onboarding?:Onboarding;error?:string;notice?:string;pendingCommand?:boolean;logoutPending?:boolean;domain?:DomainState}
+export type State = {phase:Phase;busy:boolean;account?:Account;contexts:Context[];selected?:Context;challengeExpiresAt?:string;onboarding?:Onboarding;error?:string;notice?:string;pendingCommand?:boolean;logoutPending?:boolean;domain?:DomainState;offline?:boolean;connectionLost?:boolean}
 const allowed: Record<Role,readonly Context['role'][]> = {patient:['P','G'],therapist:['T'],clinic:['R','M','F']}
 const unauthorized = (e:unknown)=>e instanceof ApiError && e.status===401
 const unknown = (e:unknown)=>e instanceof ApiError && e.outcomeUnknown
@@ -42,6 +42,11 @@ export class SessionController {
   private challenge?:string
   private pending?:Command
   private state:State=empty('boot')
+  private offline=false
+  private generation=0
+  private reconnectRequested=false
+  private resumeScope?:Scope
+  private lost=false
   private listeners=new Set<()=>void>()
   private client:AramaClient
   constructor(private options:Options,fetcher?:ConstructorParameters<typeof AramaClient>[1]){
@@ -52,17 +57,55 @@ export class SessionController {
   }
   snapshot=()=>this.state
   subscribe=(fn:()=>void)=>{this.listeners.add(fn);return ()=>{this.listeners.delete(fn)}}
-  private set(patch:Partial<State>){this.state={...this.state,...patch};for(const fn of this.listeners)fn()}
-  private reset(phase:Phase,extra:Partial<State>={}){this.state={...empty(phase),busy:this.state.busy,...extra};for(const fn of this.listeners)fn()}
-  private async exclusive(fn:()=>Promise<void>){
+  private set(patch:Partial<State>){
+    this.state={...this.state,...patch,offline:this.offline,connectionLost:this.lost}
+    // An asynchronous response must never republish projections after a disconnect.
+    if(this.offline||this.lost&&this.state.phase!=='connected')this.state={...this.state,phase:this.offline?'locked':this.state.phase,account:undefined,contexts:[],selected:undefined,domain:undefined,onboarding:undefined,challengeExpiresAt:undefined,notice:undefined}
+    for(const fn of this.listeners)fn()
+  }
+  private reset(phase:Phase,extra:Partial<State>={}){this.state={...empty(phase),busy:this.state.busy};this.set(extra)}
+  private remember(){const scope=this.scope();if(scope)this.resumeScope=scope}
+  private assertConnection(generation=this.generation){if(this.offline||generation!==this.generation)throw new ApiError('transport')}
+  private suspend(){this.remember();this.lost=true;this.challenge=undefined;this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.state.logoutPending})}
+  // Browser signals are hints, not proof of server reachability. Only a successful
+  // identity/context read unlocks the UI; online never replays a write or refresh token.
+  networkChanged=(available:boolean)=>{
+    if(!available){
+      if(this.offline)return
+      this.remember();this.offline=true;this.generation++;this.reconnectRequested=false;this.suspend()
+      return
+    }
+    if(!this.offline)return
+    this.offline=false;this.set({})
+    this.reconnectRequested=true
+    if(!this.state.busy)void this.reconnect()
+  }
+  reconnect=()=>this.exclusive(async()=>{
+    this.reconnectRequested=false
+    if(this.state.logoutPending||(this.options.kind==='web'&&this.options.logoutFence.get()))return
+    if(!this.lost&&this.state.phase!=='connected')return
+    const previous=this.state;this.reset('boot',{pendingCommand:!!this.pending})
+    try{await this.identity(previous)}
+    catch(e){this.suspend();throw e}
+  })
+  private async exclusive(fn:()=>Promise<void>,allowOffline=false){
     if(this.state.busy)return
+    if(this.offline&&!allowOffline){this.set({error:'ارتباط قطع است؛ ابتدا اتصال را برقرار کنید.'});return}
+    const generation=this.generation
     this.set({busy:true,error:undefined,notice:undefined})
-    try{if(this.options.kind==='web')await this.options.lock(fn);else await fn()}
-    catch(e){this.set({error:message(e)})}
-    finally{this.set({busy:false})}
+    try{
+      const run=async()=>{if(!allowOffline)this.assertConnection(generation);await fn()}
+      if(this.options.kind==='web')await this.options.lock(run);else await run()
+    }catch(e){
+      if(e instanceof ApiError&&e.kind==='transport'&&!this.state.logoutPending&&this.state.phase!=='signedOut'&&this.state.phase!=='challenge')this.suspend()
+      this.set({error:message(e)})
+    }finally{
+      this.set({busy:false})
+      if(this.reconnectRequested&&!this.offline)void this.reconnect()
+    }
   }
   private async clearNative(){if(this.options.kind==='native')await this.options.slot.clear()}
-  private async drop(phase:Phase='signedOut'){this.access=undefined;this.csrf=undefined;this.challenge=undefined;this.pending=undefined;this.reset(phase);try{await this.clearNative()}catch(e){this.reset('locked');throw e}}
+  private async drop(phase:Phase='signedOut'){this.access=undefined;this.csrf=undefined;this.challenge=undefined;this.pending=undefined;this.resumeScope=undefined;this.lost=false;this.reset(phase);try{await this.clearNative()}catch(e){this.reset('locked');throw e}}
   private async save(pair:Result<'verify'>){
     if(this.options.kind!=='native')throw Error('transport')
     // A replacement token is saved before exposing the session.
@@ -71,15 +114,20 @@ export class SessionController {
   }
   private async rotateNative(){
     if(this.options.kind!=='native')throw Error('transport')
-    const old=await this.options.slot.get()
+    const generation=this.generation,old=await this.options.slot.get()
+    this.assertConnection(generation)
     // Never replay a possibly consumed refresh token after lost response or crash.
     await this.options.slot.clear();this.access=undefined
     if(!old)return false
+    this.assertConnection(generation)
     await this.save(await this.client.call('refresh',{body:{refreshToken:old}}))
     return true
   }
   private async webSession(refresh:boolean){
+    const generation=this.generation
+    this.assertConnection()
     this.csrf=(await this.client.call('webCsrf',{})).csrfToken
+    this.assertConnection(generation)
     if(refresh){
       if(this.options.kind!=='web')throw Error('transport')
       // A lost rotation must not be replayed, including after reload. The
@@ -103,43 +151,58 @@ export class SessionController {
   }
   private async identity(previous?:{account?:Account;selected?:Context;onboarding?:Onboarding}){
     if(this.options.kind==='web'&&this.options.logoutFence.get()){this.reset('locked',{logoutPending:true});throw Error('logout pending')}
+    const generation=this.generation
+    this.assertConnection()
+    const prior=previous?.account&&previous.selected?{accountId:previous.account.id,context:previous.selected}:this.resumeScope
     const account=await this.client.call('me',{})
+    this.assertConnection(generation)
     const contexts=await this.contexts()
-    // Avoid retaining selection/command after a different account signs in in another tab.
+    this.assertConnection(generation)
+    if(this.options.kind==='web'&&this.options.logoutFence.get()){this.reset('locked',{logoutPending:true});throw Error('logout pending')}
+    // Reconnect can restore only the same immutable scope after fresh authorization.
     const same=previous?.account?.id===account.id
     if(this.pending&&this.pending.accountId!==account.id)this.pending=undefined
-    this.reset('connected',{account,contexts,selected:same?contexts.find(c=>c.id===previous?.selected?.id):undefined,onboarding:same?previous?.onboarding:undefined,pendingCommand:!!this.pending})
+    const selected=contexts.find(context=>sameScope(prior,{accountId:account.id,context}))
+    this.resumeScope=selected?{accountId:account.id,context:selected}:undefined
+    this.lost=false
+    this.reset('connected',{account,contexts,selected,onboarding:same?previous?.onboarding:undefined,pendingCommand:!!this.pending})
   }
   restore=()=>this.exclusive(async()=>{
     if(this.state.logoutPending||(this.options.kind==='web'&&this.options.logoutFence.get())){this.reset('locked',{logoutPending:true});return}
     const previous=this.state
+    this.remember()
     this.reset('boot')
     try{
-      if(this.options.kind==='native'){if(!await this.rotateNative()){await this.drop();return}}
+      if(this.options.kind==='native'){if(!await this.rotateNative()){if(this.pending){this.suspend();throw Error('pending command requires explicit exit')}await this.drop();return}}
       else {
         await this.webSession(false)
         try{await this.identity(previous);return}catch(e){if(!unauthorized(e))throw e}
         await this.webSession(true)
       }
       await this.identity(previous)
-    }catch(e){if(this.options.kind==='web'&&this.options.logoutFence.get()){this.reset('locked',{logoutPending:true});throw e}await this.drop(unauthorized(e)?'signedOut':'locked');if(!unauthorized(e))throw e}
+    }catch(e){
+      if(this.options.kind==='web'&&this.options.logoutFence.get()){this.reset('locked',{logoutPending:true,pendingCommand:!!this.pending});throw e}
+      if(this.pending||this.offline){this.suspend();throw e}
+      await this.drop(unauthorized(e)?'signedOut':'locked');if(!unauthorized(e))throw e
+    }
   })
   requestCode=(recipient:string)=>this.exclusive(async()=>{
     if(!['signedOut','challenge'].includes(this.state.phase))return
     if(this.options.kind==='web'&&this.options.logoutFence.get()){this.reset('locked',{logoutPending:true});return}
     if(!/^fixture-[a-z0-9-]{1,60}$/.test(recipient))throw new ApiError('invalid_input')
     this.challenge=undefined;this.reset('signedOut')
-    const r=await this.client.call('challenge',{body:{recipient,purpose:'login'}})
+    const generation=this.generation,r=await this.client.call('challenge',{body:{recipient,purpose:'login'}})
+    this.assertConnection(generation)
     this.challenge=r.challengeId;this.reset('challenge',{challengeExpiresAt:r.expiresAt})
   })
   verify=(code:string)=>this.exclusive(async()=>{
     if(this.options.kind==='web'&&this.options.logoutFence.get()){this.reset('locked',{logoutPending:true});return}
     if(this.state.phase!=='challenge'||!this.challenge||!/^\d{6}$/.test(code))throw new ApiError('invalid_input')
     try{
-      const opt={id:this.challenge,body:{code,deviceLabel:this.options.deviceLabel}}
+      const generation=this.generation,opt={id:this.challenge,body:{code,deviceLabel:this.options.deviceLabel}}
       if(this.options.kind==='native')await this.save(await this.client.call('verify',opt))
       else this.csrf=(await this.client.call('webVerify',opt)).csrfToken
-      this.challenge=undefined;await this.identity()
+      this.assertConnection(generation);this.challenge=undefined;await this.identity()
     }catch(e){
       // A transport failure after verify may have created a server session. Do not retry the OTP.
       if(unknown(e)||!this.challenge||!(e instanceof ApiError)||e.status===409)await this.drop('locked')
@@ -149,19 +212,19 @@ export class SessionController {
   externalLogout=()=>{if(this.options.kind==='web'&&this.options.logoutFence.get()){this.pending=undefined;this.csrf=undefined;this.reset('locked',{logoutPending:true})}}
   revalidate=()=>this.exclusive(async()=>{
     if(this.state.phase!=='connected')return
-    const previous=this.state;this.reset('boot')
+    const previous=this.state;this.remember();this.reset('boot')
     try{await this.identity(previous)}
     catch(e){this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()});throw e}
   })
   select=(id:string)=>this.exclusive(async()=>{
     if(this.state.phase!=='connected'||!this.state.contexts.some(c=>c.id===id))return
-    const previous=this.state;this.reset('boot')
+    const previous=this.state;this.remember();this.reset('boot')
     try{
       await this.identity(previous)
       if(this.state.account?.id!==previous.account?.id)return
       const selected=this.state.contexts.find(c=>c.id===id)
       if(!selected)throw new ApiError('http',403)
-      this.set({selected})
+      this.resumeScope={accountId:this.state.account!.id,context:selected};this.set({selected})
     }catch(e){this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()});throw e}
   })
   private async currentSession(){
@@ -176,14 +239,16 @@ export class SessionController {
     throw Error('current session unavailable')
   }
   logout=()=>this.exclusive(async()=>{
-    this.pending=undefined;this.challenge=undefined;this.reset('locked',{logoutPending:true})
+    this.pending=undefined;this.challenge=undefined;this.resumeScope=undefined;this.lost=false;this.reset('locked',{logoutPending:true})
     try{
       if(this.options.kind==='web'){
         this.options.logoutFence.set(true)
+        this.assertConnection()
         await this.webSession(false);await this.client.call('webLogout',{body:{}})
         this.options.logoutFence.set(false)
       }else {
         // Remove the stored token before revocation; no local re-entry if the network fails.
+        this.assertConnection()
         if(await this.options.slot.get())await this.rotateNative()
         await this.clearNative()
         if(!this.access)throw Error('no access')
@@ -195,11 +260,11 @@ export class SessionController {
       if(this.options.kind==='web'&&unauthorized(e)){this.options.logoutFence.set(false);await this.drop();return}
       this.set({logoutPending:true,error:'خروج محلی انجام شد؛ لغو نشست در سرور تایید نشده است.'})
     }
-  })
+  },true)
   // Native operator can abandon an unconfirmed revocation only after explicitly acknowledging it.
   abandonLocal=()=>this.exclusive(async()=>{if(this.options.kind==='native'&&this.state.logoutPending){await this.drop();this.set({notice:'نشست پیشین در سرور تایید نشده است.'})}})
   private scope():Scope|undefined{const {phase,account,selected}=this.state;return phase==='connected'&&account&&selected?{accountId:account.id,context:selected}:undefined}
-  private stillScope(scope:Scope){return sameScope(scope,this.scope())&&!(this.options.kind==='web'&&this.options.logoutFence.get())}
+  private stillScope(scope:Scope){return !this.offline&&sameScope(scope,this.scope())&&!(this.options.kind==='web'&&this.options.logoutFence.get())}
   domainRead=(intent:ReadIntent)=>this.exclusive(async()=>{
     const scope=this.scope();if(!scope)return
     const before=this.state,domain=before.domain??{}
@@ -220,19 +285,23 @@ export class SessionController {
   private command=async(run:(key:string)=>Promise<void|DomainState>,scope?:Scope)=>{
     const account=this.state.account
     if(this.state.phase!=='connected'||!account||this.pending)return
+    const generation=this.generation
     const key=await (this.options.kind==='native'?this.options.slot.newKey():this.options.newKey())
+    this.assertConnection(generation)
     this.pending={accountId:account.id,key,run,scope};await this.executePending()
   }
   private async executePending(){
     const cmd=this.pending
     if(!cmd||this.state.account?.id!==cmd.accountId||this.state.phase!=='connected')return
-    const previous=this.state
+    const previous=this.state,generation=this.generation
     // Re-check account under the web lock before a command that might otherwise
     // be executed with a different browser tab's cookies.
     try{
       await this.identity(previous)
       if(this.state.account?.id!==cmd.accountId)return
       if(this.options.kind==='web')await this.webSession(false)
+      this.assertConnection(generation)
+      if(this.options.kind==='web'&&this.options.logoutFence.get())throw Error('logout pending')
     }catch(e){this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()});throw e}
     if(cmd.scope&&!this.stillScope(cmd.scope)){this.set({pendingCommand:true});throw new ApiError('http',403)}
     let result:void|DomainState
@@ -241,6 +310,7 @@ export class SessionController {
     }catch(e){if(!unknown(e))this.pending=undefined;this.set({pendingCommand:!!this.pending});if(unauthorized(e))this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()});throw e}
     // An acknowledged command must not be repeated even if context reload fails.
     this.set({pendingCommand:false})
+    this.assertConnection(generation)
     try{await this.identity(this.state)}catch(e){this.reset('locked');throw e}
     if(result&&cmd.scope&&this.stillScope(cmd.scope))this.set({domain:result})
     this.set({notice:'پاسخ عملیات از سرور دریافت شد.'})
@@ -259,7 +329,8 @@ export class SessionController {
     if(this.state.phase!=='connected'||this.options.role==='patient')return
     const previous=this.state;await this.identity(previous)
     if(this.state.account?.id!==previous.account?.id)return
-    this.set({onboarding:await this.client.call('readOnboarding',{id})})
+    const generation=this.generation,onboarding=await this.client.call('readOnboarding',{id})
+    this.assertConnection(generation);this.set({onboarding})
   })
   acceptInvitation=(id:string,token:string)=>this.exclusive(()=>this.command(async key=>{await this.client.call('acceptInvitation',{id,idempotencyKey:key,body:{token}})}))
 }

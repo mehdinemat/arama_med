@@ -15120,11 +15120,36 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     __publicField(this, "challenge");
     __publicField(this, "pending");
     __publicField(this, "state", empty("boot"));
+    __publicField(this, "offline", !1);
+    __publicField(this, "generation", 0);
+    __publicField(this, "reconnectRequested", !1);
+    __publicField(this, "resumeScope");
+    __publicField(this, "lost", !1);
     __publicField(this, "listeners", /* @__PURE__ */ new Set());
     __publicField(this, "client");
     __publicField(this, "snapshot", () => this.state);
     __publicField(this, "subscribe", (fn) => (this.listeners.add(fn), () => {
       this.listeners.delete(fn);
+    }));
+    // Browser signals are hints, not proof of server reachability. Only a successful
+    // identity/context read unlocks the UI; online never replays a write or refresh token.
+    __publicField(this, "networkChanged", (available) => {
+      if (!available) {
+        if (this.offline) return;
+        this.remember(), this.offline = !0, this.generation++, this.reconnectRequested = !1, this.suspend();
+        return;
+      }
+      this.offline && (this.offline = !1, this.set({}), this.reconnectRequested = !0, this.state.busy || this.reconnect());
+    });
+    __publicField(this, "reconnect", () => this.exclusive(async () => {
+      if (this.reconnectRequested = !1, this.state.logoutPending || this.options.kind === "web" && this.options.logoutFence.get() || !this.lost && this.state.phase !== "connected") return;
+      let previous = this.state;
+      this.reset("boot", { pendingCommand: !!this.pending });
+      try {
+        await this.identity(previous);
+      } catch (e) {
+        throw this.suspend(), e;
+      }
     }));
     __publicField(this, "restore", () => this.exclusive(async () => {
       if (this.state.logoutPending || this.options.kind === "web" && this.options.logoutFence.get()) {
@@ -15132,10 +15157,12 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
         return;
       }
       let previous = this.state;
-      this.reset("boot");
+      this.remember(), this.reset("boot");
       try {
         if (this.options.kind === "native") {
           if (!await this.rotateNative()) {
+            if (this.pending)
+              throw this.suspend(), Error("pending command requires explicit exit");
             await this.drop();
             return;
           }
@@ -15152,7 +15179,9 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
         await this.identity(previous);
       } catch (e) {
         if (this.options.kind === "web" && this.options.logoutFence.get())
-          throw this.reset("locked", { logoutPending: !0 }), e;
+          throw this.reset("locked", { logoutPending: !0, pendingCommand: !!this.pending }), e;
+        if (this.pending || this.offline)
+          throw this.suspend(), e;
         if (await this.drop(unauthorized(e) ? "signedOut" : "locked"), !unauthorized(e)) throw e;
       }
     }));
@@ -15164,8 +15193,8 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
       }
       if (!/^fixture-[a-z0-9-]{1,60}$/.test(recipient)) throw new ApiError("invalid_input");
       this.challenge = void 0, this.reset("signedOut");
-      let r = await this.client.call("challenge", { body: { recipient, purpose: "login" } });
-      this.challenge = r.challengeId, this.reset("challenge", { challengeExpiresAt: r.expiresAt });
+      let generation = this.generation, r = await this.client.call("challenge", { body: { recipient, purpose: "login" } });
+      this.assertConnection(generation), this.challenge = r.challengeId, this.reset("challenge", { challengeExpiresAt: r.expiresAt });
     }));
     __publicField(this, "verify", (code) => this.exclusive(async () => {
       if (this.options.kind === "web" && this.options.logoutFence.get()) {
@@ -15174,8 +15203,8 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
       }
       if (this.state.phase !== "challenge" || !this.challenge || !/^\d{6}$/.test(code)) throw new ApiError("invalid_input");
       try {
-        let opt = { id: this.challenge, body: { code, deviceLabel: this.options.deviceLabel } };
-        this.options.kind === "native" ? await this.save(await this.client.call("verify", opt)) : this.csrf = (await this.client.call("webVerify", opt)).csrfToken, this.challenge = void 0, await this.identity();
+        let generation = this.generation, opt = { id: this.challenge, body: { code, deviceLabel: this.options.deviceLabel } };
+        this.options.kind === "native" ? await this.save(await this.client.call("verify", opt)) : this.csrf = (await this.client.call("webVerify", opt)).csrfToken, this.assertConnection(generation), this.challenge = void 0, await this.identity();
       } catch (e) {
         throw (unknown(e) || !this.challenge || !(e instanceof ApiError) || e.status === 409) && await this.drop("locked"), e;
       }
@@ -15186,7 +15215,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     __publicField(this, "revalidate", () => this.exclusive(async () => {
       if (this.state.phase !== "connected") return;
       let previous = this.state;
-      this.reset("boot");
+      this.remember(), this.reset("boot");
       try {
         await this.identity(previous);
       } catch (e) {
@@ -15196,23 +15225,23 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     __publicField(this, "select", (id) => this.exclusive(async () => {
       if (this.state.phase !== "connected" || !this.state.contexts.some((c) => c.id === id)) return;
       let previous = this.state;
-      this.reset("boot");
+      this.remember(), this.reset("boot");
       try {
         if (await this.identity(previous), this.state.account?.id !== previous.account?.id) return;
         let selected = this.state.contexts.find((c) => c.id === id);
         if (!selected) throw new ApiError("http", 403);
-        this.set({ selected });
+        this.resumeScope = { accountId: this.state.account.id, context: selected }, this.set({ selected });
       } catch (e) {
         throw this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }), e;
       }
     }));
     __publicField(this, "logout", () => this.exclusive(async () => {
-      this.pending = void 0, this.challenge = void 0, this.reset("locked", { logoutPending: !0 });
+      this.pending = void 0, this.challenge = void 0, this.resumeScope = void 0, this.lost = !1, this.reset("locked", { logoutPending: !0 });
       try {
         if (this.options.kind === "web")
-          this.options.logoutFence.set(!0), await this.webSession(!1), await this.client.call("webLogout", { body: {} }), this.options.logoutFence.set(!1);
+          this.options.logoutFence.set(!0), this.assertConnection(), await this.webSession(!1), await this.client.call("webLogout", { body: {} }), this.options.logoutFence.set(!1);
         else {
-          if (await this.options.slot.get() && await this.rotateNative(), await this.clearNative(), !this.access) throw Error("no access");
+          if (this.assertConnection(), await this.options.slot.get() && await this.rotateNative(), await this.clearNative(), !this.access) throw Error("no access");
           await this.client.call("revoke", { id: await this.currentSession(), body: {} });
         }
         await this.drop(), this.set({ notice: "خروج از نشست تایید شد." });
@@ -15227,7 +15256,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
         }
         this.set({ logoutPending: !0, error: "خروج محلی انجام شد؛ لغو نشست در سرور تایید نشده است." });
       }
-    }));
+    }, !0));
     // Native operator can abandon an unconfirmed revocation only after explicitly acknowledging it.
     __publicField(this, "abandonLocal", () => this.exclusive(async () => {
       this.options.kind === "native" && this.state.logoutPending && (await this.drop(), this.set({ notice: "نشست پیشین در سرور تایید نشده است." }));
@@ -15256,8 +15285,8 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     __publicField(this, "command", async (run, scope) => {
       let account = this.state.account;
       if (this.state.phase !== "connected" || !account || this.pending) return;
-      let key = await (this.options.kind === "native" ? this.options.slot.newKey() : this.options.newKey());
-      this.pending = { accountId: account.id, key, run, scope }, await this.executePending();
+      let generation = this.generation, key = await (this.options.kind === "native" ? this.options.slot.newKey() : this.options.newKey());
+      this.assertConnection(generation), this.pending = { accountId: account.id, key, run, scope }, await this.executePending();
     });
     __publicField(this, "retryCommand", () => this.exclusive(() => this.executePending()));
     __publicField(this, "privatePractice", (name, timezone) => this.exclusive(async () => {
@@ -15275,7 +15304,9 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     __publicField(this, "readOnboarding", (id) => this.exclusive(async () => {
       if (this.state.phase !== "connected" || this.options.role === "patient") return;
       let previous = this.state;
-      await this.identity(previous), this.state.account?.id === previous.account?.id && this.set({ onboarding: await this.client.call("readOnboarding", { id }) });
+      if (await this.identity(previous), this.state.account?.id !== previous.account?.id) return;
+      let generation = this.generation, onboarding = await this.client.call("readOnboarding", { id });
+      this.assertConnection(generation), this.set({ onboarding });
     }));
     __publicField(this, "acceptInvitation", (id, token) => this.exclusive(() => this.command(async (key) => {
       await this.client.call("acceptInvitation", { id, idempotencyKey: key, body: { token } });
@@ -15284,30 +15315,46 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     this.client = new AramaClient(options.kind === "native" ? { kind: "native", origin: options.origin, allowInsecureLocal: !0, getAccessToken: () => this.access } : { kind: "web", getCsrfToken: () => this.csrf }, fetcher);
   }
   set(patch) {
-    this.state = { ...this.state, ...patch };
+    this.state = { ...this.state, ...patch, offline: this.offline, connectionLost: this.lost }, (this.offline || this.lost && this.state.phase !== "connected") && (this.state = { ...this.state, phase: this.offline ? "locked" : this.state.phase, account: void 0, contexts: [], selected: void 0, domain: void 0, onboarding: void 0, challengeExpiresAt: void 0, notice: void 0 });
     for (let fn of this.listeners) fn();
   }
   reset(phase, extra = {}) {
-    this.state = { ...empty(phase), busy: this.state.busy, ...extra };
-    for (let fn of this.listeners) fn();
+    this.state = { ...empty(phase), busy: this.state.busy }, this.set(extra);
   }
-  async exclusive(fn) {
-    if (!this.state.busy) {
-      this.set({ busy: !0, error: void 0, notice: void 0 });
-      try {
-        this.options.kind === "web" ? await this.options.lock(fn) : await fn();
-      } catch (e) {
-        this.set({ error: message(e) });
-      } finally {
-        this.set({ busy: !1 });
-      }
+  remember() {
+    let scope = this.scope();
+    scope && (this.resumeScope = scope);
+  }
+  assertConnection(generation = this.generation) {
+    if (this.offline || generation !== this.generation) throw new ApiError("transport");
+  }
+  suspend() {
+    this.remember(), this.lost = !0, this.challenge = void 0, this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.state.logoutPending });
+  }
+  async exclusive(fn, allowOffline = !1) {
+    if (this.state.busy) return;
+    if (this.offline && !allowOffline) {
+      this.set({ error: "ارتباط قطع است؛ ابتدا اتصال را برقرار کنید." });
+      return;
+    }
+    let generation = this.generation;
+    this.set({ busy: !0, error: void 0, notice: void 0 });
+    try {
+      let run = async () => {
+        allowOffline || this.assertConnection(generation), await fn();
+      };
+      this.options.kind === "web" ? await this.options.lock(run) : await run();
+    } catch (e) {
+      e instanceof ApiError && e.kind === "transport" && !this.state.logoutPending && this.state.phase !== "signedOut" && this.state.phase !== "challenge" && this.suspend(), this.set({ error: message(e) });
+    } finally {
+      this.set({ busy: !1 }), this.reconnectRequested && !this.offline && this.reconnect();
     }
   }
   async clearNative() {
     this.options.kind === "native" && await this.options.slot.clear();
   }
   async drop(phase = "signedOut") {
-    this.access = void 0, this.csrf = void 0, this.challenge = void 0, this.pending = void 0, this.reset(phase);
+    this.access = void 0, this.csrf = void 0, this.challenge = void 0, this.pending = void 0, this.resumeScope = void 0, this.lost = !1, this.reset(phase);
     try {
       await this.clearNative();
     } catch (e) {
@@ -15320,11 +15367,12 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
   }
   async rotateNative() {
     if (this.options.kind !== "native") throw Error("transport");
-    let old = await this.options.slot.get();
-    return await this.options.slot.clear(), this.access = void 0, old ? (await this.save(await this.client.call("refresh", { body: { refreshToken: old } })), !0) : !1;
+    let generation = this.generation, old = await this.options.slot.get();
+    return this.assertConnection(generation), await this.options.slot.clear(), this.access = void 0, old ? (this.assertConnection(generation), await this.save(await this.client.call("refresh", { body: { refreshToken: old } })), !0) : !1;
   }
   async webSession(refresh) {
-    if (this.csrf = (await this.client.call("webCsrf", {})).csrfToken, refresh) {
+    let generation = this.generation;
+    if (this.assertConnection(), this.csrf = (await this.client.call("webCsrf", {})).csrfToken, this.assertConnection(generation), refresh) {
       if (this.options.kind !== "web") throw Error("transport");
       this.options.logoutFence.set(!0), this.csrf = (await this.client.call("webRefresh", { body: {} })).csrfToken, this.options.logoutFence.set(!1);
     }
@@ -15343,8 +15391,17 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
   async identity(previous) {
     if (this.options.kind === "web" && this.options.logoutFence.get())
       throw this.reset("locked", { logoutPending: !0 }), Error("logout pending");
-    let account = await this.client.call("me", {}), contexts = await this.contexts(), same = previous?.account?.id === account.id;
-    this.pending && this.pending.accountId !== account.id && (this.pending = void 0), this.reset("connected", { account, contexts, selected: same ? contexts.find((c) => c.id === previous?.selected?.id) : void 0, onboarding: same ? previous?.onboarding : void 0, pendingCommand: !!this.pending });
+    let generation = this.generation;
+    this.assertConnection();
+    let prior = previous?.account && previous.selected ? { accountId: previous.account.id, context: previous.selected } : this.resumeScope, account = await this.client.call("me", {});
+    this.assertConnection(generation);
+    let contexts = await this.contexts();
+    if (this.assertConnection(generation), this.options.kind === "web" && this.options.logoutFence.get())
+      throw this.reset("locked", { logoutPending: !0 }), Error("logout pending");
+    let same = previous?.account?.id === account.id;
+    this.pending && this.pending.accountId !== account.id && (this.pending = void 0);
+    let selected = contexts.find((context) => sameScope(prior, { accountId: account.id, context }));
+    this.resumeScope = selected ? { accountId: account.id, context: selected } : void 0, this.lost = !1, this.reset("connected", { account, contexts, selected, onboarding: same ? previous?.onboarding : void 0, pendingCommand: !!this.pending });
   }
   async currentSession() {
     let cursor, seen = /* @__PURE__ */ new Set();
@@ -15361,15 +15418,15 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     return phase === "connected" && account && selected ? { accountId: account.id, context: selected } : void 0;
   }
   stillScope(scope) {
-    return sameScope(scope, this.scope()) && !(this.options.kind === "web" && this.options.logoutFence.get());
+    return !this.offline && sameScope(scope, this.scope()) && !(this.options.kind === "web" && this.options.logoutFence.get());
   }
   async executePending() {
     let cmd = this.pending;
     if (!cmd || this.state.account?.id !== cmd.accountId || this.state.phase !== "connected") return;
-    let previous = this.state;
+    let previous = this.state, generation = this.generation;
     try {
       if (await this.identity(previous), this.state.account?.id !== cmd.accountId) return;
-      this.options.kind === "web" && await this.webSession(!1);
+      if (this.options.kind === "web" && await this.webSession(!1), this.assertConnection(generation), this.options.kind === "web" && this.options.logoutFence.get()) throw Error("logout pending");
     } catch (e) {
       throw this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }), e;
     }
@@ -15381,7 +15438,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     } catch (e) {
       throw unknown(e) || (this.pending = void 0), this.set({ pendingCommand: !!this.pending }), unauthorized(e) && this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }), e;
     }
-    this.set({ pendingCommand: !1 });
+    this.set({ pendingCommand: !1 }), this.assertConnection(generation);
     try {
       await this.identity(this.state);
     } catch (e) {

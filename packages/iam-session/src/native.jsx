@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react'
 import {ActivityIndicator, AppState, NativeModules, Platform, ScrollView, Text, TextInput, TouchableOpacity, View, StyleSheet} from 'react-native'
-import {modeRequested,webOptions,blocked,useIam,useFields,useDomainFields,screen,roleNames} from './ui'
+import {modeRequested,webOptions,blocked,useIam,useFields,useDomainFields,useWorkflow,screen,roleNames} from './ui'
 const styles=StyleSheet.create({
   root:{flex:1,backgroundColor:'#edf5f2'},wrap:{padding:22,paddingTop:38,paddingBottom:48,gap:12},
   brand:{color:'#196b60',fontSize:29,fontWeight:'700',textAlign:'right'},heading:{color:'#17362f',fontSize:19,fontWeight:'700',textAlign:'right'},
@@ -11,19 +11,21 @@ const styles=StyleSheet.create({
 function Button({label,press,disabled}){return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={press} style={[styles.button,disabled&&{opacity:.5}]}><Text style={styles.buttonText}>{label}</Text></TouchableOpacity>}
 function NativeScreen({options}){
   const [c,s]=useIam(options);const f=useFields();const domainFields=useDomainFields(s.account&&s.selected?s.account.id+':'+s.selected.id:'')
-  useEffect(()=>{if(options.kind!=='native')return;const sub=AppState.addEventListener('change',next=>{if(next==='active')void c.revalidate()});return()=>sub.remove()},[c,options.kind])
+  const nav=useWorkflow(s);const press=a=>{a.press();if(a.page)nav.select(a.page)}
+  useEffect(()=>{if(options.kind!=='native')return;const sub=AppState.addEventListener('change',next=>{if(next==='active'){if(c.snapshot().connectionLost)void c.reconnect();else void c.revalidate()}});return()=>sub.remove()},[c,options.kind])
   useEffect(()=>{if(s.phase!=='connected'){f.setInviteToken('');f.setInviteId('');f.setName('');f.setOnboardingId('')}},[s.phase])
   return <ScrollView style={styles.root} contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
     <Text style={styles.brand}>آراما · {roleNames[options.role]}</Text><Text style={styles.text}>اتصال محلی آزمایشی · بدون داده واقعی</Text>
     {s.busy||s.phase==='boot'?<ActivityIndicator color="#196b60" accessibilityLabel="در حال بررسی نشست"/>:null}
     {s.error?<Text accessibilityRole="alert" style={styles.status}>{s.error}</Text>:null}
     {s.notice?<Text style={styles.text}>{s.notice}</Text>:null}
-    {screen(c,s,f,options,domainFields).map(section=><View key={section.title} style={styles.panel}>
+    {nav.choices.length>0?<View accessibilityLabel="بخش‌های اپ" style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:8}}>{nav.choices.map(item=><TouchableOpacity key={item.id} accessibilityRole="button" accessibilityState={{selected:nav.page===item.id}} disabled={s.busy} onPress={()=>nav.select(item.id)} style={[styles.choice,{backgroundColor:nav.page===item.id?'#dceee7':'white'}]}><Text style={styles.text}>{item.label}</Text></TouchableOpacity>)}</View>:null}
+    {screen(c,s,f,options,domainFields).filter(section=>!section.page||!s.selected||section.page===nav.page).map(section=><View key={section.title} style={styles.panel}>
       <Text style={styles.heading}>{section.title}</Text>{section.text?<Text selectable style={styles.text}>{section.text}</Text>:null}
       {section.empty?<Text style={styles.text}>{section.empty}</Text>:null}
-      {section.choices?.map(choice=><TouchableOpacity key={choice.id} accessibilityRole="button" accessibilityState={{selected:choice.selected}} disabled={s.busy} style={[styles.choice,choice.selected&&{backgroundColor:'#dceee7',borderColor:'#196b60'}]} onPress={choice.press}><Text style={styles.text}>{choice.label}</Text></TouchableOpacity>)}
+      {section.choices?.map(choice=><TouchableOpacity key={choice.id} accessibilityRole="button" accessibilityState={{selected:choice.selected}} disabled={s.busy} style={[styles.choice,choice.selected&&{backgroundColor:'#dceee7',borderColor:'#196b60'}]} onPress={()=>press(choice)}><Text style={styles.text}>{choice.label}</Text></TouchableOpacity>)}
       {section.fields?.map(field=><View key={field.label}><Text style={styles.text}>{field.label}</Text><TextInput accessibilityLabel={field.label} autoCapitalize="none" autoCorrect={false} editable={!s.busy} secureTextEntry={field.secret} keyboardType={field.numeric?'number-pad':'default'} value={field.value} onChangeText={field.change} style={styles.input}/></View>)}
-      {section.actions?.map(a=><Button key={a.label} {...a} disabled={s.busy}/>)}
+      {section.actions?.map(a=><Button key={a.label} {...a} press={()=>press(a)} disabled={s.busy}/>)}
     </View>)}
   </ScrollView>
 }

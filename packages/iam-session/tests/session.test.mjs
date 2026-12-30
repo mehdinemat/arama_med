@@ -71,7 +71,7 @@ test('onboarding, private practice and unknown command outcome reuse only origin
   await c.privatePractice('Synthetic practice','Asia/Tehran');assert(c.snapshot().pendingCommand)
   await c.onboarding('Synthetic request','Asia/Tehran')
   assert.equal(history.filter(x=>x.p.endsWith('/onboarding/requests')).length,0)
-  await c.retryCommand();assert.equal(c.snapshot().pendingCommand,false)
+  await c.reconnect();await c.retryCommand();assert.equal(c.snapshot().pendingCommand,false)
   const commands=history.filter(x=>x.p.endsWith('/private-practice'))
   assert.equal(commands.length,2);assert.equal(commands[0].init.headers['Idempotency-Key'],commands[1].init.headers['Idempotency-Key']);assert.deepEqual(commands[0].body,commands[1].body)
   await c.onboarding('Synthetic request','Asia/Tehran');assert.equal(c.snapshot().onboarding.id,uuid(51))
@@ -101,7 +101,7 @@ test('revoked context, account switch and unknown pending command cannot cross a
   data.fail=p=>{if(p.endsWith('/private-practice'))throw Error('lost')}
   await c.privatePractice('Synthetic practice','Asia/Tehran');assert(c.snapshot().pendingCommand)
   data.account={...account,id:uuid(90)};data.fail=null
-  await c.retryCommand();assert.equal(c.snapshot().pendingCommand,false)
+  await c.reconnect();await c.retryCommand();assert.equal(c.snapshot().pendingCommand,false)
   assert.equal(history.filter(x=>x.p.endsWith('/private-practice')).length,1)
 })
 test('native mode refuses non-loopback origins',()=>{
@@ -138,7 +138,7 @@ test('B07-02 unknown mutation cannot replay under another context; original key 
   if(p.endsWith('/confirm')){assert.equal(init.headers['X-Context-Id'],uuid(4));assert.equal(init.headers['If-Match'],'"7"');if(lost){lost=false;throw Error('unknown')}return json({...fixtureAppt,revision:'8',state:'confirmed'})}
  }
  await c.domainRead({kind:'agenda',range});await c.domainMutate({kind:'confirm',id:fixtureAppt.id});assert(c.snapshot().pendingCommand)
- await c.select(uuid(5));assert.equal(c.snapshot().domain,undefined)
+ await c.reconnect();await c.select(uuid(5));assert.equal(c.snapshot().domain,undefined)
  await c.retryCommand();assert(c.snapshot().pendingCommand)
  assert.equal(history.filter(x=>x.p.endsWith('/confirm')).length,1)
  await c.select(uuid(4));await c.retryCommand()
@@ -177,7 +177,7 @@ test('B07-03 checkout self patient uses server-selected charge and same-key simu
  await c.domainRead({kind:'checkout',id:fixtureAppt.id});assert.equal(c.snapshot().domain.checkout.payeeName,'Synthetic practice')
  await c.domainMutate({kind:'onlineIntent'});assert.equal(c.snapshot().domain.checkoutIntent.state,'pending')
  await c.domainMutate({kind:'onlineSimulate',success:true});assert(c.snapshot().pendingCommand)
- await c.select(uuid(3));assert.equal(c.snapshot().domain,undefined)
+ await c.reconnect();await c.select(uuid(3));assert.equal(c.snapshot().domain,undefined)
  await c.retryCommand();assert(c.snapshot().pendingCommand)
  await c.select(uuid(2));await c.retryCommand();assert.equal(c.snapshot().pendingCommand,false)
  const commands=history.filter(x=>x.p.endsWith('/simulate'));assert.equal(commands.length,2);assert.equal(commands[0].init.headers['Idempotency-Key'],commands[1].init.headers['Idempotency-Key'])
@@ -203,4 +203,77 @@ test('B07-03 conversation discovery selects server case and peer; no clinical ac
  await c.domainMutate({kind:'messageSend',body:'Synthetic message'});assert(c.snapshot().domain.receipt)
  const f=mock('clinic');f.data.contexts=[{id:uuid(6),role:'F',label:'Finance',workspaceId:uuid(70),siteId:fixtureSite.id}]
  await f.c.restore();await f.login();await f.c.select(uuid(6));await f.c.domainRead({kind:'talkCases'});assert(!f.history.some(x=>x.p.endsWith('/conversation-cases')))
+})
+
+const waitIdle=async c=>{
+  for(let i=0;i<100&&c.snapshot().busy;i++)await new Promise(r=>setTimeout(r,2))
+  assert.equal(c.snapshot().busy,false)
+}
+test('B08-02 browser disconnect immediately purges projections; online only reads and revalidates original scope',async()=>{
+  const {c,data,history}=mock('patient','web')
+  data.contexts=[{id:uuid(2),role:'P',label:'Synthetic P',workspaceId:uuid(70),recordId:fixtureAppt.recordId}]
+  await c.restore();await c.select(uuid(2))
+  data.fail=p=>p.endsWith('/agenda')?json({items:[fixtureAppt]}):undefined
+  await c.domainRead({kind:'agenda',range})
+  c.networkChanged(false)
+  assert.equal(c.snapshot().phase,'locked');assert(c.snapshot().offline)
+  assert.equal(c.snapshot().account,undefined);assert.equal(c.snapshot().domain,undefined)
+  assert.equal(c.snapshot().selected,undefined);assert.deepEqual(c.snapshot().contexts,[])
+  const before=history.length
+  await c.domainMutate({kind:'changeRequest',id:fixtureAppt.id,change:'cancel'})
+  await c.restore()
+  assert.equal(history.length,before)
+  c.networkChanged(true);await waitIdle(c)
+  assert.equal(c.snapshot().phase,'connected');assert.equal(c.snapshot().selected.id,uuid(2))
+  assert.equal(c.snapshot().domain,undefined)
+  assert(history.slice(before).every(x=>x.init.method==='GET'))
+  c.networkChanged(false);data.contexts=[{...data.contexts[0],recordId:uuid(99)}]
+  c.networkChanged(true);await waitIdle(c)
+  assert.equal(c.snapshot().selected,undefined,'changed context tuple must be selected afresh')
+})
+test('B08-02 lost write while offline is retained; reconnect never replays and explicit same-key retry settles once',async()=>{
+  const {c,data,history,login}=mock('patient')
+  data.contexts=[{id:uuid(2),role:'P',label:'Synthetic P',workspaceId:uuid(70),recordId:fixtureAppt.recordId}]
+  await c.restore();await login();await c.select(uuid(2))
+  let dispatch,release,first=true
+  const dispatched=new Promise(r=>dispatch=r),gate=new Promise(r=>release=r)
+  data.fail=async(p,init,body)=>{
+    if(p.endsWith('/agenda'))return json({items:[fixtureAppt]})
+    if(p.endsWith('/booking-requests')){
+      if(first){first=false;dispatch();await gate;throw Error('lost response')}
+      return json({id:uuid(85),revision:'1',recordId:fixtureAppt.recordId,siteId:fixtureSite.id,state:'pending',kind:'cancel',desiredWindows:[],reason:'patient_request',expiresAt:'2027-01-03T12:00:00Z',isDue:false,appointmentId:fixtureAppt.id})
+    }
+  }
+  await c.domainRead({kind:'agenda',range})
+  const work=c.domainMutate({kind:'changeRequest',id:fixtureAppt.id,change:'cancel'})
+  await dispatched;c.networkChanged(false);release();await work
+  assert(c.snapshot().pendingCommand);assert.equal(c.snapshot().domain,undefined)
+  c.networkChanged(true);await waitIdle(c)
+  assert(c.snapshot().pendingCommand)
+  const requests=()=>history.filter(x=>x.p.endsWith('/booking-requests'))
+  assert.equal(requests().length,1)
+  await c.retryCommand()
+  assert.equal(requests().length,2)
+  assert.equal(requests()[0].init.headers['Idempotency-Key'],requests()[1].init.headers['Idempotency-Key'])
+  assert.deepEqual(requests()[0].body,requests()[1].body)
+  assert.equal(c.snapshot().pendingCommand,false)
+})
+test('B08-02 late read after offline signal never republishes stale data and logout is local-first',async()=>{
+  const {c,data,history}=mock('patient','web')
+  data.contexts=[{id:uuid(2),role:'P',label:'Synthetic P',workspaceId:uuid(70),recordId:fixtureAppt.recordId}]
+  await c.restore();await c.select(uuid(2))
+  let dispatched,release
+  const seen=new Promise(r=>dispatched=r),gate=new Promise(r=>release=r)
+  data.fail=async p=>{if(p.endsWith('/agenda')){dispatched();await gate;return json({items:[fixtureAppt]})}}
+  const work=c.domainRead({kind:'agenda',range});await seen
+  c.networkChanged(false);c.networkChanged(true);release();await work;await waitIdle(c)
+  assert.equal(c.snapshot().phase,'connected');assert.equal(c.snapshot().domain,undefined)
+  c.networkChanged(false)
+  const before=history.length
+  await c.logout()
+  assert(c.snapshot().logoutPending);assert(data.fence)
+  assert.equal(history.length,before)
+  c.networkChanged(true);await waitIdle(c)
+  assert(c.snapshot().logoutPending);assert.equal(c.snapshot().phase,'locked')
+  await c.logout();assert.equal(c.snapshot().phase,'signedOut');assert(!data.fence)
 })

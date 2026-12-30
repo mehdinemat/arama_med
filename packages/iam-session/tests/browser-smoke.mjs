@@ -91,6 +91,20 @@ try{
     await page.getByRole('button',{name:'دریافت تقویم'}).click()
     await page.getByText(/نوبت Synthetic service/).waitFor()
     assert.equal(await page.getByText('Fixture patient record label',{exact:false}).count(),role==='P'?0:1)
+    // The real browser offline/online events must hide all scoped data and not dispatch writes.
+    const beforeOffline=requests
+    await ctx.setOffline(true)
+    await page.getByText('ارتباط قطع است؛ داده‌ها پنهان شده‌اند. هیچ درخواست جدیدی ارسال نمی‌شود.',{exact:true}).waitFor()
+    assert.equal(await page.getByText(/نوبت Synthetic service/).count(),0)
+    assert.equal(await page.getByRole('button',{name:'دریافت تقویم'}).count(),0)
+    assert.equal(requests,beforeOffline)
+    await ctx.setOffline(false)
+    await allowed.waitFor()
+    await page.getByRole('button',{name:'دریافت تقویم'}).waitFor()
+    assert.equal(mutations,0)
+    assert.equal(await page.getByText(/نوبت Synthetic service/).count(),0)
+    await page.getByRole('button',{name:'دریافت تقویم'}).click()
+    await page.getByText(/نوبت Synthetic service/).waitFor()
     const label=role==='P'?'درخواست لغو این نوبت':clinic?'ثبت ورود بیمار':'تأیید نوبت'
     if(role==='P')assert.equal(await page.getByRole('button',{name:'تأیید نوبت',exact:true}).count(),0)
     if(clinic)assert.equal(await page.getByRole('button',{name:'شروع جلسه بالینی',exact:true}).count(),0)
@@ -114,6 +128,7 @@ try{
       await page.getByRole('button',{name:'ثبت نقدی نمونه'}).click()
       await page.getByText('دریافت حضوری آزمایشی ثبت شد.',{exact:true}).waitFor();assert.equal(checkoutMutations,1)
     }else{
+      await page.getByRole('button',{name:'پیام و اعلان',exact:true}).click()
       await page.getByRole('button',{name:'پرونده‌های دارای مجوز گفت‌وگو'}).click()
       await page.getByRole('button',{name:'پرونده '+id(41).slice(-8)}).click()
       await page.getByRole('button',{name:'طرف‌های مجاز'}).click()
@@ -122,11 +137,12 @@ try{
       await page.getByRole('button',{name:'ارسال پیام آزمایشی'}).click()
       await page.getByText('پیام آزمایشی در سرور ثبت شد.',{exact:true}).waitFor();assert.equal(comMutations,2)
     }
+    await page.getByRole('button',{name:'پیام و اعلان',exact:true}).click()
     await page.getByRole('button',{name:'اعلان‌ها',exact:true}).click()
     await page.getByRole('button',{name:'ثبت خواندن اعلان'}).click()
     await page.getByText('اعلان خوانده شد.',{exact:true}).waitFor()
     await page.getByRole('button',{name:'خروج',exact:true}).click()
     await page.getByLabel('شناسه آزمایشی').waitFor()
-    await ctx.close();console.log(app+': demo / insecure gate / fixture login / role filtering / select / agenda / role-specific command / checkout or COM / notification / logout PASS')
+    await ctx.close();console.log(app+': demo / insecure gate / fixture login / role filtering / select / offline-lock / online-read-only / agenda / role-specific command / checkout or COM / notification / logout PASS')
   }
 }finally{await browser.close()}

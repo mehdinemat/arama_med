@@ -43,7 +43,7 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
         with:
@@ -60,6 +60,14 @@ jobs:
       - run: pnpm iam:test
       - run: pnpm --filter @arama/patient build
       - run: pnpm --filter @arama/therapist build
+      - name: Install and build independent Expo clinic
+        shell: bash
+        run: |
+          set -eu
+          cd apps/clinic
+          npm ci --no-audit --no-fund
+          npm test
+          EXPO_NO_TELEMETRY=1 CI=1 ./node_modules/.bin/expo export --platform web --output-dir "$RUNNER_TEMP/arama-clinic-web"
       - run: pnpm backend:typecheck
       - name: Run migration and synthetic IAM tests on disposable PostgreSQL 17
         shell: bash
@@ -82,6 +90,7 @@ jobs:
           fi
           test -x "$browser"
           export ARAMA_TEST_BROWSER_BINARY="$browser"
+          export ARAMA_TEST_CLINIC_WEB_DIR="$RUNNER_TEMP/arama-clinic-web"
           pnpm iam:browser
           ARAMA_TEST_ADMIN_URL="postgresql://arama_local_admin:$admin@127.0.0.1:55432/arama_test" ARAMA_TEST_MIGRATION_URL="postgresql://arama_migrator:$migrator@127.0.0.1:55432/arama_test" ARAMA_TEST_PROBE_URL="postgresql://arama_probe:$probe@127.0.0.1:55432/arama_test" pnpm backend:test
       - name: Remove disposable CI database
