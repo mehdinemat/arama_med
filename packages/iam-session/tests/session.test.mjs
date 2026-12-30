@@ -943,3 +943,63 @@ test('B08-05f patient can read published prescription fixture links but cannot c
  const n=history.filter(x=>x.p.endsWith('/attachment-links')).length
  await c.domainRead({kind:'attachmentList',parentKind:'prescription_item',parentId:uuid(99)});assert.equal(history.filter(x=>x.p.endsWith('/attachment-links')).length,n)
 })
+test('B08-05g provider assignment uses only candidates from current service, reviewed exact payload and opaque journal',async()=>{
+ const {c,data,login,history,records}=mock('clinic');const ctx={id:uuid(6),role:'M',label:'Synthetic manager',workspaceId:uuid(70)};data.contexts=[ctx]
+ const svc={...fixtureService,active:true,revision:'1'},candidate={id:uuid(92),practitionerId:fixtureAppt.practitioner.id,label:'Synthetic practitioner'}
+ data.fail=(p,init,b)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/services/admin'))return json({items:[svc]})
+  if(p.endsWith('/provider-candidates'))return json({items:[candidate]})
+  if(p.endsWith('/providers')&&init.method==='POST'){
+   assert.equal(b.membershipId,candidate.id);assert.equal(b.practitionerId,candidate.practitionerId);assert.equal(b.siteId,fixtureSite.id)
+   assert.equal(JSON.parse(records.get(account.id)).kind,'assignProvider');assert(!records.get(account.id).includes(b.membershipId))
+   return json({id:uuid(93),revision:'1',serviceId:svc.id,...b})
+  }
+ }
+ await c.restore();await login();await c.select(ctx.id)
+ const read=(kind,extra={})=>c.domainRead({kind,...extra})
+ const load=async()=>{await read('sites');await read('site',{id:fixtureSite.id});await read('adminServices');await read('adminService',{id:svc.id});await read('providerCandidates')}
+ await load();await read('providerAssignReview',{id:uuid(99)});assert(!c.snapshot().domain?.adminReview)
+ await load();await read('providerAssignReview',{id:candidate.id});assert.equal(c.snapshot().domain.adminReview.label,candidate.label)
+ assert(!history.some(x=>x.p.endsWith('/providers')&&x.init.method==='POST'))
+ await c.domainMutate({kind:'providerAssignReviewed'});assert(c.snapshot().domain.receipt.includes('انتساب'));assert(!records.size);assert(!c.snapshot().domain.providerCandidates)
+})
+test('B08-05g reviewed reschedule blocks conflicts, submits complete exact set and validates actual results',async()=>{
+ const {c,data,login,history,records}=mock('clinic');const ctx={id:uuid(5),role:'R',label:'Synthetic reception',workspaceId:uuid(70)};data.contexts=[ctx]
+ const a={...fixtureAppt,seriesId:uuid(91),seriesRevision:'2'},b={...a,id:uuid(92),startsAt:'2027-01-10T09:00:00+03:30',endsAt:'2027-01-10T09:45:00+03:30',localDate:'2027-01-10'}
+ const appointmentList=[a,b],items=appointmentList.map(x=>({id:x.id,revision:x.revision,startsAt:x.startsAt,endsAt:x.endsAt,proposedStartsAt:new Date(Date.parse(x.startsAt)+3600000).toISOString(),proposedEndsAt:new Date(Date.parse(x.endsAt)+3600000).toISOString()}))
+ const window={startsAt:items[0].proposedStartsAt,endsAt:items[0].proposedEndsAt};let eligible=false
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/agenda'))return json({items:appointmentList})
+  if(p.endsWith('/availability/preview'))return json({advisory:true,windows:[window]})
+  if(p.endsWith('/series-reschedule-impact')){assert.equal(body.seriesRevision,'2');assert.equal(body.revision,a.revision);return json({advisory:true,canApply:eligible,targetId:a.id,seriesId:a.seriesId,revision:a.revision,seriesRevision:'2',scope:body.scope,items})}
+  if(p.endsWith('/reschedule')){assert.deepEqual(body.reviewedIds,[a.id,b.id]);assert.equal(JSON.parse(records.get(account.id)).kind,'schReschedule');return json({items:appointmentList.map((x,j)=>({...x,revision:'8',seriesRevision:'3',startsAt:items[j].proposedStartsAt,endsAt:items[j].proposedEndsAt}))})}
+ }
+ await c.restore();await login();await c.select(ctx.id);const range={from:'2027-01-03',to:'2027-01-10'}
+ const load=async()=>{await c.domainRead({kind:'agenda',range});await c.domainRead({kind:'preview',purpose:'reschedule',targetId:a.id,duration:45,range});await c.domainRead({kind:'seriesRescheduleReview',startsAt:window.startsAt,scope:'all'})}
+ await load();assert.equal(c.snapshot().domain.adminReview.impact.canApply,false);await c.domainMutate({kind:'seriesRescheduleReviewed'});assert(!history.some(x=>x.p.endsWith('/reschedule')))
+ eligible=true;await load();assert.equal(c.snapshot().domain.adminReview.impact.items.length,2)
+ await c.domainMutate({kind:'seriesRescheduleReviewed'});assert(c.snapshot().domain.receipt.includes('2'));assert(!records.size);assert(!c.snapshot().domain.agenda)
+})
+test('B08-05g new conversation message attaches accepted fixture atomically with no separate link, masked links permitted',async()=>{
+ const {c,data,login,history,records}=mock('patient');const ctx={id:uuid(2),role:'P',label:'Synthetic patient',workspaceId:uuid(70),recordId:fixtureAppt.recordId};data.contexts=[ctx]
+ const cc={id:uuid(91)},cv={id:uuid(92),revision:'1',state:'active',title:'Synthetic conversation'},assetId=uuid(93),bytes=new TextEncoder().encode('ARAMA SYNTHETIC FIXTURE')
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/conversation-cases'))return json({items:[cc]})
+  if(p.endsWith('/conversations'))return json({items:[cv]})
+  if(p.endsWith('/messages')&&init.method==='GET')return json({items:[]})
+  if(p.endsWith('/attachments')){assert.deepEqual(body,{parentKind:'conversation',parentId:cv.id,expectedBytes:bytes.length,mime:'text/plain'});return json({assetId,state:'pending',uploadPath:'/v1/attachments/'+assetId+'/content',expiresAt:'2027-01-03T00:00:00Z'})}
+  if(p.endsWith('/attachments/'+assetId+'/content')){assert.deepEqual(new Uint8Array(body),bytes);return json({id:assetId,revision:'2',state:'accepted'})}
+  if(p.endsWith('/messages')&&init.method==='POST'){assert.deepEqual(body,{assetIds:[assetId],body:'Synthetic attached message'});assert.equal(JSON.parse(records.get(account.id)).kind,'comMessageSend');assert(!records.get(account.id).includes(assetId));assert(!records.get(account.id).includes(body.body));return json({id:uuid(94),kind:'media',mine:true,senderLabel:'Synthetic',sentAt:'2027-01-03T00:00:00Z',body:body.body})}
+ }
+ await c.restore();await login();await c.select(ctx.id)
+ const read=(kind,extra={})=>c.domainRead({kind,...extra})
+ await read('talkCases');await read('talkCase',{id:cc.id});await read('conversation',{id:cv.id});await read('assetMessageStart');await read('assetCreateReview');await c.domainMutate({kind:'assetCreateReviewed'})
+ await read('assetUpload');assert.equal(c.snapshot().domain.attachments.asset.state,'accepted')
+ await read('assetLinkReview');assert(!c.snapshot().domain?.adminReview);assert(!history.some(x=>x.p.endsWith('/links')))
+ // A failed scope review clears transient data. Restart from server projection.
+ await read('talkCases');await read('talkCase',{id:cc.id});await read('conversation',{id:cv.id});await read('assetMessageStart');await read('assetCreateReview');await c.domainMutate({kind:'assetCreateReviewed'});await read('assetUpload')
+ await read('assetMessageReview',{body:'Synthetic attached message'});assert.equal(c.snapshot().domain.adminReview.kind,'messageAsset')
+ assert(!history.some(x=>x.p.endsWith('/messages')&&x.init.method==='POST'))
+ await c.domainMutate({kind:'messageAssetReviewed'});assert(c.snapshot().domain.receipt.includes('هم‌زمان'));assert(!records.size);assert(!c.snapshot().domain.attachments);assert(!history.some(x=>x.p.endsWith('/links')))
+})

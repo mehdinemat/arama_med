@@ -10,11 +10,13 @@ try{
     const clinic=app==='clinic'
     const html=await readFile(clinic?resolve(clinicDir,'index.html'):new URL('../../../apps/'+app+'/dist/Arama'+(app==='patient'?'-Patient':'')+'.html',import.meta.url),'utf8')
     const ctx=await browser.newContext({serviceWorkers:'block'})
-    const page=await ctx.newPage();let logged=false,requests=0,mutations=0,checkoutMutations=0,comMutations=0,adminMutations=0,assetMutations=0,catalogMutations=0,shareMutations=0,showSecond=false
+    const page=await ctx.newPage();let logged=false,requests=0,mutations=0,checkoutMutations=0,comMutations=0,adminMutations=0,assetMutations=0,catalogMutations=0,shareMutations=0,seriesMutations=0,showSecond=false
     const site={id:id(5),revision:'1',name:'Synthetic site',timezone:'Asia/Tehran',locationType:'physical'}
     const service={id:id(6),name:'Synthetic service',modality:'in_person',durationsMinutes:[45]}
     const practitioner={id:id(7),displayName:'Synthetic practitioner',profession:'occupational_therapy',specialties:[],revision:'1'}
-    const appointment={id:id(8),revision:'2',site,service,practitioner,recordId:id(9),startsAt:'2027-01-03T09:00:00+03:30',endsAt:'2027-01-03T09:45:00+03:30',timezone:'Asia/Tehran',localDate:'2027-01-03',state:'scheduled',...(role==='P'?{}:{patientDisplayName:'Fixture patient record label'})}
+    const appointment={id:id(8),revision:'2',site,service,practitioner,recordId:id(9),startsAt:'2027-01-03T09:00:00+03:30',endsAt:'2027-01-03T09:45:00+03:30',timezone:'Asia/Tehran',localDate:'2027-01-03',state:'scheduled',...(role==='R'?{seriesId:id(82),seriesRevision:'1'}:{}),...(role==='P'?{}:{patientDisplayName:'Fixture patient record label'})}
+    const seriesSlot={startsAt:'2027-01-03T10:00:00+03:30',endsAt:'2027-01-03T10:45:00+03:30'}
+    const seriesItem={id:appointment.id,revision:appointment.revision,startsAt:appointment.startsAt,endsAt:appointment.endsAt,proposedStartsAt:seriesSlot.startsAt,proposedEndsAt:seriesSlot.endsAt}
     const shift={id:id(61),revision:'4',siteId:site.id,practitionerId:practitioner.id,weekday:7,localStart:'09:00',localEnd:'12:00',effectiveFrom:'2027-01-03'}
     const member={id:id(62),revision:'3',workspaceId:id(10),displayName:'Synthetic clinician',status:'active',siteIds:[site.id]}
     const exception={id:id(63),revision:'2',siteId:site.id,practitionerId:practitioner.id,kind:'break',startsAt:'2027-01-03T09:00:00+03:30',endsAt:'2027-01-03T10:00:00+03:30'}
@@ -55,6 +57,11 @@ try{
       else if(path.endsWith('/followups')){assert.equal(role,'T');value={items:[]}}
       else if(path.endsWith('/me/practitioner-profile')){assert.equal(role,'T');value=practitioner}
       else if(path.endsWith('/practitioners/'+practitioner.id)&&r.request().method()==='PATCH'){assert.equal(role,'T');assert.deepEqual(r.request().postDataJSON(),{profession:practitioner.profession,specialties:['Synthetic specialty']});catalogMutations++;value={...practitioner,revision:'2',specialties:['Synthetic specialty']}}
+      else if(path.endsWith('/provider-candidates')){assert.equal(role,'M');value={items:[{id:member.id,practitionerId:practitioner.id,label:practitioner.displayName}]}}
+      else if(path.endsWith('/providers')&&r.request().method()==='POST'){assert.equal(role,'M');const b=r.request().postDataJSON();assert.equal(b.practitionerId,practitioner.id);assert.equal(b.membershipId,member.id);assert.equal(b.siteId,site.id);catalogMutations++;value={id:id(83),revision:'1',serviceId:service.id,...b}}
+      else if(path.endsWith('/availability/preview')){assert.equal(role,'R');value={advisory:true,windows:[seriesSlot]}}
+      else if(path.endsWith('/series-reschedule-impact')){assert.equal(role,'R');const b=r.request().postDataJSON();assert.equal(b.scope,'all');assert.equal(b.seriesRevision,'1');value={advisory:true,canApply:true,targetId:appointment.id,seriesId:appointment.seriesId,revision:appointment.revision,seriesRevision:'1',scope:'all',items:[seriesItem]}}
+      else if(path.endsWith('/reschedule')){assert.equal(role,'R');const b=r.request().postDataJSON();assert.deepEqual(b.reviewedIds,[appointment.id]);assert.equal(b.scope,'all');seriesMutations++;value={items:[{...appointment,...seriesSlot,revision:'3',seriesRevision:'2'}]}}
       else if(path.endsWith('/services/admin')){assert.equal(role,'M');value={items:[{...service,active:true,revision:'1'}]}}
       else if(path.endsWith('/services/'+service.id+'/impact')){assert.equal(role,'M');value={advisory:true,canApply:true,affectedCount:0,appointmentIds:[],truncated:false,revision:'1',hasPendingRequests:false}}
       else if(path.endsWith('/services/'+service.id)&&r.request().method()==='PATCH'){assert.equal(role,'M');assert.deepEqual(r.request().postDataJSON(),{name:'Synthetic renamed browser service',durationsMinutes:[45],active:true});catalogMutations++;value={...service,name:'Synthetic renamed browser service',active:true,revision:'2'}}
@@ -71,7 +78,7 @@ try{
       else if(path.endsWith('/invitations')){assert.equal(role,'M');assert.deepEqual(r.request().postDataJSON(),{recipient:'fixture-browser-staff',role:'R',siteIds:[site.id],actionIds:['workspace.read']});adminMutations++;value=invite}
       else if(path.endsWith('/invitations/'+invite.id+'/revoke')){assert.equal(role,'M');adminMutations++;value={id:invite.id}}
       else if(path.endsWith('/attachment-links')){assert.equal(role,'T');assert.equal(u.searchParams.get('parentId'),id(9));value={items:[]}}
-      else if(path.endsWith('/attachments')&&r.request().method()==='POST'){assert.equal(role,'T');assert.deepEqual(r.request().postDataJSON(),{parentKind:'record',parentId:id(9),expectedBytes:fixtureBody.length,mime:'text/plain'});assetMutations++;value={assetId,state:'pending',uploadPath:'/v1/attachments/'+assetId+'/content',expiresAt:'2027-01-03T00:00:00Z'}}
+      else if(path.endsWith('/attachments')&&r.request().method()==='POST'){assert.equal(role,'T');assert.deepEqual(r.request().postDataJSON(),{parentKind:assetMutations===4?'conversation':'record',parentId:assetMutations===4?id(43):id(9),expectedBytes:fixtureBody.length,mime:'text/plain'});assetMutations++;value={assetId,state:'pending',uploadPath:'/v1/attachments/'+assetId+'/content',expiresAt:'2027-01-03T00:00:00Z'}}
       else if(path.endsWith('/attachments/'+assetId+'/content')){assert.equal(role,'T');assert.equal(r.request().method(),'PUT');assert.deepEqual(r.request().postDataBuffer(),fixtureBody);assetMutations++;value={id:assetId,revision:'2',state:'accepted'}}
       else if(path.endsWith('/attachments/'+assetId+'/links')){assert.equal(role,'T');assert.deepEqual(r.request().postDataJSON(),{parentKind:'record',parentId:id(9)});assetMutations++;value=link}
       else if(path.endsWith('/attachment-links/'+link.id+'/content')){assert.equal(role,'T');return r.fulfill({body:fixtureBody,contentType:'application/octet-stream'})}
@@ -110,7 +117,7 @@ try{
       else if(path.endsWith('/conversation-cases')){assert.equal(role,'T');value={items:[{id:id(41)}]}}
       else if(path.endsWith('/conversation-peers'))value={items:[{id:id(42),role:'P',label:'Fixture peer'}]}
       else if(path.endsWith('/conversations')){if(r.request().method()==='GET')value={items:[]};else{assert.deepEqual(r.request().postDataJSON(),{peerContextId:id(42)});comMutations++;value={id:id(43),revision:'1',state:'active',title:'Fixture peer'}}}
-      else if(path.endsWith('/messages')){assert.equal(r.request().postDataJSON().body,'Synthetic browser message');comMutations++;value={id:id(44),senderLabel:'Fixture therapist',sentAt:'2027-01-03T08:00:00Z',mine:true,kind:'text',body:'Synthetic browser message',attachmentLinkIds:[]}}
+      else if(path.endsWith('/messages')){const b=r.request().postDataJSON();assert.equal(b.body,'Synthetic browser message');comMutations++;if(b.assetIds)assert.deepEqual(b.assetIds,[assetId]);value={id:id(44),senderLabel:'Fixture therapist',sentAt:'2027-01-03T08:00:00Z',mine:true,kind:b.assetIds?'media':'text',body:'Synthetic browser message',attachmentLinkIds:b.assetIds?[link.id]:[]}}
       else if(path==='/v1/notifications')value={items:[{id:id(50),category:'message.new'}]}
       else if(path.includes('/notifications/')&&path.endsWith('/read')){comMutations++;value={ok:true}}
       else if(path.endsWith('/logout')){logged=false;value={ok:true}}
@@ -229,6 +236,14 @@ try{
       await page.getByLabel('متن پیام آزمایشی؛ بدون اطلاعات واقعی').fill('Synthetic browser message')
       await page.getByRole('button',{name:'ارسال پیام آزمایشی'}).click()
       await page.getByText('پیام آزمایشی در سرور ثبت شد.',{exact:true}).waitFor();assert.equal(comMutations,2)
+      await page.getByRole('button',{name:'ساخت پیام جدید با پیوست نمونه',exact:true}).click()
+      await page.getByRole('button',{name:'مرور ایجاد فایل نمونه',exact:true}).click()
+      await page.getByRole('button',{name:'تأیید تغییر پیوست',exact:true}).click()
+      await page.getByRole('button',{name:'ارسال محتوای ثابت نمونه',exact:true}).click()
+      await page.getByRole('button',{name:'مرور ارسال پیام و فایل نمونه',exact:true}).click()
+      assert.equal(comMutations,2)
+      await page.getByRole('button',{name:'تأیید ارسال یکجای پیام و فایل',exact:true}).click()
+      await page.getByText('پیام و پیوست نمونه هم‌زمان در سرور ثبت شد. تاریخچه را تازه کنید.',{exact:true}).waitFor();assert.equal(comMutations,3);assert.equal(assetMutations,6)
     }
     if(role==='T'){
       await page.getByRole('button',{name:'مراجعان و شعبه',exact:true}).click()
@@ -313,6 +328,23 @@ try{
       assert.equal(catalogMutations,0)
       await page.getByRole('button',{name:'تأیید و ثبت تغییر',exact:true}).click()
       await page.getByText('خدمت ثبت شد؛ کاتالوگ را تازه دریافت کنید.',{exact:true}).waitFor();assert.equal(catalogMutations,1)
+      await page.getByRole('button',{name:'دریافت کاتالوگ مدیریتی',exact:true}).click()
+      await page.getByRole('button',{name:service.name+' · فعال',exact:true}).click()
+      await page.getByRole('button',{name:'درمانگران واجد شرایط انتساب',exact:true}).click()
+      await page.getByRole('button',{name:'مرور انتساب '+practitioner.displayName,exact:true}).click()
+      assert.equal(catalogMutations,1)
+      await page.getByRole('button',{name:'تأیید انتساب درمانگر',exact:true}).click()
+      await page.getByText('انتساب درمانگر ثبت شد؛ فهرست را دوباره دریافت کنید.',{exact:true}).waitFor();assert.equal(catalogMutations,2)
+    }else if(role==='R'){
+      await page.getByRole('button',{name:'نوبت‌ها',exact:true}).click()
+      await page.getByRole('button',{name:'دریافت تقویم',exact:true}).click()
+      await page.getByRole('button',{name:'بررسی زمان جایگزین',exact:true}).click()
+      await page.getByRole('button',{name:/مرور تغییر همه آینده سری/}).click()
+      await page.getByText('مرور تغییر سری (هنوز ثبت نشده)',{exact:true}).waitFor()
+      assert.equal(seriesMutations,0)
+      await page.getByRole('button',{name:'تأیید تغییر همه نوبت‌های بررسی‌شده',exact:true}).click()
+      await page.getByText('تغییر 1 نوبت سری در سرور ثبت شد؛ تقویم را دوباره دریافت کنید.',{exact:true}).waitFor()
+      assert.equal(seriesMutations,1)
     }else if(role==='P'){
       await page.getByRole('button',{name:'برنامه و تمرین',exact:true}).click()
       await page.getByRole('button',{name:'یادداشت‌های اشتراک‌گذاری‌شده با من',exact:true}).click()

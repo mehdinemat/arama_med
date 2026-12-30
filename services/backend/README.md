@@ -153,3 +153,7 @@ No schema or contract changes. The fixture launcher smoke now publishes a privat
 ### B08-05c: charge receipt projection (synthetic only)
 
 [M025 and guided receipt workflows](../../docs/backend/B08-05c-FINANCE-RECEIPTS.md). Upgrade the API and typed clients together; charge receipt list now supplies movement kind, server business date, current charge revision and source/cap projections. Immutable receipt endpoints and write policy remain unchanged. No real payment provider.
+
+### B08-05g: provider assignment, series reschedule and atomic fixture message attachment
+
+[Migration M029, discovery and P0 inventory](../../docs/backend/B08-05g-PROVIDER-SERIES-COM.md). Upgrade API and generated clients together. Candidate discovery uses current assignment authorization, reviewed series impact is advisory, and reviewedIds guards the exact set in the mutation; no new grants. Conversation fixture attachment uses the existing atomic message transaction. 170 operations; no PSP, real upload, export or deployment.

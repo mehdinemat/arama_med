@@ -275,6 +275,13 @@
     },
     {
       "method": "POST",
+      "path": "/appointments/{id}/series-reschedule-impact",
+      "operationId": "seriesRescheduleImpact",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
       "path": "/appointments/{id}/reschedule",
       "operationId": "scheduleReschedule",
       "b05": "post_appointments_appointmentId_reschedule",
@@ -648,6 +655,13 @@
       "method": "POST",
       "path": "/service-providers/{id}/revoke",
       "operationId": "providerRevoke",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/services/{id}/provider-candidates",
+      "operationId": "providerCandidates",
       "b05": null,
       "status": "implemented-added"
     },

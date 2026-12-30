@@ -2,7 +2,9 @@
 
 **وضعیت: ۳۰ دسامبر ۲۰۲۶ · B01–B05 تاییدشده؛ B06-01/02 و B06-03a/b/c تکمیل synthetic و push تاییدشده؛ B06-04a/b/c ظرفیت، درخواست/تغییر/حضور و encounter و مدیریت تقویم/کاتالوگ آزمون شده‌اند؛ SCH در حدود synthetic تحویل شد؛ B06-05a هسته CARE (M018) شامل هدف، بانک تمرین نسخه‌دار، برنامه/رخداد، outcome، پیشرفت و note/share اجرا شد. B06-05b هسته COM (M019) شامل گفت‌وگو، فایل آزمایشی، پیگیری، اعلان/یادآور و outbox آزمون شد. B06-06a FIN core (M020) تعرفه/quote/charge/ledger/refund/correction/cash close synthetic آزمون شد. B06-06b OPS core (M021) worker/lease/expiry/refresh و بازیابی محدود آزمون شد. B06-07 قرارداد اجرایی ۱۵۰ operation و typed client، ۷۰ تست backend/PG/browser و ۷ تست client پاس؛ browser E2E محلی تکمیل. مالک B07-01 را تایید کرد؛ IAM پنج کلاینت پیاده‌سازی شد؛ ۸ آزمون مستقل، ۷۱/۷۱ HTTP/PG/browser، ۳ smoke وب، Metro دو Android و Expo web build پاس؛ گیت device و launcher محلی/CI remote باز است. policy تولید باز. B07-02 با تایید مالک: پنل core SCH/CARE پنج کلاینت، M022 و ۱۵۳ operation؛ ۷۱/۷۱ PG/HTTP، ۱۱/۱۱ unit و ۳ smoke وب؛ شواهد و گیت‌های باقی‌مانده در سند B07-02. مالک D11 را تغییر داد و B07-03 را تایید کرد: checkout synthetic کلینیک/مطب مستقل + COM/FIN/OPS core، M023 و ۱۶۳ عملیات، ۷۲/۷۲ PG/HTTP/browser، ۱۳/۱۳ unit و ۳/۳ smoke؛ شواهد و محدودیت‌ها در سند B07-03.**
 
-**آخرین وضعیت (B08-05f local):** مالک ادامه را تایید کرد؛ [کاتالوگ، سری رزرو، اشتراک یادداشت و پیوست درمان](B08-05f-CATALOG-SERIES-SHARING.md)، M028 و سه GET محدود، ۱۶۸ operation، ۷۹/۷۹ backend، ۱۶۸/۱۶۸ wire، ۶۶/۶۶ unit، چهار نقش browser، سه web build و دو Metro Android bundle؛ سردبازیابی ۲۸ migration موفق. Export P1 طراحی گیت شد و فعال نشده؛ PSP واقعی معوق. B08-05g پیشنهادی: assignment، مرور reschedule سری، پیوست در ایجاد پیام و inventory P0؛ سپس B08-06. گیت device/CI/امنیت مستقل باز.
+**آخرین وضعیت (B08-05g local):** مالک ادامه را تایید کرد؛ [انتساب درمانگر، مرور تغییر سری، پیام+پیوست و inventory P0](B08-05g-PROVIDER-SERIES-COM.md)، M029، ۱۷۰ operation، ۷۹/۷۹ backend، ۱۷۰/۱۷۰ wire، ۶۹/۶۹ unit، ۴/۴ browser smoke، سه web build و دو Metro Android bundle، بازیابی سرد ۲۹ migration. PSP و export P1 فعال نشده‌اند. B08-06a پیشنهادی: رفع شکاف‌های اولویت‌دار P0 از inventory (identity/review/patient lifecycle/permissions)؛ سپس independent security/device/CI/staging/soak. هنوز آماده تولید نیست.
+
+**مرحله پیشین (B08-05f local):** مالک ادامه را تایید کرد؛ [کاتالوگ، سری رزرو، اشتراک یادداشت و پیوست درمان](B08-05f-CATALOG-SERIES-SHARING.md)، M028 و سه GET محدود، ۱۶۸ operation، ۷۹/۷۹ backend، ۱۶۸/۱۶۸ wire، ۶۶/۶۶ unit، چهار نقش browser، سه web build و دو Metro Android bundle؛ سردبازیابی ۲۸ migration موفق. Export P1 طراحی گیت شد و فعال نشده؛ PSP واقعی معوق. B08-05g پیشنهادی: assignment، مرور reschedule سری، پیوست در ایجاد پیام و inventory P0؛ سپس B08-06. گیت device/CI/امنیت مستقل باز.
 
 **مرحله پیشین (B08-05e local):** مالک ادامه را تأیید کرد؛ [استثنای تقویم، عضویت و فایل نمونه](B08-05e-CALENDAR-MEMBERSHIP-ASSETS.md)، M027 و review/recovery، ۱۶۵ operation بدون تغییر، ۷۹/۷۹ backend، ۱۶۵/۱۶۵ wire، ۶۱/۶۱ unit و ۴/۴ browser mock، سه web build و دو Metro Android bundle. Export P1 قرارداد اجرایی ندارد و معوق، PSP واقعی جدا. B08-05f پیشنهادی برای تصمیم export و باقی‌مانده مسیرهای UI؛ گیت device/CI/امنیت مستقل باز.
 
@@ -55,6 +57,7 @@
 | ۳۱ | [B08-05d admin/care](B08-05d-ADMIN-CARE.md) | شیفت، تفویض محدود، ویرایش و تمدید درمان؛ M026 |
 | ۳۲ | [B08-05e calendar/membership/assets](B08-05e-CALENDAR-MEMBERSHIP-ASSETS.md) | استثنا، block، دعوت/revoke و فایل fixture؛ M027 |
 | ۳۳ | [B08-05f catalog/series/sharing](B08-05f-CATALOG-SERIES-SHARING.md) | کاتالوگ، پروفایل، سری، گزیده و پیوست درمان؛ M028؛ export P1 طراحی/معوق |
+| ۳۴ | [B08-05g provider/series/COM](B08-05g-PROVIDER-SERIES-COM.md) | انتساب کاتالوگ، preview سری، پیام+فایل نمونه، inventory P0 و گیت بعدی؛ M029 |
 
 در صورت نیاز به جزئیات تجربه کاربری، از مستندات لینک‌شده در README ریشه و [قرارداد قدیمی پیشنهادی API](../API_SPEC.md) و سورس واقعی استفاده کنید. در تعارض، نیازمندی/تصمیم تاییدشده و طراحی جدید مقدم بر mock یا پیشنهاد تاریخی است. هر تعارض حل‌نشده را ثبت کنید؛ حدس را به تصمیم تاییدشده تبدیل نکنید.
 
@@ -106,19 +109,21 @@
 | B08-05d | مالک تایید کرد؛ [شیفت، اعضا و ویرایش/تمدید برنامه](B08-05d-ADMIN-CARE.md)، M026، local synthetic |
 | B08-05e | مالک تایید کرد؛ [تقویم، عضویت و فایل نمونه](B08-05e-CALENDAR-MEMBERSHIP-ASSETS.md)، M027 local؛ export P1 معوق |
 | B08-05f | تایید مالک؛ [کاتالوگ، سری، اشتراک و فایل](B08-05f-CATALOG-SERIES-SHARING.md) M028؛ ۱۶۸ wire و ۷۹/۷۹ backend |
-| B08-05g | پیشنهادی: assignment، reschedule سری، پیوست هنگام ارسال و inventory P0؛ export P1 مستقل |
+| B08-05g | تایید مالک؛ [انتساب، سری، پیام+پیوست و inventory P0](B08-05g-PROVIDER-SERIES-COM.md)، M029، ۱۷۰ wire و ۷۹/۷۹ backend |
+| B08-06a | پیشنهادی: بستن شکاف‌های P0 اولویت‌دار در inventory و مرور AT؛ export P1/PSP مستقل |
+| B08-06b | پیشنهادی پس از رفع شکاف‌های P0: security/device/CI/staging/soak |
 
 ## ۴. تصمیم‌های ضروری برای حفظ
 
 - یک بک‌اند و منبع حقیقت مشترک برای سه نقش و نسخه‌های وب؛ دید هر کلاینت متفاوت است، نه سه دیتابیس جدا.
-- کاردرمانگر مستقل workspace شخصی دارد: می‌تواند مراجع شخصی بدون کلینیک تعریف کند، پرونده درمانی ایجاد کند، وقت خصوصی و برنامه/پیگیری داشته باشد؛ کلینیک فقط الگوی آزاد/اشغال مجاز (بدون نام، تشخیص و جزییات) را می‌بیند. مالکیت پرونده و رابطه فعال تعیین‌کننده دسترسی‌اند. صورت‌حساب مستقل خارج از P0 است.
+- کاردرمانگر مستقل workspace شخصی دارد: می‌تواند مراجع شخصی بدون کلینیک تعریف کند، پرونده درمانی ایجاد کند، وقت خصوصی و برنامه/پیگیری داشته باشد؛ کلینیک فقط الگوی آزاد/اشغال مجاز (بدون نام، تشخیص و جزییات) را می‌بیند. مالکیت پرونده و رابطه فعال تعیین‌کننده دسترسی‌اند. checkout مستقل P self طبق تصمیم متاخر D11/B07-03 در P0 synthetic است؛ تسویه گسترده و PSP واقعی همچنان معوق.
 - پرونده اداری، پرونده بالینی، هویت و روابط مجاز جدا؛ همراه فقط رابطه معتبر و حداقل دسترسی لازم دارد. عضویت شعبه به تنهایی مجوز مطالعه بالینی نیست.
 - تقویم ظرفیت یک درمانگر میان تمام workspaceها را امن و تراکنشی کنترل می‌کند؛ تغییر درخواست نوبت با تغییر قطعی نوبت یکسان نیست.
 - نسخه تجویز منتشرشده، نتیجه ثبت‌شده، اصلاح قابل ردیابی و تاریخچه حسابرسی؛ نتیجه ناموجود معادل انجام‌نشده نیست.
 - مالی کلینیک در P0 دفتر عملیاتی قابل حسابرسی، دریافت/بازپرداخت و صندوق است؛ نه پردازش بانکی واقعی. سیاست‌های قیمت/مالیات/درصد و اصلاح هنوز به تایید دقیق نیاز دارند.
 - مبنای معماری B04: modular monolith TypeScript/NestJS/Fastify، PostgreSQL 17 و Kysely/pg، REST /v1 و OpenAPI، worker و outbox در DB، storage خصوصی و authorization server-side + RLS. Redis/Kafka/Kubernetes/microservices اولیه جزء طرح نیستند. این انتخاب با تایید ادامه مرحله مبنای طراحی B05 است؛ نسخه دقیق dependencies، policy gates و runtime tests در B06.
 
-## ۵. کار بعدی: B08-05g پیشنهادی پس از تایید مالک؛ B07-03P معوق
+## ۵. کار بعدی: B08-06a پیشنهادی پس از تایید مالک؛ B07-03P و export P1 معوق
 
 **گیت ورود:** B05 برای ورود به B06 تایید شد؛ B06-01 و B06-02 تحویل داده شده و مالک شروع B06-03 را تایید کرد؛ هسته و گردش‌های محدود B06-03a/b/c آزمون شده‌اند؛ رمز تماس synthetic و web HTTPS/CSRF سمت سرور و revoke آزمون شده؛ D03 واقعی و امنیت تولید گیت بازند؛ browser E2E پایه در B06-07 پاس شد. مالک شروع B06-04 را تایید کرد؛ B06-04a هسته نوبت‌دهی synthetic تحویل شد. مالک ادامه B06-04b را تایید کرد؛ بخش چرخه نوبت و encounter تحویل شد. مالک B06-04c را هم تایید کرد؛ مدیریت تقویم/کاتالوگ، تفویض SCH و expiry در M017 آزمون شده‌اند. D04 واقعی بسته است؛ expiry خودکار synthetic در M021 تکمیل شد. مالک شروع B06-05 را تایید کرد و بخش CARE core در [B06-05a](B06-05a-CARE-CORE.md) اجرا شد؛ مالک ادامه COM را تایید کرد و [B06-05b](B06-05b-COM-CORE.md) هسته COM را در M019 آزمود؛ مالک ادامه FIN را تایید کرد و [B06-06a](B06-06a-FIN-CORE.md) در M020 اجرا و آزمون شد؛ مالک ادامه OPS را تایید کرد و [B06-06b](B06-06b-OPS-CORE.md) در M021 اجرا و آزمون شد؛ مالک ادامه B06-07 را تایید کرد؛ قرارداد executable و typed client تکمیل شد. browser E2E synthetic در B06-07 پاس شد. بازیابی همه commandها، audit/read/support policy و routeهای غیرفعال B05 باز. D08–D11 فقط fixture policy، نه تولید. D07 conservative synthetic، window واقعی باز است؛ D12/D14/D15 و delivery/storage/scan تولید بازند. B05 شامل چهار سند، DDL مرجع، OpenAPI JSON، نگاشت ۷۲ مفهوم دامنه به ۷۹ جدول، ۸۳ action، ۵۵ معیار پذیرش و ۵۸۱ حالت پایه نقش است. تست ایستا ۹ مثال DTO پاس شد؛ این نتیجه جای اجرای SQL، full OpenAPI lint، unit/integration/security یا race tests نیست. فایل [contracts/README](contracts/README.md) دستور اعتبارسنجی را دارد. تمام test matrixها planned هستند.
 
@@ -155,7 +160,9 @@
 - [x] B08-05d local: [شیفت، اعضا و برنامه درمانی](B08-05d-ADMIN-CARE.md)، M026 و review/recovery.
 - [x] B08-05e local: [تقویم، عضویت، فایل نمونه](B08-05e-CALENDAR-MEMBERSHIP-ASSETS.md)، M027، export P1 معوق.
 - [x] B08-05f local: [کاتالوگ، سری، اشتراک یادداشت و پیوست](B08-05f-CATALOG-SERIES-SHARING.md)، M028؛ export P1 طراحی و معوق.
-- [ ] B08-05g پیشنهادی: انتساب، تغییر سری، پیوست در ایجاد پیام و جمع‌بندی inventory P0، سپس B08-06؛ تصمیم و گیت export P1 مستقل.
+- [x] B08-05g local: [انتساب، تغییر سری، پیوست در ایجاد پیام و inventory P0](B08-05g-PROVIDER-SERIES-COM.md)، M029.
+- [ ] B08-06a پیشنهادی: اولویت‌بندی/بستن P0 از inventory، identity/review/patient lifecycle و authority؛ بدون تغییر policy مصوب.
+- [ ] B08-06b پیشنهادی: independent security و device/CI/staging/soak، بعد از رفع شکاف‌های P0. PSP/export P1 گیت مستقل.
 
 **شرط خروج B06:** API و worker local عملیاتی با داده مصنوعی، migrations executable از صفر و upgrade، authorization default deny + race/rollback/ledger constraints و coverage مستند P0، OpenAPI/client تولیدشده، no real data/provider/deployment؛ موارد P1 و policyهای باز منع، ثبت نتیجه واقعی تست‌ها. اگر محیط PG واقعی یا dependency access موجود نیست، blocker مشخص و از ادعای اجرای موفق پرهیز شود.
 
@@ -163,7 +170,7 @@
 
 B06: تمام مراحل core تا 07 در حدود synthetic اجرایی و آزمون شدند. ابتدا [B06-07 قرارداد و کلاینت](B06-07-CONTRACT-CLIENT.md) و [runtime-parity](contracts/runtime-parity.json)، سپس اسناد دامنه و policy مرتبط با هر slice.
 B07: پیاده‌سازی B07-01 در [IAM مشترک](B07-01-IAM-CLIENTS.md)؛ ۸ آزمون مستقل، ۷۱ PG/backend/browser و ۳ web smoke پاس، Metro دو Android و Expo web export موفق. device native و launcher dev/CI remote هنوز گیت باز. B07-02 با تایید مالک core schedule/CARE را در پنل مجزا اجرا کرد؛ [سند جاری](B07-02-SCHEDULE-CARE-CLIENTS.md). B07-03 با تایید مالک checkout دو مالک و COM/FIN/OPS core را اضافه کرد؛ [سند جاری](B07-03-COM-FIN-OPS-CLIENTS.md). انتخاب PSP، گیت‌ها، تکمیل parity صفحات و regression پیش از انتشار. هیچ اتصال production یا عملیات واقعی.
-B08: [B08-01 آزمون یکپارچه و cold recovery محلی](B08-01-LOCAL-VALIDATION-RECOVERY.md) تکمیل synthetic؛ [B08-02 تاب‌آوری/launcher](B08-02-CLIENT-RESILIENCE-FIXTURE.md) local تکمیل با گیت دستی باز؛ [B08-03 امنیت و عملیات محلی](B08-03-LOCAL-SECURITY-OPERATIONS.md) تکمیل synthetic؛ [B08-04](B08-04-COMMAND-RECOVERY.md) recovery پایدار پنل local تکمیل؛ [B08-05 core](B08-05-CONNECTED-SCREENS.md) محلی اجرا شد؛ [B08-05b](B08-05b-GUIDED-WORKFLOWS.md) محلی؛ [B08-05c](B08-05c-FINANCE-RECEIPTS.md) محلی؛ [B08-05d](B08-05d-ADMIN-CARE.md) محلی؛ [B08-05e](B08-05e-CALENDAR-MEMBERSHIP-ASSETS.md) محلی؛ [B08-05f](B08-05f-CATALOG-SERIES-SHARING.md) محلی؛ B08-05g پیشنهادی پس از تایید مالک. پایلوت کنترل‌شده فقط پس از رفع گیت‌های انتشار. PSP در B07-03P معوق است.
+B08: [B08-01 آزمون یکپارچه و cold recovery محلی](B08-01-LOCAL-VALIDATION-RECOVERY.md) تکمیل synthetic؛ [B08-02 تاب‌آوری/launcher](B08-02-CLIENT-RESILIENCE-FIXTURE.md) local تکمیل با گیت دستی باز؛ [B08-03 امنیت و عملیات محلی](B08-03-LOCAL-SECURITY-OPERATIONS.md) تکمیل synthetic؛ [B08-04](B08-04-COMMAND-RECOVERY.md) recovery پایدار پنل local تکمیل؛ [B08-05 core](B08-05-CONNECTED-SCREENS.md) محلی اجرا شد؛ [B08-05b](B08-05b-GUIDED-WORKFLOWS.md) محلی؛ [B08-05c](B08-05c-FINANCE-RECEIPTS.md) محلی؛ [B08-05d](B08-05d-ADMIN-CARE.md) محلی؛ [B08-05e](B08-05e-CALENDAR-MEMBERSHIP-ASSETS.md) محلی؛ [B08-05f](B08-05f-CATALOG-SERIES-SHARING.md) محلی؛ [B08-05g](B08-05g-PROVIDER-SERIES-COM.md) محلی؛ B08-06a پیشنهادی پس از تایید مالک. پایلوت کنترل‌شده فقط پس از رفع گیت‌های انتشار. PSP در B07-03P معوق است.
 
 ## ۷. موارد باز و توقف‌گاه
 

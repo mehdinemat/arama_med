@@ -784,6 +784,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/appointments/{id}/series-reschedule-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * series Reschedule Impact
+         * @description Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.
+         */
+        post: operations["seriesRescheduleImpact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/appointments/{id}/reschedule": {
         parameters: {
             query?: never;
@@ -1718,6 +1738,26 @@ export interface paths {
          * @description Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.
          */
         post: operations["providerRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/services/{id}/provider-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * provider Candidates
+         * @description Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.
+         */
+        get: operations["providerCandidates"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3150,6 +3190,42 @@ export interface components {
             modality: "in_person" | "online";
             durationsMinutes: number[];
         };
+        ProviderCandidatePage: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                practitionerId: string;
+                label: string;
+            }[];
+            /** Format: uuid */
+            nextCursor?: string;
+        };
+        SeriesRescheduleImpact: {
+            advisory: boolean;
+            canApply: boolean;
+            /** Format: uuid */
+            targetId: string;
+            /** Format: uuid */
+            seriesId: string;
+            revision: string;
+            seriesRevision: string;
+            /** @enum {string} */
+            scope: "later" | "all";
+            items: {
+                /** Format: uuid */
+                id: string;
+                revision: string;
+                /** Format: date-time */
+                startsAt: string;
+                /** Format: date-time */
+                endsAt: string;
+                /** Format: date-time */
+                proposedStartsAt: string;
+                /** Format: date-time */
+                proposedEndsAt: string;
+            }[];
+        };
         Provider: {
             /** Format: uuid */
             id: string;
@@ -3551,10 +3627,10 @@ export interface components {
             sentAt: string;
             kind: string;
             mine: boolean;
-            attachmentLinkIds: string[];
             body?: string;
             /** Format: date-time */
             readAt?: string;
+            attachmentLinkIds?: string[];
         };
         Followup: {
             /** Format: uuid */
@@ -5720,6 +5796,63 @@ export interface operations {
             503: components["responses"]["SafeError"];
         };
     };
+    seriesRescheduleImpact: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Context-Id": string;
+                /** @description Required for cookie-authenticated mutations; omitted for native bearer. */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slot: {
+                        /** Format: date */
+                        localDate: string;
+                        localTime: string;
+                        timezone: string;
+                        /** Format: date-time */
+                        startsAt: string;
+                        /** @enum {integer} */
+                        durationMinutes: 30 | 45 | 60 | 90;
+                    };
+                    /** @enum {string} */
+                    scope: "one" | "later" | "all";
+                    revision: string;
+                    seriesRevision: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful synthetic response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesRescheduleImpact"];
+                };
+            };
+            400: components["responses"]["SafeError"];
+            401: components["responses"]["SafeError"];
+            403: components["responses"]["SafeError"];
+            404: components["responses"]["SafeError"];
+            409: components["responses"]["SafeError"];
+            412: components["responses"]["SafeError"];
+            413: components["responses"]["SafeError"];
+            415: components["responses"]["SafeError"];
+            422: components["responses"]["SafeError"];
+            429: components["responses"]["SafeError"];
+            500: components["responses"]["SafeError"];
+            503: components["responses"]["SafeError"];
+        };
+    };
     scheduleReschedule: {
         parameters: {
             query?: never;
@@ -5753,6 +5886,7 @@ export interface operations {
                     seriesRevision?: string;
                     /** @enum {string} */
                     reason?: "patient_request" | "provider_unavailable" | "schedule_conflict" | "other";
+                    reviewedIds?: string[];
                 };
             };
         };
@@ -8179,6 +8313,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Provider"];
+                };
+            };
+            400: components["responses"]["SafeError"];
+            401: components["responses"]["SafeError"];
+            403: components["responses"]["SafeError"];
+            404: components["responses"]["SafeError"];
+            409: components["responses"]["SafeError"];
+            412: components["responses"]["SafeError"];
+            413: components["responses"]["SafeError"];
+            415: components["responses"]["SafeError"];
+            422: components["responses"]["SafeError"];
+            429: components["responses"]["SafeError"];
+            500: components["responses"]["SafeError"];
+            503: components["responses"]["SafeError"];
+        };
+    };
+    providerCandidates: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header: {
+                "X-Context-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful synthetic response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderCandidatePage"];
                 };
             };
             400: components["responses"]["SafeError"];

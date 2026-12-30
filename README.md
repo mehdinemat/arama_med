@@ -132,3 +132,5 @@ pnpm test
 [B08-05b گردش‌های مرحله‌ای](docs/backend/B08-05b-GUIDED-WORKFLOWS.md): رزرو نوبت، زمان محلی درخواست بیمار، تمرین‌های امروز و بررسی صندوق در حالت متصل synthetic؛ درگاه واقعی معوق.
 
 [B08-05c رسید و اصلاح حضوری](docs/backend/B08-05c-FINANCE-RECEIPTS.md): سقف مجاز از سرور، مرور و ثبت آزمایشی، بازیابی عملیات و دفتر خواندنی صندوق؛ M025، بدون درگاه واقعی.
+
+[B08-05g انتساب درمانگر، مرور تغییر سری، پیام+پیوست و inventory P0](docs/backend/B08-05g-PROVIDER-SERIES-COM.md): M029، API و client هماهنگ (۱۷۰ operation)، صرفاً synthetic؛ برای ادامه از inventory و HANDOFF استفاده کنید. B08-06a پس از تایید مالک؛ PSP و export واقعی معوق.

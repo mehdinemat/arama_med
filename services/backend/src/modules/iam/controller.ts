@@ -209,7 +209,8 @@ export class IamController {
   @Post('appointments') @HttpCode(200) scheduleBook(@Req() req:FastifyRequest){return this.scoped(req,'schBook',{...body(req,{siteId:'uuid',recordId:'uuid',practitionerId:'uuid',serviceId:'uuid',slot:'slot'},{caseId:'uuid',recurrence:'recurrence',quoteId:'uuid'}),...mutation(req)})}
   @Post('appointments/:id/confirm') @HttpCode(200) scheduleConfirm(@Req() req:FastifyRequest){body(req);return this.scoped(req,'schConfirm',{id:target(req),...mutation(req,true)})}
   @Post('appointments/:id/cancel') @HttpCode(200) scheduleCancel(@Req() req:FastifyRequest){return this.scoped(req,'schCancel',{id:target(req),...body(req,{scope:'cancelScope',reason:'cancelReason'},{seriesRevision:'revision'}),...mutation(req,true)})}
-  @Post('appointments/:id/reschedule') @HttpCode(200) scheduleReschedule(@Req() req:FastifyRequest){return this.scoped(req,'schReschedule',{id:target(req),...body(req,{slot:'slot',scope:'cancelScope'},{seriesRevision:'revision',reason:'requestReason'}),...mutation(req,true)})}
+  @Post('appointments/:id/series-reschedule-impact') @HttpCode(200) seriesRescheduleImpact(@Req() req:FastifyRequest){return this.scoped(req,'seriesRescheduleImpact',{id:target(req),...body(req,{slot:'slot',scope:'cancelScope',revision:'revision',seriesRevision:'revision'})})}
+  @Post('appointments/:id/reschedule') @HttpCode(200) scheduleReschedule(@Req() req:FastifyRequest){return this.scoped(req,'schReschedule',{id:target(req),...body(req,{slot:'slot',scope:'cancelScope'},{seriesRevision:'revision',reason:'requestReason',reviewedIds:'uuids'}),...mutation(req,true)})}
   @Post('appointments/:id/arrival') @HttpCode(200) scheduleArrival(@Req() req:FastifyRequest){return this.scoped(req,'schArrival',{id:target(req),...body(req,{},{occurredAt:'timestamp'}),...mutation(req,true)})}
   @Post('appointments/:id/clinical-start') @HttpCode(200) scheduleClinicalStart(@Req() req:FastifyRequest){return this.scoped(req,'schClinicalStart',{id:target(req),...body(req,{caseId:'uuid'}),...mutation(req,true)})}
   @Post('appointments/:id/clinical-complete') @HttpCode(200) scheduleClinicalComplete(@Req() req:FastifyRequest){body(req);return this.scoped(req,'schClinicalComplete',{id:target(req),...mutation(req,true)})}
@@ -295,6 +296,7 @@ export class IamController {
   @Get('services/:id/providers') providers(@Req() req:FastifyRequest){return this.scoped(req,'listProviders',{id:target(req),...page(req)})}
   @Post('service-providers/:id/revoke-impact') @HttpCode(200) providerImpact(@Req() req:FastifyRequest){return this.scoped(req,'previewProviderRevoke',{id:target(req),...body(req,{revision:'revision'})})}
   @Post('service-providers/:id/revoke') @HttpCode(200) providerRevoke(@Req() req:FastifyRequest){body(req);return this.scoped(req,'revokeProvider',{id:target(req),...mutation(req,true)})}
+  @Get('services/:id/provider-candidates') providerCandidates(@Req() req:FastifyRequest){return this.scoped(req,'providerCandidates',{id:target(req),...page(req)})}
   @Post('services/:id/providers') @HttpCode(200) assignProvider(@Req() req:FastifyRequest) {
     return this.scoped(req,'assignProvider',{id:target(req),...body(req,{siteId:'uuid',practitionerId:'uuid',membershipId:'uuid',startsAt:'timestamp'}),...mutation(req)})
   }

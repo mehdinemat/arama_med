@@ -2399,6 +2399,115 @@ export const routes = {
     "binaryOut": false,
     "response": "AppointmentBatch"
   },
+  "seriesRescheduleImpact": {
+    "method": "POST",
+    "path": "/appointments/{id}/series-reschedule-impact",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "description": "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "slot": {
+          "type": "object",
+          "properties": {
+            "localDate": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "localTime": {
+              "type": "string",
+              "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+            },
+            "timezone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "startsAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "durationMinutes": {
+              "enum": [
+                30,
+                45,
+                60,
+                90
+              ],
+              "type": "integer"
+            }
+          },
+          "required": [
+            "localDate",
+            "localTime",
+            "timezone",
+            "startsAt",
+            "durationMinutes"
+          ],
+          "additionalProperties": false
+        },
+        "scope": {
+          "enum": [
+            "one",
+            "later",
+            "all"
+          ],
+          "type": "string"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,18}$"
+        },
+        "seriesRevision": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,18}$"
+        }
+      },
+      "required": [
+        "slot",
+        "scope",
+        "revision",
+        "seriesRevision"
+      ],
+      "additionalProperties": false
+    },
+    "bodyRequired": true,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "SeriesRescheduleImpact"
+  },
   "scheduleReschedule": {
     "method": "POST",
     "path": "/appointments/{id}/reschedule",
@@ -2517,6 +2626,17 @@ export const routes = {
             "other"
           ],
           "type": "string"
+        },
+        "reviewedIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true
         }
       },
       "required": [
@@ -5978,6 +6098,58 @@ export const routes = {
     "binaryIn": false,
     "binaryOut": false,
     "response": "Provider"
+  },
+  "providerCandidates": {
+    "method": "GET",
+    "path": "/services/{id}/provider-candidates",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    ],
+    "body": null,
+    "bodyRequired": false,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "ProviderCandidatePage"
   },
   "assignProvider": {
     "method": "POST",
@@ -11674,6 +11846,138 @@ export const schemas = {
     ],
     "additionalProperties": false
   },
+  "ProviderCandidatePage": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "practitionerId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "practitionerId",
+            "label"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "nextCursor": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "additionalProperties": false
+  },
+  "SeriesRescheduleImpact": {
+    "type": "object",
+    "properties": {
+      "advisory": {
+        "type": "boolean"
+      },
+      "canApply": {
+        "type": "boolean"
+      },
+      "targetId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "seriesId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "revision": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,18}$"
+      },
+      "seriesRevision": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,18}$"
+      },
+      "scope": {
+        "enum": [
+          "later",
+          "all"
+        ],
+        "type": "string"
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "revision": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "startsAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "endsAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "proposedStartsAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "proposedEndsAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "id",
+            "revision",
+            "startsAt",
+            "endsAt",
+            "proposedStartsAt",
+            "proposedEndsAt"
+          ],
+          "additionalProperties": false
+        },
+        "minItems": 1,
+        "maxItems": 12
+      }
+    },
+    "required": [
+      "advisory",
+      "canApply",
+      "targetId",
+      "seriesId",
+      "revision",
+      "seriesRevision",
+      "scope",
+      "items"
+    ],
+    "additionalProperties": false
+  },
   "Provider": {
     "type": "object",
     "properties": {
@@ -13181,6 +13485,13 @@ export const schemas = {
       "mine": {
         "type": "boolean"
       },
+      "body": {
+        "type": "string"
+      },
+      "readAt": {
+        "type": "string",
+        "format": "date-time"
+      },
       "attachmentLinkIds": {
         "type": "array",
         "items": {
@@ -13188,13 +13499,6 @@ export const schemas = {
           "format": "uuid",
           "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
-      },
-      "body": {
-        "type": "string"
-      },
-      "readAt": {
-        "type": "string",
-        "format": "date-time"
       }
     },
     "required": [
@@ -13202,8 +13506,7 @@ export const schemas = {
       "senderLabel",
       "sentAt",
       "kind",
-      "mine",
-      "attachmentLinkIds"
+      "mine"
     ],
     "additionalProperties": false
   },

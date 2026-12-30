@@ -24,7 +24,7 @@ export const delegatedActions=['schedule.agenda.read','schedule.availability.pre
 type ExceptionKind=CallOptions<'scheduleException'>['body']['kind']
 type RevokeReason=CallOptions<'revokeMembership'>['body']['reason']
 type InviteRole=CallOptions<'inviteMembership'>['body']['role']
-type AttachmentParent={parentKind:'record'|'message'|'exercise_version'|'prescription_item'|'note_revision';parentId:string}
+type AttachmentParent={parentKind:'record'|'message'|'exercise_version'|'prescription_item'|'note_revision'|'conversation';parentId:string}
 type Recurrence=NonNullable<CallOptions<'scheduleBook'>['body']['recurrence']>
 type ServiceFields=CallOptions<'createService'>['body']
 type ServiceUpdate=Required<CallOptions<'updateService'>['body']>
@@ -40,6 +40,9 @@ type AdminReview=
  |{kind:'profile';id:string;revision:string;body:CallOptions<'updateProfile'>['body']}
  |{kind:'serviceCreate';siteId:string;body:ServiceFields}
  |{kind:'serviceUpdate';siteId:string;id:string;revision:string;body:ServiceUpdate;impact:Result<'serviceImpact'>}
+ |{kind:'providerAssign';serviceId:string;siteId:string;label:string;body:CallOptions<'assignProvider'>['body']}
+ |{kind:'seriesReschedule';id:string;revision:string;seriesId:string;impact:Result<'seriesRescheduleImpact'>;body:CallOptions<'scheduleReschedule'>['body']}
+ |{kind:'messageAsset';parent:AttachmentParent;id:string;body?:string}
  |{kind:'providerRevoke';siteId:string;serviceId:string;id:string;revision:string;impact:Result<'providerImpact'>}
  |{kind:'seriesCancel';id:string;revision:string;seriesId:string;body:CallOptions<'scheduleCancel'>['body']}
  |{kind:'noteShare';noteId:string;revision:string;label:string;body:CallOptions<'noteShare'>['body']}
@@ -59,7 +62,7 @@ type AdminReview=
  |{kind:'draftEdit';id:string;revision:string;body:PlanBody}
  |{kind:'planRenew';id:string;revision:string;body:PlanBody}
 export type DomainState={
-  profile?:Result<'ownProfile'>;adminServices?:Item<'services'>[];adminService?:Item<'services'>;adminProviders?:Item<'providers'>[];shareOptions?:ShareOptions;sharedNoteCases?:Result<'sharedNoteCases'>['items'];sharedNoteCaseId?:string;adminReview?:AdminReview;exceptions?:Item<'scheduleExceptions'>[];attachments?:AttachmentFlow;lastInvite?:Result<'inviteMembership'>;memberships?:Item<'memberships'>[];booking?:BookingFlow;cashReview?:CashReview;movementReview?:MovementReview;dayReceiptView?:{day:Item<'finCashList'>;items:Item<'finDayReceipts'>[]};checkoutAnchor?:{appointmentId:string;chargeId:string};lastCashReceipt?:Result<'finPayment'>;todayPlans?:Item<'plans'>[];home?:HomeSnapshot;range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
+  profile?:Result<'ownProfile'>;adminServices?:Item<'services'>[];adminService?:Item<'services'>;adminProviders?:Item<'providers'>[];providerCandidates?:Result<'providerCandidates'>['items'];shareOptions?:ShareOptions;sharedNoteCases?:Result<'sharedNoteCases'>['items'];sharedNoteCaseId?:string;adminReview?:AdminReview;exceptions?:Item<'scheduleExceptions'>[];attachments?:AttachmentFlow;lastInvite?:Result<'inviteMembership'>;memberships?:Item<'memberships'>[];booking?:BookingFlow;cashReview?:CashReview;movementReview?:MovementReview;dayReceiptView?:{day:Item<'finCashList'>;items:Item<'finDayReceipts'>[]};checkoutAnchor?:{appointmentId:string;chargeId:string};lastCashReceipt?:Result<'finPayment'>;todayPlans?:Item<'plans'>[];home?:HomeSnapshot;range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
   agenda?:Item<'agenda'>[];requests?:Item<'bookingRequests'>[];services?:Item<'services'>[];service?:Item<'services'>;providers?:Item<'providers'>[];
   bookingOptions?:Item<'patientBookingOptions'>[];preview?:Preview;shifts?:Item<'scheduleShifts'>[];blocks?:Item<'scheduleBlocks'>[];
   cases?:Item<'recordCases'>[];careCase?:Item<'recordCases'>;exercises?:Item<'exerciseList'>[];goals?:Item<'goals'>[];
@@ -72,11 +75,15 @@ export type DomainState={
   progress?:Result<'progress'>;notes?:Item<'notes'>[];receipt?:string;
 }
 export type ReadIntent=
- |{kind:'ownProfile'|'adminServices'|'adminProviders'|'sharedNoteCases'}
+ |{kind:'ownProfile'|'adminServices'|'adminProviders'|'providerCandidates'|'sharedNoteCases'}
  |{kind:'adminService'|'providerRevokeReview'|'noteShareOptions'|'sharedNotes';id:string}
  |{kind:'profileReview';specialties:string[]}
  |({kind:'serviceCreateReview'}&ServiceFields)
  |({kind:'serviceUpdateReview';id:string}&ServiceUpdate)
+ |{kind:'providerAssignReview';id:string}
+ |{kind:'seriesRescheduleReview';startsAt:string;scope:'later'|'all'}
+ |{kind:'assetMessageStart'}
+ |{kind:'assetMessageReview';body:string}
  |{kind:'seriesCancelReview';id:string;scope:'later'|'all';reason:CallOptions<'scheduleCancel'>['body']['reason']}
  |{kind:'noteShareReview';recipientId:string;excerpt:string;expiresAt?:string}
  |{kind:'shareRevokeReview';id:string;reason:string}
@@ -118,7 +125,7 @@ export type ReadIntent=
  |{kind:'refreshProjection';projectionKey:'agenda'|'notifications'|'conversations'|'finance.charges'|'finance.cash'}
  |{kind:'preview';purpose:'book'|'reschedule'|'approve';practitionerId?:string;targetId?:string;range:DateRange;duration:Duration}
 export type Mutation=
- |{kind:'profileReviewed'|'serviceCreateReviewed'|'serviceUpdateReviewed'|'providerRevokeReviewed'|'seriesCancelReviewed'|'noteShareReviewed'|'shareRevokeReviewed'}
+ |{kind:'profileReviewed'|'serviceCreateReviewed'|'serviceUpdateReviewed'|'providerRevokeReviewed'|'providerAssignReviewed'|'seriesRescheduleReviewed'|'messageAssetReviewed'|'seriesCancelReviewed'|'noteShareReviewed'|'shareRevokeReviewed'}
  |{kind:'exceptionCreateReviewed'|'exceptionUpdateReviewed'|'exceptionRevokeReviewed'|'blockCreateReviewed'|'blockUpdateReviewed'|'blockRevokeReviewed'|'inviteMemberReviewed'|'revokeMemberReviewed'|'revokeInviteReviewed'|'assetCreateReviewed'|'assetLinkReviewed'|'assetRevokeReviewed'}
  |{kind:'shiftCreateReviewed'|'shiftUpdateReviewed'|'permissionReviewed'|'draftEditReviewed'|'planRenewReviewed'}
  |{kind:'bookReviewed'|'cashCloseReviewed'|'cashRefundReviewed'|'cashCorrectionReviewed'}
@@ -210,6 +217,7 @@ function calendarWindow(i:Partial<CalendarForm>,zone:string):Window{
 }
 function attachmentParent(c:Context,d:DomainState,p:AttachmentParent,write=false,revoke=false){
  if(p.parentKind==='record'){permit(therapist(c));permit(d.record?.id===p.parentId)}
+ else if(p.parentKind==='conversation'){permit(communications(c)&&write&&!revoke&&d.conversation?.id===p.parentId)}
  else if(p.parentKind==='message'){permit(patient(c)||therapist(c));need(d.conversation);const m=checked(d.messages,p.parentId);if(write)permit(m.mine)}
  else if(p.parentKind==='note_revision'){permit(therapist(c));permit(d.notes?.some(n=>n.kind==='clinical'&&n.revisionId===p.parentId)===true);need(d.careCase)}
  else if(p.parentKind==='exercise_version'){permit(therapist(c));const e=need(d.exercises?.find(x=>x.versionId===p.parentId));if(write)permit(!!e.revision)}
@@ -326,9 +334,9 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
   }
   case 'adminServices':{
    permit(c.role==='M'||therapist(c));const id=siteId(d);const list=await pages(q=>{guard();return api.call('adminServices',{contextId,id,query:q})});guard()
-   return {...d,adminServices:list,adminService:undefined,adminProviders:undefined}
+   return {...d,adminServices:list,adminService:undefined,adminProviders:undefined,providerCandidates:undefined}
   }
-  case 'adminService':{permit(c.role==='M'||therapist(c));return {...d,adminService:checked(d.adminServices,i.id),adminProviders:undefined}}
+  case 'adminService':{permit(c.role==='M'||therapist(c));return {...d,adminService:checked(d.adminServices,i.id),adminProviders:undefined,providerCandidates:undefined}}
   case 'adminProviders':{
    permit(c.role==='M'||therapist(c));const id=need(d.adminService).id,site=siteId(d),ps=await pages(q=>{guard();return api.call('providers',{contextId,id,query:q})});guard()
    if(ps.some(x=>x.siteId!==site||x.serviceId!==id))throw new ApiError('invalid_response');return {...d,adminProviders:ps}
@@ -344,6 +352,25 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
    guard();const impact=await api.call('serviceImpact',{contextId,id:svc.id,body:{revision:svc.revision,durationsMinutes:body.durationsMinutes,active:body.active}});guard()
    if(impact.revision!==svc.revision||!impact.advisory)throw new ApiError('invalid_response')
    return {...d,adminReview:{kind:'serviceUpdate',siteId:site,id:svc.id,revision:svc.revision,body,impact}}
+  }
+  case 'providerCandidates':{
+   permit(c.role==='M'||therapist(c));const svc=need(d.adminService);permit(svc.active);siteId(d)
+   const list=await pages(q=>{guard();return api.call('providerCandidates',{contextId,id:svc.id,query:q})});guard()
+   if(new Set(list.map(x=>x.id)).size!==list.length)throw new ApiError('invalid_response')
+   return {...d,providerCandidates:list}
+  }
+  case 'providerAssignReview':{
+   permit(c.role==='M'||therapist(c));const svc=need(d.adminService),candidate=checked(d.providerCandidates,i.id),site=siteId(d);permit(svc.active)
+   return {...d,adminReview:{kind:'providerAssign',serviceId:svc.id,siteId:site,label:candidate.label,body:{siteId:site,practitionerId:candidate.practitionerId,membershipId:candidate.id,startsAt:new Date().toISOString()}}}
+  }
+  case 'seriesRescheduleReview':{
+   permit(staff(c));const p=need(d.preview);permit(p.purpose==='reschedule')
+   const a=checked(d.agenda,need(p.targetId));permit(a.revision===p.targetRevision&&!!a.seriesId&&!!a.seriesRevision&&['scheduled','confirmed'].includes(a.state)&&['later','all'].includes(i.scope))
+   const slot=slotFrom(need(p.windows.find(w=>w.startsAt===i.startsAt)),p),body={slot,scope:i.scope,seriesRevision:need(a.seriesRevision)}
+   guard();const impact=await api.call('seriesRescheduleImpact',{contextId,id:a.id,body:{...body,revision:a.revision}});guard()
+   const anchor=impact.items.find(x=>x.id===a.id)
+   if(!impact.advisory||impact.targetId!==a.id||impact.seriesId!==a.seriesId||impact.revision!==a.revision||impact.seriesRevision!==a.seriesRevision||impact.scope!==i.scope||!anchor||anchor.revision!==a.revision||Date.parse(anchor.startsAt)!==Date.parse(a.startsAt)||Date.parse(anchor.proposedStartsAt)!==Date.parse(slot.startsAt)||new Set(impact.items.map(x=>x.id)).size!==impact.items.length||impact.items.some(x=>Date.parse(x.endsAt)-Date.parse(x.startsAt)<=0||Date.parse(x.proposedEndsAt)-Date.parse(x.proposedStartsAt)!==Date.parse(x.endsAt)-Date.parse(x.startsAt)))throw new ApiError('invalid_response')
+   return {...d,adminReview:{kind:'seriesReschedule',id:a.id,revision:a.revision,seriesId:need(a.seriesId),impact,body:{...body,reviewedIds:impact.items.map(x=>x.id)}}}
   }
   case 'providerRevokeReview':{
    permit(c.role==='M'||therapist(c));const p=checked(d.adminProviders,i.id);permit(p.siteId===siteId(d)&&p.serviceId===d.adminService?.id&&!p.revokedAt)
@@ -499,6 +526,15 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
   case 'revokeInviteReview':{
    permit(c.role==='M');const inv=need(d.lastInvite);permit(inv.state==='pending');return {...d,adminReview:{kind:'revokeInvite',id:inv.id,body:{reason:'issuer_cancelled'}}}
   }
+  case 'assetMessageStart':{
+   permit(communications(c));const parent:AttachmentParent={parentKind:'conversation',parentId:need(d.conversation).id};attachmentParent(c,d,parent,true)
+   return {...d,attachments:{parent,links:[]}}
+  }
+  case 'assetMessageReview':{
+   const flow=need(d.attachments),asset=need(flow.asset);attachmentParent(c,d,flow.parent,true);permit(flow.parent.parentKind==='conversation'&&asset.state==='accepted')
+   const body=i.body.trim();if(body.length>10000)throw new ApiError('invalid_input')
+   return {...d,adminReview:{kind:'messageAsset',parent:flow.parent,id:asset.id,...(body?{body}:{})}}
+  }
   case 'attachmentList':{
    const parent=attachmentParent(c,d,{parentKind:i.parentKind,parentId:i.parentId});const links=await pages(q=>{guard();return api.call('attachmentLinks',{contextId,query:{...q,...parent}})});guard()
    if(links.some(x=>x.state!=='accepted')||new Set(links.map(x=>x.id)).size!==links.length)throw new ApiError('invalid_response')
@@ -515,7 +551,7 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
    return {...d,attachments:{...flow,asset:{...asset,state:state.state}},receipt:state.state==='accepted'?'فایل نمونه از بررسی آزمایشی عبور کرد؛ هنوز پیوند نخورده است.':'فایل نمونه رد شد.'}
   }
   case 'assetLinkReview':{
-   const flow=need(d.attachments),asset=need(flow.asset);attachmentParent(c,d,flow.parent,true);permit(asset.state==='accepted')
+   const flow=need(d.attachments),asset=need(flow.asset);attachmentParent(c,d,flow.parent,true);permit(asset.state==='accepted'&&flow.parent.parentKind!=='conversation')
    return {...d,adminReview:{kind:'assetLink',parent:flow.parent,id:asset.id}}
   }
   case 'assetDownload':case 'assetRevokeReview':{
@@ -664,14 +700,35 @@ export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClie
    if(r.kind==='serviceUpdate')permit(!!old&&old.revision===r.revision&&r.impact.canApply&&r.impact.affectedCount===0&&!r.impact.hasPendingRequests)
    return async(api,key)=>{const x=r.kind==='serviceCreate'?await api.call('createService',{contextId,id:r.siteId,idempotencyKey:key,body:r.body}):await api.call('updateService',{contextId,id:r.id,revision:r.revision,idempotencyKey:key,body:r.body})
     if(x.name!==r.body.name||!sameDurations(x.durationsMinutes,r.body.durationsMinutes)|| (r.kind==='serviceCreate'?(!x.active||x.modality!==r.body.modality):(x.id!==r.id||x.revision===r.revision||x.modality!==old?.modality||x.active!==r.body.active)))unknownResponse()
-    return done({adminServices:undefined,adminService:undefined,adminProviders:undefined,services:undefined,service:undefined,providers:undefined,checkoutTerms:undefined},'خدمت ثبت شد؛ کاتالوگ را تازه دریافت کنید.')}
+    return done({adminServices:undefined,adminService:undefined,adminProviders:undefined,providerCandidates:undefined,services:undefined,service:undefined,providers:undefined,checkoutTerms:undefined},'خدمت ثبت شد؛ کاتالوگ را تازه دریافت کنید.')}
+  }
+  case 'providerAssignReviewed':{
+   permit(c.role==='M'||therapist(c));const r=need(d.adminReview);if(r.kind!=='providerAssign')throw new ApiError('invalid_input')
+   const svc=need(d.adminService),candidate=checked(d.providerCandidates,r.body.membershipId);permit(svc.active&&svc.id===r.serviceId&&siteId(d)===r.siteId&&candidate.practitionerId===r.body.practitionerId)
+   return async(api,key)=>{const x=await api.call('assignProvider',{contextId,id:r.serviceId,idempotencyKey:key,body:r.body})
+    if(x.siteId!==r.siteId||x.serviceId!==r.serviceId||x.practitionerId!==candidate.practitionerId||x.membershipId!==candidate.id||x.revokedAt||Date.parse(x.startsAt)!==Date.parse(r.body.startsAt))unknownResponse()
+    return done({providerCandidates:undefined,adminProviders:undefined,providers:undefined},'انتساب درمانگر ثبت شد؛ فهرست را دوباره دریافت کنید.')}
+  }
+  case 'seriesRescheduleReviewed':{
+   permit(staff(c));const r=need(d.adminReview);if(r.kind!=='seriesReschedule')throw new ApiError('invalid_input')
+   const a=checked(d.agenda,r.id);permit(r.impact.canApply&&a.revision===r.revision&&a.seriesId===r.seriesId&&a.seriesRevision===r.body.seriesRevision)
+   return async(api,key)=>{const x=await api.call('scheduleReschedule',{contextId,id:r.id,revision:r.revision,idempotencyKey:key,body:r.body})
+    if(x.items.length!==r.impact.items.length||new Set(x.items.map(y=>y.id)).size!==x.items.length||x.items.some(y=>{const old=r.impact.items.find(z=>z.id===y.id);return !old||y.revision===old.revision||y.seriesId!==r.seriesId||!y.seriesRevision||y.seriesRevision===a.seriesRevision||y.seriesRevision!==x.items[0].seriesRevision||y.recordId!==a.recordId||y.site.id!==a.site.id||y.practitioner.id!==a.practitioner.id||y.service.id!==a.service.id||y.state!=='scheduled'||Date.parse(y.startsAt)!==Date.parse(old.proposedStartsAt)||Date.parse(y.endsAt)!==Date.parse(old.proposedEndsAt)}))unknownResponse()
+    return done({agenda:undefined,requests:undefined},'تغییر '+x.items.length+' نوبت سری در سرور ثبت شد؛ تقویم را دوباره دریافت کنید.')}
+  }
+  case 'messageAssetReviewed':{
+   permit(communications(c));const r=need(d.adminReview);if(r.kind!=='messageAsset')throw new ApiError('invalid_input')
+   const flow=need(d.attachments);attachmentParent(c,d,r.parent,true);permit(r.parent.parentKind==='conversation'&&flow.parent.parentKind==='conversation'&&flow.parent.parentId===r.parent.parentId&&flow.asset?.id===r.id&&flow.asset.state==='accepted')
+   return async(api,key)=>{const x=await api.call('messageSend',{contextId,id:r.parent.parentId,idempotencyKey:key,body:{assetIds:[r.id],...(r.body?{body:r.body}:{})}})
+    if(!x.mine||x.kind!=='media'||x.body!==r.body||(x.attachmentLinkIds!==undefined&&x.attachmentLinkIds.length!==1))unknownResponse()
+    return done({messages:undefined},'پیام و پیوست نمونه هم‌زمان در سرور ثبت شد. تاریخچه را تازه کنید.')}
   }
   case 'providerRevokeReviewed':{
    permit(c.role==='M'||therapist(c));const r=need(d.adminReview);if(r.kind!=='providerRevoke')throw new ApiError('invalid_input')
    const p=checked(d.adminProviders,r.id);permit(p.revision===r.revision&&!p.revokedAt&&r.impact.canApply&&r.impact.affectedCount===0&&r.siteId===siteId(d)&&r.serviceId===d.adminService?.id)
    return async(api,key)=>{const x=await api.call('providerRevoke',{contextId,id:r.id,revision:r.revision,idempotencyKey:key,body:{}})
     if(x.id!==p.id||x.revision===p.revision||!x.revokedAt||x.siteId!==p.siteId||x.serviceId!==p.serviceId||x.practitionerId!==p.practitionerId||x.membershipId!==p.membershipId)unknownResponse()
-    return done({adminProviders:undefined,providers:undefined,agenda:undefined},'انتساب درمانگر لغو شد؛ انتساب‌ها را تازه دریافت کنید.')}
+    return done({adminProviders:undefined,providerCandidates:undefined,providers:undefined,agenda:undefined},'انتساب درمانگر لغو شد؛ انتساب‌ها را تازه دریافت کنید.')}
   }
   case 'seriesCancelReviewed':{
    permit(staff(c));const r=need(d.adminReview);if(r.kind!=='seriesCancel')throw new ApiError('invalid_input')
@@ -727,7 +784,7 @@ export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClie
    const r=need(d.adminReview);if(r.kind!=='assetCreate'&&r.kind!=='assetLink'&&r.kind!=='assetRevoke')throw new ApiError('invalid_input')
    permit(i.kind===r.kind+'Reviewed');const flow=need(d.attachments);permit(flow.parent.parentId===r.parent.parentId&&flow.parent.parentKind===r.parent.parentKind);attachmentParent(c,d,r.parent,true,r.kind==='assetRevoke')
    if(r.kind==='assetCreate')permit(!flow.asset)
-   if(r.kind==='assetLink')permit(flow.asset?.id===r.id&&flow.asset.state==='accepted')
+   if(r.kind==='assetLink')permit(flow.parent.parentKind!=='conversation'&&flow.asset?.id===r.id&&flow.asset.state==='accepted')
    if(r.kind==='assetRevoke')permit(checked(flow.links,r.id).assetId===r.assetId)
    return async(api,key)=>{
     if(r.kind==='assetCreate'){
