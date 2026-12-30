@@ -1,5 +1,6 @@
 // B07-02: bounded, context-scoped synthetic projections. No demo storage or optimistic writes.
 import {ApiError, type AramaClient, type Result, type CallOptions} from '../../api-client/src/index'
+import {cashReviewAmounts,dayAt,localWindow} from './flow-format'
 export type Context=Result<'contexts'>['items'][number]
 type Item<K extends 'sites'|'records'|'agenda'|'bookingRequests'|'services'|'providers'|'recordCases'|'caseDrafts'|'plans'|'planOccurrences'|'exerciseList'|'goals'|'notes'|'patientBookingOptions'|'scheduleShifts'|'scheduleBlocks'|'conversationCases'|'conversations'|'conversationPeers'|'messages'|'notifications'|'notificationPreferences'|'reminders'|'followups'|'checkoutReceipts'|'finChargeReceipts'|'finCashList'|'checkoutList'>=Result<K>['items'][number]
 type CheckoutMode=CallOptions<'checkoutTermsSet'>['body']['mode']
@@ -10,8 +11,14 @@ type Outcome=CallOptions<'outcomeReport'>['body']['result']
 type Slot=CallOptions<'scheduleBook'>['body']['slot']
 type Window={startsAt:string;endsAt:string}
 type Preview={site:Item<'sites'>;recordId:string;serviceId:string;practitionerId:string;duration:Duration;windows:Window[];purpose:'book'|'reschedule'|'approve';targetId?:string;targetRevision?:string}
+type BookingFlow={
+ step:'site'|'record'|'service'|'provider'|'slots'|'review'|'success';sites:Item<'sites'>[];
+ site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;services?:Item<'services'>[];service?:Item<'services'>;
+ providers?:Item<'providers'>[];candidateIds?:string[];candidateSource?:'assignments'|'shifts';providerLabels?:Record<string,string>;preview?:Preview;review?:Slot;result?:Item<'agenda'>
+}
+type CashReview={day:Item<'finCashList'>}&ReturnType<typeof cashReviewAmounts>
 export type DomainState={
-  home?:HomeSnapshot;range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
+  booking?:BookingFlow;cashReview?:CashReview;lastCashReceipt?:Result<'finPayment'>;todayPlans?:Item<'plans'>[];home?:HomeSnapshot;range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
   agenda?:Item<'agenda'>[];requests?:Item<'bookingRequests'>[];services?:Item<'services'>[];service?:Item<'services'>;providers?:Item<'providers'>[];
   bookingOptions?:Item<'patientBookingOptions'>[];preview?:Preview;shifts?:Item<'scheduleShifts'>[];blocks?:Item<'scheduleBlocks'>[];
   cases?:Item<'recordCases'>[];careCase?:Item<'recordCases'>;exercises?:Item<'exerciseList'>[];goals?:Item<'goals'>[];
@@ -24,6 +31,14 @@ export type DomainState={
   progress?:Result<'progress'>;notes?:Item<'notes'>[];receipt?:string;
 }
 export type ReadIntent=
+ |{kind:'bookingStart'|'bookingCheckout'|'todayList'}
+ |{kind:'bookingSite'|'bookingRecord'|'bookingService'|'todayPlan';id:string}
+ |{kind:'bookingSearch';q?:string}
+ |{kind:'bookingPreview';practitionerId:string;duration:Duration;range:DateRange}
+ |{kind:'bookingReview';startsAt:string}
+ |{kind:'bookingBack'}
+ |{kind:'cashReview';id:string;actualCashMinor:string;actualCardMinor:string;reason?:string}
+ |{kind:'cashReviewCancel'}
  |{kind:'home'|'agenda'|'occurrences'|'progress'|'checkoutList'|'checkoutSummary';range:DateRange}
  |{kind:'requests'|'sites'|'services'|'providers'|'bookingOptions'|'cases'|'goals'|'exercises'|'drafts'|'plans'|'notes'|'shifts'|'blocks'}
  |{kind:'records';q?:string}
@@ -37,6 +52,9 @@ export type ReadIntent=
  |{kind:'refreshProjection';projectionKey:'agenda'|'notifications'|'conversations'|'finance.charges'|'finance.cash'}
  |{kind:'preview';purpose:'book'|'reschedule'|'approve';practitionerId?:string;targetId?:string;range:DateRange;duration:Duration}
 export type Mutation=
+ |{kind:'bookReviewed'|'cashCloseReviewed'}
+ |{kind:'newRequestLocal';optionId:string;day:string;from:string;to:string}
+ |{kind:'changeRequestLocal';id:string;day:string;from:string;to:string}
  |{kind:'createRecord';name:string;ageMonths?:number;ageAsOf?:string}
  |{kind:'updateRecord';name:string}
  |{kind:'createCase';category:string}
@@ -97,7 +115,7 @@ function recordId(c:Context,d:DomainState){return patient(c)?need(c.recordId):ne
 function siteId(d:DomainState){return need(d.site).id}
 function caseId(d:DomainState){return need(d.careCase).id}
 function cleanRecord(d:DomainState,record:Result<'record'>):DomainState{
- return {...d,home:undefined,record,cases:undefined,careCase:undefined,goals:undefined,drafts:undefined,draft:undefined,plans:undefined,plan:undefined,occurrences:undefined,progress:undefined,notes:undefined,preview:undefined,receipt:undefined,talkCaseId:undefined,conversation:undefined,conversations:undefined,peers:undefined,messages:undefined,checkout:undefined,checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}
+ return {...d,home:undefined,booking:undefined,cashReview:undefined,lastCashReceipt:undefined,record,cases:undefined,careCase:undefined,goals:undefined,drafts:undefined,draft:undefined,plans:undefined,plan:undefined,occurrences:undefined,progress:undefined,notes:undefined,preview:undefined,receipt:undefined,talkCaseId:undefined,conversation:undefined,conversations:undefined,peers:undefined,messages:undefined,checkout:undefined,checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}
 }
 function cleanCase(d:DomainState,careCase:Item<'recordCases'>):DomainState{
  return {...d,careCase,goals:undefined,drafts:undefined,draft:undefined,notes:undefined,receipt:undefined,talkCaseId:undefined,conversation:undefined,conversations:undefined,peers:undefined,messages:undefined}
@@ -114,7 +132,98 @@ function slotFrom(window:Window,preview:Preview):Slot{
 export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadIntent,guard:()=>void=()=>{}):Promise<DomainState>{
  const contextId=c.id
  permit(patient(c)||finance(c))
+ if(!i.kind.startsWith('booking')||i.kind==='bookingOptions')d={...d,booking:undefined}
+ if(i.kind!=='cashReview'&&i.kind!=='cashReviewCancel')d={...d,cashReview:undefined}
  switch(i.kind){
+  case 'bookingStart':{
+   permit(staff(c));const sites=await pages(q=>{guard();return api.call('sites',{contextId,id:need(c.workspaceId),query:q})});guard()
+   return {booking:{step:'site',sites},workspaceKind:d.workspaceKind}
+  }
+  case 'bookingSite':case 'bookingSearch':{
+   permit(staff(c));const b=need(d.booking),site=i.kind==='bookingSite'?checked(b.sites,i.id):need(b.site)
+   permit(i.kind==='bookingSite'?b.step==='site':b.step==='record')
+   const records=await pages(q=>{guard();return api.call('records',{contextId,id:site.id,query:{...q,...(i.kind==='bookingSearch'&&i.q?{q:i.q}:{})}})});guard()
+   return {...d,booking:{step:'record',sites:b.sites,site,records}}
+  }
+  case 'bookingRecord':{
+   permit(staff(c));const b=need(d.booking),site=need(b.site);permit(b.step==='record');checked(b.records,i.id)
+   guard();const record=await api.call('record',{contextId,id:i.id});guard()
+   if(record.id!==i.id)throw new ApiError('invalid_response')
+   permit(record.state==='active')
+   const services=(await pages(q=>{guard();return api.call('services',{contextId,id:site.id,query:q})})).filter(x=>x.active);guard()
+   return {...d,booking:{...b,step:'service',record,services,service:undefined,providers:undefined,candidateIds:undefined,candidateSource:undefined,providerLabels:undefined,preview:undefined,review:undefined}}
+  }
+  case 'bookingService':{
+   permit(staff(c));const b=need(d.booking),site=need(b.site),service=checked(b.services,i.id);permit(b.step==='service'&&service.active)
+   let providers:Item<'providers'>[]|undefined,candidateIds:string[],candidateSource:'assignments'|'shifts'='assignments'
+   try{
+    providers=(await pages(q=>{guard();return api.call('providers',{contextId,id:service.id,query:q})})).filter(x=>x.siteId===site.id&&x.serviceId===service.id&&!x.revokedAt);guard()
+    candidateIds=[...new Set(providers.map(x=>x.practitionerId))]
+   }catch(e){
+    // R and clinic T can lack catalog-management access. Use only independently
+    // authorized shift projections, never widen server grants or invent an assignment.
+    if(!(e instanceof ApiError)||![403,404].includes(e.status??0))throw e
+    guard()
+    const shifts=await pages(q=>{guard();return api.call('scheduleShifts',{contextId,id:site.id,query:q})});guard()
+    candidateIds=[...new Set(shifts.filter(x=>x.siteId===site.id).map(x=>x.practitionerId))]
+    candidateSource='shifts'
+   }
+   const providerLabels:Record<string,string>={}
+   // Profiles are separately authorized. A denied profile is not fabricated.
+   for(const id of candidateIds.slice(0,50)){
+    try{guard();const profile=await api.call('readProfile',{contextId,id});guard();if(profile.id!==id)throw new ApiError('invalid_response');providerLabels[id]=profile.displayName}
+    catch(e){if(!(e instanceof ApiError)||![403,404].includes(e.status??0))throw e}
+   }
+   return {...d,booking:{...b,step:'provider',service,providers,candidateIds,candidateSource,providerLabels,preview:undefined,review:undefined}}
+  }
+  case 'bookingPreview':{
+   permit(staff(c));const b=need(d.booking),site=need(b.site),record=need(b.record),service=need(b.service),range=days(i.range)
+   permit(b.step==='provider'&&service.durationsMinutes.includes(i.duration))
+   if(Date.parse(range.to)-Date.parse(range.from)>14*86400000)throw new ApiError('invalid_input')
+   permit(!!b.candidateIds?.includes(i.practitionerId))
+   guard();const v=await api.call('schedulePreview',{contextId,body:{siteId:site.id,recordId:record.id,serviceId:service.id,practitionerId:i.practitionerId,durationMinutes:i.duration,...range}});guard()
+   const preview:Preview={site,recordId:record.id,serviceId:service.id,practitionerId:i.practitionerId,duration:i.duration,windows:v.windows,purpose:'book'}
+   // Validate the exact server instants and duration before exposing candidates.
+   for(const w of v.windows)slotFrom(w,preview)
+   return {...d,booking:{...b,step:'slots',preview,review:undefined}}
+  }
+  case 'bookingReview':{
+   permit(staff(c));const b=need(d.booking),p=need(b.preview);permit(b.step==='slots')
+   const review=slotFrom(need(p.windows.find(w=>w.startsAt===i.startsAt)),p);guard()
+   return {...d,booking:{...b,step:'review',review}}
+  }
+  case 'bookingCheckout':{
+   permit(staff(c));const b=need(d.booking),a=need(b.result);permit(b.step==='success')
+   guard();const checkout=await api.call('checkoutGet',{contextId,id:a.id});guard()
+   if(checkout.charge.appointmentId!==a.id)throw new ApiError('invalid_response')
+   return {site:a.site,sites:b.sites,workspaceKind:d.workspaceKind,checkout}
+  }
+  case 'bookingBack':{
+   permit(staff(c));const b=need(d.booking);guard()
+   if(b.step==='record')return {...d,booking:{step:'site',sites:b.sites}}
+   if(b.step==='service')return {...d,booking:{step:'record',sites:b.sites,site:b.site,records:b.records}}
+   if(b.step==='provider')return {...d,booking:{...b,step:'service',service:undefined,providers:undefined,candidateIds:undefined,candidateSource:undefined,providerLabels:undefined,preview:undefined,review:undefined}}
+   if(b.step==='slots')return {...d,booking:{...b,step:'provider',preview:undefined,review:undefined}}
+   if(b.step==='review')return {...d,booking:{...b,step:'slots',review:undefined}}
+   return {...d,booking:{step:'site',sites:b.sites}}
+  }
+  case 'todayList':{
+   permit(patient(c));const todayPlans=await pages(q=>{guard();return api.call('plans',{contextId,id:need(c.recordId),query:q})});guard()
+   return {...d,todayPlans,plan:undefined,occurrences:undefined}
+  }
+  case 'todayPlan':{
+   permit(patient(c));checked(d.todayPlans,i.id);guard();const plan=await api.call('planPublished',{contextId,id:i.id});guard()
+   if(plan.id!==i.id)throw new ApiError('invalid_response')
+   const today=dayAt(plan.timezone),range={from:today,to:today}
+   const occurrences=await pages(q=>{guard();return api.call('planOccurrences',{contextId,id:plan.id,query:{...q,...range}})});guard()
+   return {...d,plan,range,occurrences}
+  }
+  case 'cashReview':{
+   permit(finance(c));const day=checked(d.cashDays,i.id);permit(day.state==='open')
+   const values=cashReviewAmounts(i.actualCashMinor,i.actualCardMinor,day.expectedCashMinor,day.expectedCardMinor,i.reason)
+   guard();return {...d,cashReview:{day,...values}}
+  }
+  case 'cashReviewCancel':permit(finance(c));return {...d,cashReview:undefined}
   case 'home':{
     const range=days(i.range),home:HomeSnapshot={range}
     // Counts are derived only from complete, authorized bounded server lists.
@@ -205,7 +314,7 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
   case 'checkoutTerms':permit(finance(c));return {...d,checkoutTerms:await api.call('checkoutTerms',{contextId,id:need(d.service).id})}
   case 'checkoutList':{permit(finance(c));const range=days(i.range);return {...d,checkoutList:await pages(q=>api.call('checkoutList',{contextId,id:siteId(d),query:{...q,...range}})),checkout:undefined,checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}}
   case 'checkoutSummary':{permit(finance(c));const range=days(i.range);return {...d,checkoutSummary:await api.call('checkoutSummary',{contextId,id:siteId(d),query:range})}}
-  case 'checkout':{permit(c.role==='P'||finance(c));const a=need(d.agenda?.find(a=>a.id===i.id)??d.checkoutList?.find(a=>a.id===i.id));return {...d,checkout:await api.call('checkoutGet',{contextId,id:a.id}),checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}}
+  case 'checkout':{permit(c.role==='P'||finance(c));const a=need(d.agenda?.find(a=>a.id===i.id)??d.checkoutList?.find(a=>a.id===i.id));return {...d,lastCashReceipt:undefined,checkout:await api.call('checkoutGet',{contextId,id:a.id}),checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}}
   case 'checkoutReceipts':permit(c.role==='P'||finance(c));return {...d,checkoutReceipts:await pages(q=>api.call('checkoutReceipts',{contextId,id:need(d.checkout).charge.appointmentId,query:q}))}
   case 'cashReceipts':permit(finance(c));return {...d,cashReceipts:await pages(q=>api.call('finChargeReceipts',{contextId,id:need(d.checkout).charge.id,query:q}))}
   case 'cashDays':permit(finance(c));return {...d,cashDays:await pages(q=>api.call('finCashList',{contextId,id:siteId(d),query:{...q,businessDate:i.businessDate,currencyCode:'IRR'}}))}
@@ -217,9 +326,39 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
 // session's pending command closure. No new key on retry, no optimistic projection changes.
 export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClient,key:string)=>Promise<DomainState>{
  const contextId=c.id
- const done=(patch:Partial<DomainState>,receipt:string):DomainState=>({...d,home:undefined,preview:undefined,...patch,receipt})
+ const done=(patch:Partial<DomainState>,receipt:string):DomainState=>({...d,home:undefined,booking:undefined,cashReview:undefined,lastCashReceipt:undefined,preview:undefined,...patch,receipt})
  permit(patient(c)||finance(c))
  switch(i.kind){
+  case 'bookReviewed':{
+   permit(staff(c));const b=need(d.booking),p=need(b.preview),slot=need(b.review);permit(b.step==='review')
+   const checkedSlot=slotFrom(need(p.windows.find(w=>w.startsAt===slot.startsAt)),p)
+   permit(JSON.stringify(slot)===JSON.stringify(checkedSlot))
+   const body={siteId:p.site.id,recordId:p.recordId,serviceId:p.serviceId,practitionerId:p.practitionerId,slot:checkedSlot}
+   return async(api,key)=>{
+    const result=await api.call('scheduleBook',{contextId,idempotencyKey:key,body})
+    const a=result.items[0]
+    if(result.items.length!==1||!a||Date.parse(a.endsAt)-Date.parse(a.startsAt)!==p.duration*60000||a.recordId!==p.recordId||a.site.id!==p.site.id||a.service.id!==p.serviceId||a.practitioner.id!==p.practitionerId||Date.parse(a.startsAt)!==Date.parse(slot.startsAt))throw new ApiError('invalid_response',undefined,undefined,undefined,undefined,true)
+    return done({booking:{step:'success',sites:b.sites,result:a},agenda:undefined,requests:undefined},'نوبت جدید در سرور ثبت شد.')
+   }
+  }
+  case 'cashCloseReviewed':{
+   permit(finance(c));const r=need(d.cashReview),day=checked(d.cashDays,r.day.id)
+   permit(day.state==='open'&&day.revision===r.day.revision)
+   const body={actualCashMinor:r.actualCashMinor,actualCardMinor:r.actualCardMinor,...(r.reason?{reason:r.reason}:{})}
+   return async(api,key)=>{
+    const closed=await api.call('finCashClose',{contextId,id:day.id,revision:day.revision,idempotencyKey:key,body})
+    if(closed.id!==day.id||closed.state!=='closed'||closed.actualCashMinor!==r.actualCashMinor||closed.actualCardMinor!==r.actualCardMinor)throw new ApiError('invalid_response',undefined,undefined,undefined,undefined,true)
+    return done({cashDays:d.cashDays?.map(x=>x.id===closed.id?closed:x)},'صندوق آزمایشی بسته شد.')
+   }
+  }
+  case 'newRequestLocal':{
+   permit(patient(c));const option=checked(d.bookingOptions,i.optionId)
+   return prepareDomain(c,d,{kind:'newRequest',optionId:i.optionId,window:localWindow(i.day,i.from,i.to,option.site.timezone)})
+  }
+  case 'changeRequestLocal':{
+   permit(patient(c));const ap=checked(d.agenda,i.id)
+   return prepareDomain(c,d,{kind:'changeRequest',id:i.id,change:'reschedule',window:localWindow(i.day,i.from,i.to,ap.site.timezone)})
+  }
   case 'createRecord':{permit(staff(c));const id=siteId(d),body={displayName:i.name,...(i.ageMonths!==undefined?{reportedAgeMonths:i.ageMonths,ageAsOf:need(i.ageAsOf)}:{})};return async(api,key)=>({...cleanRecord(d,await api.call('createRecord',{contextId,id,idempotencyKey:key,body})),records:undefined,receipt:'پرونده از سرور ایجاد شد.'})}
   case 'updateRecord':{permit(staff(c));const r=need(d.record),body={displayName:i.name};return async(api,key)=>({...cleanRecord(d,await api.call('updateRecord',{contextId,id:r.id,revision:r.revision,idempotencyKey:key,body})),records:undefined,receipt:'پرونده به‌روزرسانی شد.'})}
   case 'createCase':{permit(therapist(c));const id=recordId(c,d),body={category:i.category};return async(api,key)=>{const result=await api.call('createCase',{contextId,id,idempotencyKey:key,body});return done({cases:undefined,careCase:result.state==='active'?result:undefined,goals:undefined,drafts:undefined,draft:undefined,notes:undefined},'پرونده درمانی: '+result.state+' — '+result.id)}}
@@ -283,7 +422,7 @@ export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClie
   case 'onlineIntent':{permit(c.role==='P');const v=need(d.checkout);permit(v.onlineEnabled);const id=v.charge.appointmentId,revision=v.charge.revision,body={...(i.amountMinor?{amountMinor:i.amountMinor}:{})};return async(api,key)=>{const checkoutIntent=await api.call('checkoutIntent',{contextId,id,revision,idempotencyKey:key,body});return done({checkoutIntent},'درخواست پرداخت آزمایشی ایجاد شد؛ هنوز پرداخت نشده است.')}}
   case 'onlineSimulate':{permit(c.role==='P');const intent=need(d.checkoutIntent);permit(intent.state==='pending');return async(api,key)=>{const checkoutIntent=await api.call('checkoutSimulate',{contextId,id:intent.id,idempotencyKey:key,body:{success:i.success}});return done({checkout:undefined,checkoutIntent,checkoutReceipts:undefined},checkoutIntent.state==='succeeded'?'پرداخت صرفاً آزمایشی ثبت شد؛ مانده را دوباره از سرور دریافت کنید.':'پرداخت آزمایشی ناموفق بود.')}}
   case 'onlineRefund':{permit(finance(c));const receipt=checked(d.checkoutReceipts,i.id),v=need(d.checkout);permit(receipt.kind==='payment'&&receipt.chargeId===v.charge.id);const body={amountMinor:i.amountMinor,reason:i.reason};return async(api,key)=>{await api.call('checkoutRefund',{contextId,id:receipt.id,revision:v.charge.revision,idempotencyKey:key,body});return done({checkout:undefined,checkoutReceipts:undefined,checkoutList:undefined,checkoutSummary:undefined},'بازپرداخت صرفاً آزمایشی ثبت شد.')}}
-  case 'cashReceive':{permit(finance(c));const v=need(d.checkout),body={amount:{amountMinor:i.amountMinor,currencyCode:v.charge.currencyCode},method:i.method,businessDate:i.businessDate};return async(api,key)=>{await api.call('finPayment',{contextId,id:v.charge.id,revision:v.charge.revision,idempotencyKey:key,body});return done({checkout:undefined,cashReceipts:undefined,cashDays:undefined,checkoutList:undefined,checkoutSummary:undefined},'دریافت حضوری آزمایشی ثبت شد.')}}
+  case 'cashReceive':{permit(finance(c));const v=need(d.checkout),body={amount:{amountMinor:i.amountMinor,currencyCode:v.charge.currencyCode},method:i.method,businessDate:i.businessDate};return async(api,key)=>{const receipt=await api.call('finPayment',{contextId,id:v.charge.id,revision:v.charge.revision,idempotencyKey:key,body});if(receipt.chargeId!==v.charge.id)throw new ApiError('invalid_response',undefined,undefined,undefined,undefined,true);return done({checkout:undefined,lastCashReceipt:receipt,cashReceipts:undefined,cashDays:undefined,checkoutList:undefined,checkoutSummary:undefined},'دریافت حضوری آزمایشی ثبت شد.')}}
   case 'cashClose':{permit(finance(c));const day=checked(d.cashDays,i.id),body={actualCashMinor:i.actualCashMinor,actualCardMinor:i.actualCardMinor,...(i.reason?{reason:i.reason}:{})};return async(api,key)=>{await api.call('finCashClose',{contextId,id:day.id,revision:day.revision,idempotencyKey:key,body});return done({cashDays:undefined},'صندوق آزمایشی بسته شد.')}}
   case 'reviseNote':{permit(therapist(c));const note=d.notes?.find(n=>n.kind==='clinical'&&n.id===i.id);if(!note||note.kind!=='clinical')throw new ApiError('invalid_input');const body={body:i.body,reason:i.reason};return async(api,key)=>{await api.call('noteRevise',{contextId,id:note.id,revision:note.revision,idempotencyKey:key,body});return done({notes:undefined},'نسخه جدید یادداشت ثبت شد.')}}
  }

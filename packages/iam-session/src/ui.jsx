@@ -51,6 +51,7 @@ export function workflowChoices(role){
  return [
   {id:'home',label:'امروز'},
   ...(!financial?[{id:'schedule',label:'نوبت‌ها'},{id:'requests',label:'درخواست‌های نوبت'}]:[]),
+  ...(!patient&&!financial?[{id:'booking',label:'رزرو نوبت'}]:[]),
   ...(!patient?[{id:'workspace',label:financial?'شعبه و خدمات':'مراجعان و شعبه'}]:[]),
   ...(patient||therapist?[{id:'care',label:patient?'برنامه و تمرین':'درمان و تمرین'},{id:'training',label:'تمرین‌ها'},{id:'progress',label:'روند پیشرفت'}]:[]),
   ...(!financial?[{id:'messages',label:'پیام و اعلان'}]:[]),

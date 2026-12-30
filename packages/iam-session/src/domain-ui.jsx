@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react'
+import {cashReviewAmounts,displayDay,displayTime,displayWindow,latinDigits,localWindow} from './flow-format'
 const date=(n=0)=>new Date(Date.now()+n*86400000).toISOString().slice(0,10)
 const localDay=timezone=>{try{const parts=new Intl.DateTimeFormat('en-GB',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const get=k=>parts.find(p=>p.type===k)?.value;return [get('year'),get('month'),get('day')].join('-')}catch{return ''}}
 const initial=()=>({from:date(),to:date(7),ageAsOf:date(),duration:'45',repetitions:'5',weekdays:'1,3,5',effectiveFrom:date(1),effectiveTo:date(15),publishFrom:date(1),windowFrom:'',windowTo:'',businessDate:date(),reminderAt:''})
@@ -16,7 +17,7 @@ const goalLabels={active:'فعال',achieved:'به هدف رسیده',ended:'پ�
 const weekdaysLabel=w=>w.map(n=>({1:'دوشنبه',2:'سه‌شنبه',3:'چهارشنبه',4:'پنج‌شنبه',5:'جمعه',6:'شنبه',7:'یکشنبه'}[n]||n)).join('، ')
 const short=id=>id?.slice(-8)||'—'
 const windowText=w=>w.startsAt+' تا '+w.endsAt
-const timeText=a=>a.localDate+' · '+a.startsAt+' تا '+a.endsAt+' ('+a.timezone+')'
+const timeText=a=>displayWindow(a,a.timezone)+' ('+a.timezone+')'
 const doseText=d=>[d.repetitions&&d.repetitions+' تکرار',d.sets&&d.sets+' ست',d.durationSeconds&&d.durationSeconds+' ثانیه'].filter(Boolean).join(' · ')
 export function domainScreen(c,s,f){
  if(s.phase!=='connected'||!s.selected)return []
@@ -26,7 +27,7 @@ export function domainScreen(c,s,f){
  let page='schedule'
  const add=(...cards)=>sections.push(...cards.map(card=>({...card,page})))
  const readPage=kind=>({
-  home:'home',agenda:'schedule',requests:'requests',bookingOptions:'requests',preview:'schedule',shifts:'schedule',blocks:'schedule',
+  home:'home',todayList:'home',todayPlan:'training',bookingStart:'booking',bookingCheckout:'finance',bookingSite:'booking',bookingSearch:'booking',bookingRecord:'booking',bookingService:'booking',bookingPreview:'booking',bookingReview:'booking',bookingBack:'booking',cashReview:'finance',cashReviewCancel:'finance',agenda:'schedule',requests:'requests',bookingOptions:'requests',preview:'schedule',shifts:'schedule',blocks:'schedule',
   sites:'workspace',site:'workspace',records:'workspace',record:'workspace',recordFromAgenda:'workspace',services:'workspace',service:'workspace',providers:'workspace',
   ownRecord:'account',cases:'care',case:'care',goals:'care',exercises:'care',drafts:'care',draft:'care',plans:'care',plan:'care',occurrences:'training',progress:'progress',notes:'care',
   checkout:'finance',checkoutTerms:'finance',checkoutReceipts:'finance',cashReceipts:'finance',cashDays:'finance',checkoutList:'finance',checkoutSummary:'finance',
@@ -41,7 +42,10 @@ export function domainScreen(c,s,f){
  const val=(key,id)=>v[at(key,id)]??initial()[key]??''
  const fieldAt=(key,id,label,numeric=false)=>({label,value:val(key,id),change:value=>f.set(at(key,id),value),numeric})
  const range={from:v.from,to:v.to}
- const window={startsAt:v.windowFrom,endsAt:v.windowTo}
+ const dateField=(key,id,label,zone)=>({label,value:v[at(key,id)]??localDay(zone),change:value=>f.set(at(key,id),value),hint:'YYYY-MM-DD (میلادی)'})
+ const requested=(id,zone)=>({day:v[at('requestDate',id)]??localDay(zone),from:val('requestFrom',id),to:val('requestTo',id)})
+ const requestFields=(id,zone)=>[dateField('requestDate',id,'روز پیشنهادی (میلادی)',zone),fieldAt('requestFrom',id,'از ساعت HH:mm'),fieldAt('requestTo',id,'تا ساعت HH:mm')]
+ const validRequest=(id,zone)=>{try{const x=requested(id,zone);localWindow(x.day,x.from,x.to,zone);return true}catch{return false}}
  const open=!!s.pendingCommand
  // While a command is unknown, review server projections but do not show mutation buttons.
  const writes=items=>open?items.filter(item=>!item.mutation):items
@@ -58,21 +62,28 @@ export function domainScreen(c,s,f){
  add({title:'نمای امروز',hero:true,text:h?'خلاصه سرور · نوبت‌ها در بازه '+h.range.from+' تا '+h.range.to:'برای مشاهده وضعیت جاری، خلاصه را از سرور دریافت کنید.',metrics:metrics.map(m=>({...m,value:h?(m.value===undefined?'بدون دسترسی':String(m.value)):'—'})),fields:[field('from','از تاریخ YYYY-MM-DD'),field('to','تا تاریخ YYYY-MM-DD')],actions:[read('دریافت خلاصه امروز','home',{range})]})
  add({title:patient?'کارهای من':therapist?'کارهای درمانگر':'کارهای کلینیک',actions:[
   ...(ctx.role!=='F'?[read('دریافت تقویم','agenda',{range}),read('دریافت درخواست‌های نوبت','requests'),read('اعلان‌ها','notifications')]:[]),
-  ...(patient?[read('برنامه‌های منتشرشده','plans'),read('خلاصه پیشرفت','progress',{range})]:[read('شعبه‌های مجاز','sites')]),
+  ...(patient?[read('تمرین‌های امروز','todayList'),read('برنامه‌های منتشرشده','plans'),read('خلاصه پیشرفت','progress',{range})]:[...(staff?[read('نوبت جدید','bookingStart')]:[]),read('شعبه‌های مجاز','sites')]),
   ...(therapist?[read('پیگیری‌ها','followups')]:[]),
   ...(ctx.role!=='G'?[action(patient?'پرداخت نوبت‌ها':'امور مالی',()=>{},'finance')]:[])
  ]})
+ if(patient&&d.todayPlans)add({title:'تمرین‌های امروز من',text:'برنامه را انتخاب کنید تا تمرین‌های تاریخ محلی همان برنامه از سرور دریافت شود.',empty:!d.todayPlans.length?'برنامه منتشرشده‌ای وجود ندارد.':undefined,choices:d.todayPlans.map(p=>choice(p,p.title,'todayPlan',d.plan?.id))})
  page='schedule'
  if(ctx.role!=='F')add({title:'نوبت‌ها و تقویم',text:'بازه تاریخ میلادی را انتخاب کنید.',fields:[field('from','از تاریخ YYYY-MM-DD'),field('to','تا تاریخ YYYY-MM-DD')],actions:[
   read('دریافت تقویم','agenda',{range}),read('دریافت درخواست‌های نوبت','requests'),
-  ...(patient?[read('خدمت‌های مجاز برای درخواست جدید','bookingOptions')]:[read('شعبه‌های مجاز','sites')]),
+  ...(patient?[read('خدمت‌های مجاز برای درخواست جدید','bookingOptions')]:[read('نوبت جدید','bookingStart'),read('شعبه‌های مجاز','sites')]),
   ...(therapist?[read('زمان‌های مسدود شخصی','blocks'),read('بررسی نوع محیط مالی','financeWorkspace')]:[])
  ]})
  if(d.agenda)add({title:'تقویم تأییدشده سرور',empty:!d.agenda.length?'در بازه انتخاب‌شده نوبتی وجود ندارد.':undefined,text:d.range?d.range.from+' تا '+d.range.to:undefined})
- for(const a of d.agenda||[]){
+ const agendaDays=[...new Set((d.agenda||[]).map(a=>a.localDate))].sort()
+ const dayFilter=agendaDays.includes(v.agendaDay)?v.agendaDay:'all'
+ if(agendaDays.length)add({title:'روزهای دارای نوبت',choices:[{id:'all',label:'همه روزها',selected:dayFilter==='all',press:()=>f.set('agendaDay','all')},...agendaDays.map(day=>({id:day,label:displayDay(day),selected:dayFilter===day,press:()=>f.set('agendaDay',day)}))]})
+ let lastDay=''
+ for(const a of [...(d.agenda||[])].filter(a=>dayFilter==='all'||a.localDate===dayFilter).sort((a,b)=>a.localDate.localeCompare(b.localDate)||Date.parse(a.startsAt)-Date.parse(b.startsAt))){
+  if(a.localDate!==lastDay){lastDay=a.localDate;add({title:displayDay(a.localDate),dayHeader:true})}
+
   const actions=[]
   if(patient&&active(a)){
-    actions.push(command('درخواست لغو این نوبت','changeRequest',{id:a.id,change:'cancel'}),command('درخواست زمان جایگزین','changeRequest',{id:a.id,change:'reschedule',window:{startsAt:val('windowFrom',a.id),endsAt:val('windowTo',a.id)}}))
+    actions.push(command('درخواست لغو این نوبت','changeRequest',{id:a.id,change:'cancel'}),...(validRequest(a.id,a.site.timezone)?[command('درخواست زمان جایگزین','changeRequestLocal',{id:a.id,...requested(a.id,a.site.timezone)})]:[]))
   }
   if(staff&&active(a)){
     if(a.state==='scheduled')actions.push(command('تأیید نوبت','confirm',{id:a.id}))
@@ -84,7 +95,7 @@ export function domainScreen(c,s,f){
   if(staff)actions.push(read('پرونده مراجع','recordFromAgenda',{id:a.id}))
   if(ctx.role==='P'||financial)actions.push(read('هزینه و پرداخت این نوبت','checkout',{id:a.id}))
   if(active(a))actions.push(read('پیش‌نمایش یادآور نوبت','reminderPreview',{id:a.id,scheduledAt:v.reminderAt||''}))
-  add({title:'نوبت '+a.service.name+' · '+short(a.id),text:[a.patientDisplayName,a.practitioner.displayName,a.site.name,timeText(a),apptLabels[a.state]||a.state,a.arrivalAt?'ورود ثبت شده: '+a.arrivalAt:''].filter(Boolean).join('\n'),fields:patient&&active(a)?[fieldAt('windowFrom',a.id,'شروع زمان پیشنهادی ISO با منطقه زمانی'),fieldAt('windowTo',a.id,'پایان زمان پیشنهادی ISO با منطقه زمانی')]:undefined,actions:writes(actions)})
+  add({title:'نوبت '+a.service.name+' · '+short(a.id),text:[a.patientDisplayName,a.practitioner.displayName,a.site.name,timeText(a),apptLabels[a.state]||a.state,a.arrivalAt?'ورود ثبت شده: '+a.arrivalAt:''].filter(Boolean).join('\n'),status:apptLabels[a.state]||a.state,fields:patient&&active(a)?requestFields(a.id,a.site.timezone):undefined,actions:writes(actions)})
  }
  page='requests'
  if(ctx.role!=='F')add({title:'درخواست و تغییر نوبت',text:'درخواست نوبت به معنی رزرو نیست. وضعیت نهایی فقط از سرور مشخص می‌شود.',fields:[field('from','از تاریخ YYYY-MM-DD'),field('to','تا تاریخ YYYY-MM-DD')],actions:[read('دریافت درخواست‌های نوبت','requests'),read('دریافت تقویم','agenda',{range}),...(patient?[read('خدمت‌های مجاز برای درخواست جدید','bookingOptions')]:[read('شعبه‌های مجاز','sites')])]})
@@ -103,8 +114,34 @@ export function domainScreen(c,s,f){
   add({title:kindLabels[r.kind]+' · '+short(r.id),text:[requestLabels[r.state],r.isDue?'مهلت گذشته؛ نیازمند تعیین وضعیت سرور':'',...r.desiredWindows.map(windowText),staff&&r.kind==='new'?'برای بررسی نوبت جدید، شعبه و خدمت '+short(r.serviceId)+' را انتخاب و درمانگران مجاز آن را دریافت کنید.':'',staff&&r.kind==='reschedule'?'نوبت مرتبط '+short(r.appointmentId)+' باید در تقویم دریافت شده باشد.':''].filter(Boolean).join('\n'),actions:writes(actions)})
  }
  if(patient&&d.bookingOptions){
-  add({title:'خدمت‌های قابل درخواست',empty:!d.bookingOptions.length?'خدمتی برای درخواست جدید در مجوز فعلی وجود ندارد.':undefined,fields:[field('windowFrom','شروع بازه پیشنهادی ISO با offset'),field('windowTo','پایان بازه پیشنهادی ISO با offset')]})
-  for(const o of d.bookingOptions)add({title:o.service.name+' · '+o.site.name+' · '+short(o.id),text:'منطقه زمانی '+o.site.timezone+'؛ مدت‌های مجاز '+o.service.durationsMinutes.join('، ')+' دقیقه. ثبت درخواست به معنی رزرو نیست.',actions:writes([command('ارسال درخواست نوبت','newRequest',{optionId:o.id,window})])})
+  add({title:'خدمت‌های قابل درخواست',empty:!d.bookingOptions.length?'خدمتی برای درخواست جدید در مجوز فعلی وجود ندارد.':undefined})
+  for(const o of d.bookingOptions)add({title:o.service.name+' · '+o.site.name+' · '+short(o.id),text:'منطقه زمانی '+o.site.timezone+'؛ مدت‌های مجاز '+o.service.durationsMinutes.join('، ')+' دقیقه. ثبت درخواست به معنی رزرو نیست.',fields:requestFields(o.id,o.site.timezone),actions:validRequest(o.id,o.site.timezone)?writes([command('ارسال درخواست نوبت','newRequestLocal',{optionId:o.id,...requested(o.id,o.site.timezone)})]):[]})
+ }
+ page='booking'
+ if(staff){
+  const b=d.booking
+  const restart=read(b?'شروع دوباره رزرو':'شروع رزرو نوبت','bookingStart')
+  const back=read('مرحله قبل','bookingBack')
+  const labels=['شعبه','مراجع','خدمت','درمانگر و بازه','زمان آزاد','مرور و ثبت']
+  const index=b?['site','record','service','provider','slots','review','success'].indexOf(b.step):0
+  add({title:'رزرو نوبت جدید',hero:true,steps:labels.map((label,i)=>({label,active:i===index,done:i<index})),text:b?'رزرو فقط بعد از تأیید سرور قطعی است.':'برای آغاز، شعبه‌های مجاز همین محیط را دریافت کنید.',actions:!b?[restart]:[]})
+  if(b){
+   if(b.step!=='success'&&b.step!=='site')add({title:'انتخاب‌های فعلی',text:[b.site?.name,b.record?.displayName,b.service?.name,b.preview?b.providerLabels?.[b.preview.practitionerId]||'درمانگر '+short(b.preview.practitionerId):undefined].filter(Boolean).join(' · '),actions:[back,restart]})
+   switch(b.step){
+    case 'site':add({title:'انتخاب شعبه یا مطب',empty:!b.sites.length?'شعبه مجاز وجود ندارد.':undefined,choices:b.sites.map(x=>choice(x,x.name,'bookingSite',b.site?.id)),actions:[restart]});break
+    case 'record':add({title:'انتخاب مراجع',empty:!b.records?.some(x=>x.state==='active')?'مراجع فعال یافت نشد؛ برای ایجاد پرونده از بخش مراجعان اقدام کنید.':undefined,fields:[fieldAt('bookingQ',b.site.id,'جستجوی نام مراجع برای رزرو')],actions:[read('جستجوی مراجع برای رزرو','bookingSearch',{q:val('bookingQ',b.site.id)})],choices:(b.records||[]).filter(x=>x.state==='active').map(x=>choice(x,x.displayName,'bookingRecord',b.record?.id))});break
+    case 'service':add({title:'انتخاب خدمت',empty:!b.services?.length?'خدمت فعال وجود ندارد.':undefined,choices:(b.services||[]).map(x=>choice(x,x.name,'bookingService',b.service?.id))});break
+    case 'provider':{
+      const svc=b.service,allowed=svc.durationsMinutes,raw=Number(val('duration',svc.id)),duration=allowed.includes(raw)?raw:allowed[0]
+      const range={from:latinDigits(val('from',svc.id)),to:latinDigits(val('to',svc.id))}
+      add({title:'مدت و بازه جستجو',text:'حداکثر ۱۵ روز میلادی؛ منطقه زمانی '+b.site.timezone,fields:[fieldAt('from',svc.id,'از تاریخ جستجوی نوبت (میلادی)'),fieldAt('to',svc.id,'تا تاریخ جستجوی نوبت (میلادی)')],choices:allowed.map(n=>({id:String(n),label:n+' دقیقه',selected:n===duration,press:()=>f.set(at('duration',svc.id),String(n))}))})
+      add({title:b.candidateSource==='shifts'?'درمانگران دارای شیفت مجاز':'درمانگران واجد شرایط خدمت',text:b.candidateSource==='shifts'?'صلاحیت خدمت و ظرفیت در بررسی زمان آزاد توسط سرور مشخص می‌شود.':undefined,empty:!b.candidateIds?.length?'درمانگر مجاز برای بررسی زمان یافت نشد.':undefined,actions:(b.candidateIds||[]).map(id=>read('بررسی زمان آزاد · '+(b.providerLabels?.[id]||'درمانگر '+short(id)),'bookingPreview',{practitionerId:id,duration,range}))});break
+    }
+    case 'slots':add({title:'زمان‌های آزاد پیشنهادی سرور',text:'پیشنهاد ظرفیت قطعی نیست و زمان برای شما نگه داشته نمی‌شود.',empty:!b.preview.windows.length?'زمان آزادی یافت نشد؛ بازه یا درمانگر را تغییر دهید.':undefined,choices:b.preview.windows.map(w=>({id:w.startsAt,label:displayWindow(w,b.site.timezone),press:()=>void c.domainRead({kind:'bookingReview',startsAt:w.startsAt}),page:'booking'}))});break
+    case 'review':add({title:'مرور نهایی رزرو',hero:true,text:[b.record.displayName,b.site.name,b.service.name,b.providerLabels?.[b.preview.practitionerId]||'درمانگر '+short(b.preview.practitionerId),displayDay(b.review.localDate)+' · '+b.review.localTime,b.review.durationMinutes+' دقیقه · '+b.site.timezone,'هزینه در این مرحله قطعی نیست؛ صورتحساب سرور جداگانه است.'].join('\n'),actions:writes([command('ثبت نهایی نوبت','bookReviewed')])});break
+    case 'success':add({title:'نوبت ثبت شد',hero:true,text:[b.result.service.name,b.result.site.name,timeText(b.result),apptLabels[b.result.state]||b.result.state,'شناسه '+short(b.result.id)].join('\n'),actions:[...(financial?[read('هزینه و پرداخت نوبت جدید','bookingCheckout')]:[]),read('مشاهده تقویم','agenda',{range}),restart]});break
+   }
+  }
  }
  page='workspace'
  if(staff||financial)add({title:'محیط کاری و خدمت',text:'فقط شعبه‌ها و مراجعان مجاز همین محیط.',actions:[read('شعبه‌های مجاز','sites')]})
@@ -152,11 +189,11 @@ export function domainScreen(c,s,f){
  if(d.plans)add({title:'برنامه‌های منتشرشده',empty:!d.plans.length?'برنامه منتشرشده‌ای وجود ندارد.':undefined,choices:d.plans.map(p=>choice(p,p.title+' · '+p.effectiveFrom,'plan',d.plan?.id))})
  if(d.plan)add({title:'برنامه: '+d.plan.title,fields:therapist?[fieldAt('endFrom',d.plan.id,'تاریخ پایان از YYYY-MM-DD'),fieldAt('endReason',d.plan.id,'دلیل پایان برنامه')]:undefined,text:d.plan.effectiveFrom+' تا '+d.plan.effectiveTo+' · '+d.plan.timezone+'\n'+d.plan.items.map(i=>i.exercise.title+' · '+doseText(i.dose)+' · '+weekdaysLabel(i.weekdays)).join('\n'),actions:[read('دریافت تمرین‌های این بازه','occurrences',{range}),read('پیش‌نمایش یادآور برنامه','reminderPreviewPlan',{id:d.plan.id,scheduledAt:v.reminderAt||''}),...(therapist?writes([command('پایان برنامه درمانی','endPlan',{effectiveFrom:val('endFrom',d.plan.id),reason:val('endReason',d.plan.id)})]):[])]})
  page='training'
- if(patient||therapist)add({title:'تمرین‌های برنامه',text:d.plan?'برنامه انتخاب‌شده: '+d.plan.title:'ابتدا یک برنامه منتشرشده را انتخاب کنید.',fields:[field('from','از تاریخ YYYY-MM-DD'),field('to','تا تاریخ YYYY-MM-DD')],actions:[...(d.plan?[read('دریافت تمرین‌های این بازه','occurrences',{range})]:[]),action('بازگشت به برنامه‌ها',()=>{},'care')]})
+ if(patient||therapist)add({title:'تمرین‌های برنامه',text:d.plan?'برنامه انتخاب‌شده: '+d.plan.title:'ابتدا یک برنامه منتشرشده را انتخاب کنید.',fields:[field('from','از تاریخ YYYY-MM-DD'),field('to','تا تاریخ YYYY-MM-DD')],actions:[...(d.plan&&patient&&d.todayPlans?.some(x=>x.id===d.plan.id)?[read('تازه‌کردن تمرین‌های امروز','todayPlan',{id:d.plan.id})]:[]),...(d.plan?[read('دریافت تمرین‌های این بازه','occurrences',{range})]:[]),action('بازگشت به برنامه‌ها',()=>{},'care')]})
  if(d.occurrences)add({title:'نتایج دریافت‌شده',empty:!d.occurrences.length?'تمرینی در این بازه وجود ندارد.':undefined})
  for(const o of d.occurrences||[]){
   const canReport=o.eligible&&o.date===localDay(d.plan?.timezone)
-  add({title:o.item.title+' · '+o.date+' · '+short(o.id),text:[o.instructions||o.item.instructions,doseText(o.dose),o.outcome?'نتیجه: '+outcomeLabels[o.outcome.result]:'گزارش نشده',!canReport?'خارج از دامنه ثبت امروز (سیاست آزمایشی)':undefined].filter(Boolean).join('\n'),fields:canReport?[fieldAt('outcomeFeedback',o.id,'بازخورد اختیاری'),...(o.outcome?[fieldAt('amendReason',o.id,'دلیل اصلاح نتیجه')]:[])]:undefined,actions:canReport?writes(Object.entries(outcomeLabels).map(([result,label])=>command((o.outcome?'اصلاح: ':'ثبت: ')+label,o.outcome?'amend':'report',{id:o.id,result,feedback:val('outcomeFeedback',o.id),reason:val('amendReason',o.id)}))):[]})
+  add({title:o.item.title+' · '+o.date+' · '+short(o.id),status:o.outcome?outcomeLabels[o.outcome.result]:'گزارش نشده',text:[o.instructions||o.item.instructions,doseText(o.dose),o.outcome?'نتیجه: '+outcomeLabels[o.outcome.result]:'گزارش نشده',!canReport?'خارج از دامنه ثبت امروز (سیاست آزمایشی)':undefined].filter(Boolean).join('\n'),fields:canReport?[fieldAt('outcomeFeedback',o.id,'بازخورد اختیاری'),...(o.outcome?[fieldAt('amendReason',o.id,'دلیل اصلاح نتیجه')]:[])]:undefined,actions:canReport?writes(Object.entries(outcomeLabels).map(([result,label])=>command((o.outcome?'اصلاح: ':'ثبت: ')+label,o.outcome?'amend':'report',{id:o.id,result,feedback:val('outcomeFeedback',o.id),reason:val('amendReason',o.id)}))):[]})
  }
  page='progress'
  if(patient||therapist)add({title:'روند پیشرفت',text:therapist&&!d.record?'ابتدا یکی از مراجعان مجاز را انتخاب کنید.':'گزارش از رخدادهای ثبت‌شده در سرور؛ بدون نتیجه ساختگی.',fields:[field('from','از تاریخ YYYY-MM-DD'),field('to','تا تاریخ YYYY-MM-DD')],actions:patient||d.record?[read('خلاصه پیشرفت','progress',{range})]:[read('شعبه‌های مجاز','sites')]})
@@ -195,11 +232,24 @@ export function domainScreen(c,s,f){
  if(d.checkout&&financial&&d.checkout.charge.state==='assessed'&&!d.checkout.charge.reviewRequired)add({title:'تعدیل صورتحساب آزمایشی',text:'مبلغ تغییر مثبت یا منفی با علت، طبق سیاست سرور و نسخه فعلی صورتحساب. این عمل دریافت وجه نیست.',fields:[fieldAt('adjustMinor',d.checkout.charge.id,'تغییر مبلغ ریال (مثلاً -10000)'),fieldAt('adjustReason',d.checkout.charge.id,'دلیل تعدیل')],actions:writes([command('ثبت تعدیل آزمایشی','chargeAdjust',{deltaMinor:val('adjustMinor',d.checkout.charge.id),reason:val('adjustReason',d.checkout.charge.id)})])})
  if(d.checkoutIntent)add({title:'درخواست پرداخت نمونه',text:d.checkoutIntent.amountMinor+' '+d.checkoutIntent.currencyCode+' · '+d.checkoutIntent.state+'\nاعتبار تا '+d.checkoutIntent.expiresAt+'؛ درگاه واقعی نیست.',actions:d.checkoutIntent.state==='pending'?writes([command('شبیه‌سازی موفقیت پرداخت','onlineSimulate',{success:true}),command('شبیه‌سازی عدم موفقیت','onlineSimulate',{success:false})]):[]})
  for(const r of d.checkoutReceipts||[])add({title:'رسید آنلاین نمونه · '+short(r.id),text:r.payeeName+' · '+r.signedAmountMinor+' '+r.currencyCode+' · '+r.recordedAt,fields:financial&&r.kind==='payment'?[fieldAt('refundMinor',r.id,'مبلغ برگشت ریال',true),fieldAt('refundReason',r.id,'دلیل بازپرداخت')]:undefined,actions:financial&&r.kind==='payment'?writes([command('ثبت بازپرداخت آنلاین آزمایشی','onlineRefund',{id:r.id,amountMinor:val('refundMinor',r.id),reason:val('refundReason',r.id)})]):[]})
+ if(d.lastCashReceipt)add({title:'رسید ثبت‌شده '+d.lastCashReceipt.receiptNumber,hero:true,text:d.lastCashReceipt.signedAmountMinor+' '+d.lastCashReceipt.currencyCode+' · '+(d.lastCashReceipt.method==='cash'?'نقد':'کارت‌خوان')+' · '+d.lastCashReceipt.recordedAt})
  for(const r of d.cashReceipts||[])add({title:'رسید حضوری '+r.receiptNumber,text:r.signedAmountMinor+' '+r.currencyCode+' · '+r.method+' · '+r.recordedAt})
  if(financial&&d.site)add({title:'صورتحساب‌ها و گزارش دریافتی '+d.site.name,text:'گزارش آزمایشی، نه گزارش تسویه بانکی یا سود.',fields:[field('from','از تاریخ YYYY-MM-DD'),field('to','تا تاریخ YYYY-MM-DD')],actions:[read('صورتحساب‌های شعبه','checkoutList',{range}),read('خلاصه دریافتی','checkoutSummary',{range})]})
  for(const x of d.checkoutList||[])add({title:x.serviceName+' · '+x.localDate,text:'مانده: '+(x.charge.balanceMinor??'نامشخص')+' '+x.charge.currencyCode,actions:[read('جزئیات مالی نوبت','checkout',{id:x.id})]})
  if(d.checkoutSummary)add({title:'جمع دریافتی و بازپرداخت نمونه',text:['آنلاین دریافت: '+d.checkoutSummary.onlineReceivedMinor,'آنلاین برگشت: '+d.checkoutSummary.onlineRefundedMinor,'خالص آنلاین: '+d.checkoutSummary.onlineNetMinor,'خالص نقد: '+d.checkoutSummary.cashNetMinor,'خالص کارت‌خوان: '+d.checkoutSummary.cardNetMinor,d.checkoutSummary.currencyCode].join('\n')})
  if(financial&&d.site)add({title:'صندوق نقد و کارت‌خوان شعبه / مطب',text:'پرداخت آنلاین در جمع صندوق فیزیکی وارد نمی‌شود.',fields:[field('businessDate','تاریخ کاری YYYY-MM-DD')],actions:[read('دریافت صندوق','cashDays',{businessDate:v.businessDate}),read('رفرش مالی','refreshProjection',{projectionKey:'finance.cash'})]})
- for(const day of d.cashDays||[])add({title:'صندوق '+day.businessDate,text:day.state+' · نقد '+day.expectedCashMinor+' · کارت '+day.expectedCardMinor+' '+day.currencyCode,fields:day.state==='open'?[fieldAt('actualCash',day.id,'نقد واقعی نمونه',true),fieldAt('actualCard',day.id,'کارت واقعی نمونه',true),fieldAt('closeReason',day.id,'دلیل اختلاف')]:undefined,actions:day.state==='open'?writes([command('بستن صندوق آزمایشی','cashClose',{id:day.id,actualCashMinor:val('actualCash',day.id),actualCardMinor:val('actualCard',day.id),reason:val('closeReason',day.id)||undefined})]):[]})
+ for(const day of d.cashDays||[]){
+  const reviewing=d.cashReview?.day.id===day.id
+  const canEdit=day.state==='open'&&!reviewing
+  let values
+  if(canEdit){try{values=cashReviewAmounts(val('actualCash',day.id),val('actualCard',day.id),day.expectedCashMinor,day.expectedCardMinor,val('closeReason',day.id))}catch{}}
+  add({title:'صندوق '+day.businessDate,status:day.state==='closed'?'بسته‌شده':'باز',text:'فقط صندوق حضوری همین شعبه یا مطب · '+day.currencyCode+(canEdit?'؛ مبلغ شمارش‌شده را وارد کنید و برای اختلاف، دلیل بنویسید.':''),metrics:[{label:'نقد طبق سرور',value:day.expectedCashMinor},{label:'کارت‌خوان طبق سرور',value:day.expectedCardMinor},...(day.state==='closed'?[{label:'نقد شمارش‌شده',value:day.actualCashMinor??'—'},{label:'کارت‌خوان شمارش‌شده',value:day.actualCardMinor??'—'}]:[])],fields:canEdit?[fieldAt('actualCash',day.id,'نقد واقعی نمونه',true),fieldAt('actualCard',day.id,'کارت واقعی نمونه',true),fieldAt('closeReason',day.id,'دلیل اختلاف')]:undefined,
+   actions:canEdit?[{...read('مرور بستن صندوق','cashReview',{id:day.id,actualCashMinor:val('actualCash',day.id),actualCardMinor:val('actualCard',day.id),reason:val('closeReason',day.id)}),disabled:!values||open}]:[]})
+ }
+ if(d.cashReview){
+  const r=d.cashReview
+  add({title:'مرور نهایی بستن صندوق',hero:true,text:'تاریخ کاری '+r.day.businessDate+' · '+r.day.currencyCode+(r.reason?'\nدلیل اختلاف: '+r.reason:''),metrics:[{label:'نقد شمارش‌شده',value:r.actualCashMinor},{label:'کارت‌خوان شمارش‌شده',value:r.actualCardMinor},{label:'اختلاف نقد',value:r.cashVarianceMinor},{label:'اختلاف کارت‌خوان',value:r.cardVarianceMinor}],actions:[read('اصلاح شمارش','cashReviewCancel'),...writes([command('بستن نهایی صندوق','cashCloseReviewed')])]})
+ }
+
  return sections
 }

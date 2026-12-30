@@ -145,3 +145,7 @@ Apply forward migration 024 before using the latest clients. IAM readiness requi
 ### B08-05: connected screen core and inventory (synthetic only)
 
 No schema or contract changes. The fixture launcher smoke now publishes a private practice plan from the therapist web client, reads and reports it from the private patient client, checks that the clinic patient sees no plan, and exercises the clinic record and scoped finance summary. The main connected route model and per-screen gaps are documented in [B08-05](../../docs/backend/B08-05-CONNECTED-SCREENS.md). The original mock screens remain separate; device/production gates are still open.
+
+### B08-05b: guided workflows (synthetic only)
+
+[Workflow handoff and checks](../../docs/backend/B08-05b-GUIDED-WORKFLOWS.md). No schema or API changes. Booking confirmation uses an exact offered slot; cash closure uses the reviewed original revision and exact integer amounts. The fixture seeds a synthetic clinic shift and launches the guided workflow; never use real accounts, data or payment providers.

@@ -6,7 +6,7 @@ export interface CommandJournal {
 }
 // Map only connected UI commands to their transaction's actual operation_record kind.
 export const commandKinds={
-  createRecord:'createRecord',updateRecord:'updateRecord',createCase:'createCase',book:'schBook',reschedule:'schReschedule',approveSlot:'schRequestDecide',
+  bookReviewed:'schBook',cashCloseReviewed:'finCashClose',newRequestLocal:'schRequestCreate',changeRequestLocal:'schRequestCreate',createRecord:'createRecord',updateRecord:'updateRecord',createCase:'createCase',book:'schBook',reschedule:'schReschedule',approveSlot:'schRequestDecide',
   confirm:'schConfirm',cancel:'schCancel',arrival:'schArrival',clinicalStart:'schClinicalStart',clinicalComplete:'schClinicalComplete',
   newRequest:'schRequestCreate',changeRequest:'schRequestCreate',withdraw:'schRequestWithdraw',reject:'schRequestDecide',approveCancel:'schRequestDecide',
   exercise:'careExerciseCreate',goal:'careGoalCreate',goalChange:'careGoalUpdate',draftCreate:'carePlanCreate',draftPatch:'carePlanPatch',

@@ -455,3 +455,113 @@ test('B08-05 disconnect during a multi-read home snapshot stops further domain c
  assert.equal(c.snapshot().phase,'locked')
  assert.equal(c.snapshot().offline,true)
 })
+
+test('B08-05b guided booking freezes an offered slot, scopes providers and writes only on final review',async()=>{
+ const {c,data,history,login,records}=mock('clinic')
+ const ctx={id:uuid(5),role:'R',label:'Reception',workspaceId:uuid(70)}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const record={id:fixtureAppt.recordId,revision:'1',displayName:'Synthetic patient',state:'active'}
+ const service={...fixtureService,active:true,revision:'1'}
+ const provider={id:uuid(86),revision:'1',siteId:fixtureSite.id,serviceId:service.id,membershipId:uuid(87),practitionerId:fixtureAppt.practitioner.id,startsAt:'2026-01-01T00:00:00Z'}
+ const window={startsAt:fixtureAppt.startsAt,endsAt:fixtureAppt.endsAt}
+ let writes=0
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/records'))return json({items:[record]})
+  if(p.endsWith('/records/'+record.id))return json(record)
+  if(p.endsWith('/services'))return json({items:[service,{...service,id:uuid(97),active:false}]})
+  if(p.endsWith('/providers'))return json({items:[provider,{...provider,id:uuid(98),siteId:uuid(99)},{...provider,id:uuid(100),revokedAt:'2026-12-01T00:00:00Z'}]})
+  if(p.endsWith('/practitioners/'+provider.practitionerId))return json(fixtureAppt.practitioner)
+  if(p.endsWith('/availability/preview')){assert.deepEqual(body,{siteId:fixtureSite.id,recordId:record.id,serviceId:service.id,practitionerId:provider.practitionerId,durationMinutes:45,...range});return json({advisory:true,windows:[window]})}
+  if(p.endsWith('/appointments')&&init.method==='POST'){
+   writes++
+   assert.equal(JSON.parse(records.get(account.id)).kind,'schBook')
+   assert.equal(init.headers['X-Context-Id'],ctx.id)
+   assert.deepEqual(body,{siteId:fixtureSite.id,recordId:record.id,serviceId:service.id,practitionerId:provider.practitionerId,slot:{localDate:'2027-01-03',localTime:'09:00',timezone:'Asia/Tehran',startsAt:window.startsAt,durationMinutes:45}})
+   return json({items:[fixtureAppt]})
+  }
+ }
+ const read=(kind,extra={})=>c.domainRead({kind,...extra})
+ await read('bookingStart');assert.equal(c.snapshot().domain.booking.step,'site')
+ await read('bookingSite',{id:fixtureSite.id});await read('bookingRecord',{id:record.id})
+ assert.equal(c.snapshot().domain.booking.services.length,1)
+ await read('bookingService',{id:service.id});assert.equal(c.snapshot().domain.booking.providers.length,1)
+ assert.equal(c.snapshot().domain.booking.providerLabels[provider.practitionerId],fixtureAppt.practitioner.displayName)
+ await read('bookingPreview',{practitionerId:provider.practitionerId,duration:45,range})
+ await read('bookingReview',{startsAt:window.startsAt});assert.equal(c.snapshot().domain.booking.review.localTime,'09:00')
+ await read('bookingBack');assert.equal(c.snapshot().domain.booking.review,undefined)
+ assert.equal(writes,0);assert.equal(records.size,0)
+ await read('bookingReview',{startsAt:window.startsAt})
+ await c.domainMutate({kind:'bookReviewed'})
+ assert.equal(writes,1);assert.equal(c.snapshot().domain.booking.step,'success');assert.equal(records.size,0)
+ assert.equal(history.filter(x=>x.p.endsWith('/appointments')&&x.init.method==='POST').length,1)
+})
+test('B08-05b cash closure requires a reviewed discrepancy and posts original revision and exact integers',async()=>{
+ const {c,data,login,records,history}=mock('clinic')
+ const ctx={id:uuid(6),role:'F',label:'Finance',workspaceId:uuid(70),siteId:fixtureSite.id}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const day={id:uuid(90),revision:'3',state:'open',businessDate:'2027-01-03',currencyCode:'IRR',expectedCashMinor:'10000',expectedCardMinor:'1000'}
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/cash-days'))return json({items:[day]})
+  if(p.endsWith('/close')){
+   assert.equal(init.headers['If-Match'],'"3"')
+   assert.equal(JSON.parse(records.get(account.id)).kind,'finCashClose')
+   assert.deepEqual(body,{actualCashMinor:'9000',actualCardMinor:'1000',reason:'Synthetic variance'})
+   return json({...day,state:'closed',revision:'4',actualCashMinor:'9000',actualCardMinor:'1000',cashVarianceMinor:'-1000',cardVarianceMinor:'0'})
+  }
+ }
+ const refresh=async()=>{await c.domainRead({kind:'sites'});await c.domainRead({kind:'site',id:fixtureSite.id});await c.domainRead({kind:'cashDays',businessDate:day.businessDate})}
+ await refresh();await c.domainRead({kind:'cashReview',id:day.id,actualCashMinor:'۹۰۰۰',actualCardMinor:'۱۰۰۰'})
+ assert(!c.snapshot().domain?.cashReview);assert(!history.some(x=>x.p.endsWith('/close')))
+ await refresh();await c.domainRead({kind:'cashReview',id:day.id,actualCashMinor:'۹۰۰۰',actualCardMinor:'۱۰۰۰',reason:'Synthetic variance'})
+ assert.equal(c.snapshot().domain.cashReview.cashVarianceMinor,'-1000');assert(!history.some(x=>x.p.endsWith('/close')))
+ await c.domainMutate({kind:'cashCloseReviewed'});assert.equal(c.snapshot().domain.cashDays[0].state,'closed');assert.equal(records.size,0)
+})
+test('B08-05b patient local requests normalize Persian digits and reject invalid/DST time before writing',async()=>{
+ const {c,data,login,history}=mock('patient')
+ const ctx={id:uuid(2),role:'P',label:'Patient',workspaceId:uuid(70),recordId:fixtureAppt.recordId}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const option={id:uuid(93),site:{...fixtureSite},service:{...fixtureService,active:true,revision:'1'}}
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/booking-options'))return json({items:[option]})
+  if(p.endsWith('/booking-requests')){
+   assert.deepEqual(body.desiredWindows,[{startsAt:'2027-01-03T05:30:00.000Z',endsAt:'2027-01-03T06:30:00.000Z'}])
+   return json({id:uuid(85),revision:'1',recordId:ctx.recordId,siteId:fixtureSite.id,state:'pending',kind:'new',desiredWindows:body.desiredWindows,reason:'patient_request',expiresAt:'2027-01-03T12:00:00Z',isDue:false})
+  }
+ }
+ const attempt=async(day,from,to)=>{await c.domainRead({kind:'bookingOptions'});await c.domainMutate({kind:'newRequestLocal',optionId:option.id,day,from,to})}
+ await attempt('2027-02-30','09:00','10:00')
+ option.site.timezone='Europe/Berlin'
+ await attempt('2027-03-28','02:30','04:00')
+ await attempt('2027-10-31','02:30','04:00')
+ assert(!history.some(x=>x.p.endsWith('/booking-requests')))
+ option.site.timezone='Asia/Tehran';await attempt('۲۰۲۷-۰۱-۰۳','۰۹:۰۰','۱۰:۰۰')
+ assert.equal(history.filter(x=>x.p.endsWith('/booking-requests')).length,1)
+ assert(c.snapshot().domain.receipt.includes('درخواست'))
+})
+test('B08-05b reception without catalog grant uses only separately authorized shift candidates',async()=>{
+ const {c,data,history,login}=mock('clinic')
+ const ctx={id:uuid(5),role:'R',label:'Reception',workspaceId:uuid(70)}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const record={id:fixtureAppt.recordId,revision:'1',displayName:'Synthetic patient',state:'active'}
+ const service={...fixtureService,active:true,revision:'1'}
+ const shift={id:uuid(86),revision:'1',siteId:fixtureSite.id,practitionerId:fixtureAppt.practitioner.id,weekday:1,localStart:'09:00',localEnd:'12:00',effectiveFrom:'2027-01-01'}
+ const denied=()=>json({code:'not_found',message:'fixture',correlationId:uuid(9)},404)
+ data.fail=(p)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/records'))return json({items:[record]})
+  if(p.endsWith('/records/'+record.id))return json(record)
+  if(p.endsWith('/services'))return json({items:[service]})
+  if(p.endsWith('/providers'))return denied()
+  if(p.endsWith('/shifts'))return json({items:[shift,{...shift,id:uuid(99),siteId:uuid(100),practitionerId:uuid(101)}]})
+  if(p.endsWith('/practitioners/'+shift.practitionerId))return denied()
+ }
+ await c.domainRead({kind:'bookingStart'});await c.domainRead({kind:'bookingSite',id:fixtureSite.id})
+ await c.domainRead({kind:'bookingRecord',id:record.id});await c.domainRead({kind:'bookingService',id:service.id})
+ assert.equal(c.snapshot().domain.booking.candidateSource,'shifts')
+ assert.deepEqual(c.snapshot().domain.booking.candidateIds,[shift.practitionerId])
+ assert.deepEqual(c.snapshot().domain.booking.providerLabels,{})
+ await c.domainRead({kind:'bookingPreview',practitionerId:uuid(101),duration:45,range})
+ assert(!history.some(x=>x.p.endsWith('/availability/preview')))
+})

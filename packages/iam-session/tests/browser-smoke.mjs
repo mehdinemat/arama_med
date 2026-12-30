@@ -114,8 +114,8 @@ try{
       const first=page.getByText(/نوبت Synthetic service/).locator('..')
       const second=page.getByText(/نوبت Other fixture service/).locator('..')
       await second.waitFor()
-      await first.getByLabel('شروع زمان پیشنهادی ISO با منطقه زمانی').fill('2027-01-04T09:00:00+03:30')
-      assert.equal(await second.getByLabel('شروع زمان پیشنهادی ISO با منطقه زمانی').inputValue(),'')
+      await first.getByLabel('از ساعت HH:mm').fill('09:00')
+      assert.equal(await second.getByLabel('از ساعت HH:mm').inputValue(),'')
       showSecond=false
       await page.getByRole('button',{name:'دریافت تقویم'}).click()
       await first.waitFor()
