@@ -10,7 +10,7 @@ try{
     const clinic=app==='clinic'
     const html=await readFile(clinic?resolve(clinicDir,'index.html'):new URL('../../../apps/'+app+'/dist/Arama'+(app==='patient'?'-Patient':'')+'.html',import.meta.url),'utf8')
     const ctx=await browser.newContext({serviceWorkers:'block'})
-    const page=await ctx.newPage();let logged=false,requests=0,mutations=0,checkoutMutations=0,comMutations=0,adminMutations=0,assetMutations=0,showSecond=false
+    const page=await ctx.newPage();let logged=false,requests=0,mutations=0,checkoutMutations=0,comMutations=0,adminMutations=0,assetMutations=0,catalogMutations=0,shareMutations=0,showSecond=false
     const site={id:id(5),revision:'1',name:'Synthetic site',timezone:'Asia/Tehran',locationType:'physical'}
     const service={id:id(6),name:'Synthetic service',modality:'in_person',durationsMinutes:[45]}
     const practitioner={id:id(7),displayName:'Synthetic practitioner',profession:'occupational_therapy',specialties:[],revision:'1'}
@@ -21,6 +21,10 @@ try{
     const block={id:id(64),revision:'2',startsAt:'2027-01-03T09:00:00Z',endsAt:'2027-01-03T10:00:00Z'}
     const invite={id:id(65),state:'pending',expiresAt:'2027-01-03T00:00:00Z'}
     const fixtureBody=Buffer.from('ARAMA SYNTHETIC FIXTURE'),assetId=id(66),link={id:id(67),assetId,state:'accepted'}
+    const noteCase={id:id(71),revision:'1',recordId:id(9),category:'Synthetic note case',state:'active'}
+    const privateNote={id:id(72),revision:'1',revisionId:id(73),version:1,authorLabel:practitioner.displayName,recordedAt:'2027-01-01T08:00:00Z',kind:'clinical',body:'Synthetic private body not shared'}
+    const sharedNote={version:1,authorLabel:practitioner.displayName,recordedAt:privateNote.recordedAt,kind:'shared',shareId:id(74),sharedExcerpt:'Synthetic browser excerpt'}
+    const audience={id:id(75),kind:'caregiver',label:'Synthetic approved recipient'}
     const base='https://127.0.0.1:3100'
     await ctx.route('**/*',async r=>{
       const u=new URL(r.request().url()),path=u.pathname
@@ -49,6 +53,17 @@ try{
       else if(path==='/v1/booking-requests'&&r.request().method()==='GET')value={items:[]}
       else if(path.endsWith('/plans')){assert.equal(role,'P');value={items:[]}}
       else if(path.endsWith('/followups')){assert.equal(role,'T');value={items:[]}}
+      else if(path.endsWith('/me/practitioner-profile')){assert.equal(role,'T');value=practitioner}
+      else if(path.endsWith('/practitioners/'+practitioner.id)&&r.request().method()==='PATCH'){assert.equal(role,'T');assert.deepEqual(r.request().postDataJSON(),{profession:practitioner.profession,specialties:['Synthetic specialty']});catalogMutations++;value={...practitioner,revision:'2',specialties:['Synthetic specialty']}}
+      else if(path.endsWith('/services/admin')){assert.equal(role,'M');value={items:[{...service,active:true,revision:'1'}]}}
+      else if(path.endsWith('/services/'+service.id+'/impact')){assert.equal(role,'M');value={advisory:true,canApply:true,affectedCount:0,appointmentIds:[],truncated:false,revision:'1',hasPendingRequests:false}}
+      else if(path.endsWith('/services/'+service.id)&&r.request().method()==='PATCH'){assert.equal(role,'M');assert.deepEqual(r.request().postDataJSON(),{name:'Synthetic renamed browser service',durationsMinutes:[45],active:true});catalogMutations++;value={...service,name:'Synthetic renamed browser service',active:true,revision:'2'}}
+      else if(path.endsWith('/me/shared-note-cases')){assert.equal(role,'P');value={items:[{id:noteCase.id}]}}
+      else if(path.endsWith('/records/'+id(9)+'/cases')){assert.equal(role,'T');value={items:[noteCase]}}
+      else if(path.endsWith('/cases/'+noteCase.id)){assert.equal(role,'T');value={kind:'clinical',case:noteCase}}
+      else if(path.endsWith('/cases/'+noteCase.id+'/notes')){value={items:role==='P'?[sharedNote]:[privateNote]}}
+      else if(path.endsWith('/notes/'+privateNote.id+'/share-options')){assert.equal(role,'T');value={noteId:privateNote.id,version:1,revision:'1',recipients:[audience],shares:[]}}
+      else if(path.endsWith('/notes/'+privateNote.id+'/shares')){assert.equal(role,'T');assert.deepEqual(r.request().postDataJSON(),{version:1,patientGrantId:audience.id,sharedExcerpt:sharedNote.sharedExcerpt});shareMutations++;value={ok:true,shareId:sharedNote.shareId}}
       else if(path.endsWith('/availability-exceptions')&&r.request().method()==='GET'){assert.equal(role,'T');value={items:[exception]}}
       else if(path.endsWith('/availability-exceptions/'+exception.id)){assert.equal(role,'T');assert.equal(r.request().headers()['if-match'],'"2"');assert.equal(r.request().postDataJSON().kind,'leave');adminMutations++;value={...exception,kind:'leave',revision:'3'}}
       else if(path.endsWith('/private-blocks')&&r.request().method()==='GET'){assert.equal(role,'T');value={items:[block]}}
@@ -246,6 +261,27 @@ try{
       await page.getByRole('button',{name:'تأیید تغییر تقویم',exact:true}).click()
       await page.getByText('تغییر مسدودی شخصی ثبت شد؛ فهرست را تازه کنید.',{exact:true}).waitFor()
       assert.equal(adminMutations,3)
+      await page.getByRole('button',{name:'مراجعان و شعبه',exact:true}).click()
+      await page.getByRole('button',{name:'دریافت پروفایل خودم',exact:true}).click()
+      await page.getByLabel('تخصص‌ها، جداشده با کاما').fill('Synthetic specialty')
+      await page.getByRole('button',{name:'مرور تغییر تخصص‌ها',exact:true}).click()
+      assert.equal(catalogMutations,0)
+      await page.getByRole('button',{name:'تأیید و ثبت تغییر',exact:true}).click()
+      await page.getByText('تخصص‌های پروفایل ثبت شد؛ عنوان حرفه‌ای تأییدشده تغییر نکرد.',{exact:true}).waitFor()
+      assert.equal(catalogMutations,1)
+      await page.getByRole('button',{name:'نوبت‌ها',exact:true}).click()
+      await page.getByRole('button',{name:'دریافت تقویم',exact:true}).click()
+      await page.getByRole('button',{name:'پرونده مراجع',exact:true}).click()
+      await page.getByRole('button',{name:'پرونده‌های درمانی مجاز',exact:true}).click()
+      await page.getByRole('button',{name:noteCase.category+' · '+noteCase.id.slice(-8),exact:true}).click()
+      await page.getByRole('button',{name:'یادداشت‌های مجاز',exact:true}).click()
+      await page.getByRole('button',{name:'گیرندگان مجاز و اشتراک‌های این یادداشت',exact:true}).click()
+      await page.getByRole('button',{name:new RegExp(audience.label)}).click()
+      await page.getByLabel('گزیده قابل اشتراک (بدون اطلاعات واقعی)').fill(sharedNote.sharedExcerpt)
+      await page.getByRole('button',{name:'مرور گزیده و گیرنده',exact:true}).click()
+      assert.equal(shareMutations,0)
+      await page.getByRole('button',{name:'تأیید اشتراک فقط این گزیده',exact:true}).click()
+      await page.getByText('فقط گزیده مرورشده با گیرنده انتخاب‌شده اشتراک‌گذاری شد.',{exact:true}).waitFor();assert.equal(shareMutations,1)
     }else if(role==='M'){
       await page.getByRole('button',{name:'مراجعان و شعبه',exact:true}).click()
       await page.getByRole('button',{name:'شعبه‌های مجاز',exact:true}).first().click()
@@ -269,6 +305,20 @@ try{
       await page.getByRole('button',{name:'تأیید لغو دعوت',exact:true}).click()
       await page.getByText('دعوت آزمایشی لغو شد.',{exact:true}).waitFor()
       assert.equal(adminMutations,3)
+      await page.getByRole('button',{name:site.name,exact:true}).click()
+      await page.getByRole('button',{name:'دریافت کاتالوگ مدیریتی',exact:true}).click()
+      await page.getByRole('button',{name:service.name+' · فعال',exact:true}).click()
+      await page.getByLabel('نام خدمت',{exact:true}).last().fill('Synthetic renamed browser service')
+      await page.getByRole('button',{name:'بررسی اثر تغییر خدمت',exact:true}).click()
+      assert.equal(catalogMutations,0)
+      await page.getByRole('button',{name:'تأیید و ثبت تغییر',exact:true}).click()
+      await page.getByText('خدمت ثبت شد؛ کاتالوگ را تازه دریافت کنید.',{exact:true}).waitFor();assert.equal(catalogMutations,1)
+    }else if(role==='P'){
+      await page.getByRole('button',{name:'برنامه و تمرین',exact:true}).click()
+      await page.getByRole('button',{name:'یادداشت‌های اشتراک‌گذاری‌شده با من',exact:true}).click()
+      await page.getByRole('button',{name:'پرونده · '+noteCase.id.slice(-8),exact:true}).click()
+      await page.getByText(new RegExp(sharedNote.sharedExcerpt)).waitFor()
+      assert.equal(await page.getByText(new RegExp(privateNote.body)).count(),0)
     }
     await page.getByRole('button',{name:'پیام و اعلان',exact:true}).click()
     await page.getByRole('button',{name:'اعلان‌ها',exact:true}).click()

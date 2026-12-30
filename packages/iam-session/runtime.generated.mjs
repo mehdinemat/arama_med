@@ -5321,6 +5321,28 @@ var routes = {
     binaryOut: !1,
     response: "IdRevision"
   },
+  ownProfile: {
+    method: "GET",
+    path: "/me/practitioner-profile",
+    auth: "scoped",
+    params: [
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "Practitioner"
+  },
   readProfile: {
     method: "GET",
     path: "/practitioners/{id}",
@@ -9062,6 +9084,80 @@ var routes = {
     binaryIn: !1,
     binaryOut: !1,
     response: "NoteClinical"
+  },
+  noteShareOptions: {
+    method: "GET",
+    path: "/notes/{id}/share-options",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "NoteShareOptions"
+  },
+  sharedNoteCases: {
+    method: "GET",
+    path: "/me/shared-note-cases",
+    auth: "scoped",
+    params: [
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "limit",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "ConversationCasePage"
   },
   noteShare: {
     method: "POST",
@@ -12886,6 +12982,98 @@ var routes = {
       }
     ]
   },
+  NoteShareOptions: {
+    type: "object",
+    properties: {
+      noteId: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      version: {
+        type: "integer"
+      },
+      revision: {
+        type: "string",
+        pattern: "^[1-9][0-9]{0,18}$"
+      },
+      recipients: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: {
+              type: "string",
+              format: "uuid",
+              pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            kind: {
+              enum: [
+                "self",
+                "caregiver",
+                "team"
+              ],
+              type: "string"
+            },
+            label: {
+              type: "string"
+            }
+          },
+          required: [
+            "id",
+            "kind",
+            "label"
+          ],
+          additionalProperties: !1
+        },
+        maxItems: 100
+      },
+      shares: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: {
+              type: "string",
+              format: "uuid",
+              pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            recipientId: {
+              type: "string",
+              format: "uuid",
+              pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            version: {
+              type: "integer"
+            },
+            sharedExcerpt: {
+              type: "string"
+            },
+            expiresAt: {
+              type: "string",
+              format: "date-time"
+            }
+          },
+          required: [
+            "id",
+            "recipientId",
+            "version",
+            "sharedExcerpt"
+          ],
+          additionalProperties: !1
+        },
+        maxItems: 100
+      }
+    },
+    required: [
+      "noteId",
+      "version",
+      "revision",
+      "recipients",
+      "shares"
+    ],
+    additionalProperties: !1
+  },
   ShareAck: {
     type: "object",
     properties: {
@@ -14999,15 +15187,49 @@ function calendarWindow(i, zone) {
   if (Date.parse(endsAt) <= Date.parse(startsAt)) throw new ApiError("invalid_input");
   return { startsAt, endsAt };
 }
-function attachmentParent(c, d, p, write = !1) {
+function attachmentParent(c, d, p, write = !1, revoke = !1) {
   if (p.parentKind === "record")
     permit(therapist(c)), permit(d.record?.id === p.parentId);
   else if (p.parentKind === "message") {
     permit(patient(c) || therapist(c)), need(d.conversation);
     let m = checked(d.messages, p.parentId);
     write && permit(m.mine);
+  } else if (p.parentKind === "note_revision")
+    permit(therapist(c)), permit(d.notes?.some((n) => n.kind === "clinical" && n.revisionId === p.parentId) === !0), need(d.careCase);
+  else if (p.parentKind === "exercise_version") {
+    permit(therapist(c));
+    let e = need(d.exercises?.find((x) => x.versionId === p.parentId));
+    write && permit(!!e.revision);
+  } else if (p.parentKind === "prescription_item") {
+    let draft = !!d.draft?.items.some((x) => x.itemId === p.parentId), published = !!d.plan?.items.some((x) => x.itemId === p.parentId);
+    permit(draft && therapist(c) || published && (patient(c) || therapist(c))), write && permit(therapist(c) && (draft || published && revoke));
   } else throw new ApiError("invalid_input");
   return p;
+}
+function validDurations(durations) {
+  if (!durations.length || durations.length > 4 || new Set(durations).size !== durations.length || durations.some((x) => ![30, 45, 60, 90].includes(x))) throw new ApiError("invalid_input");
+  return [...durations].sort((a, b) => a - b);
+}
+function textBound(x, n) {
+  let v = x.trim();
+  if (!v || v.length > n) throw new ApiError("invalid_input");
+  return v;
+}
+function checkedSeries(p, first, r) {
+  if (!["daily", "weekly", "biweekly"].includes(r.kind) || !Number.isInteger(r.count) || r.count < 2 || r.count > 12) throw new ApiError("invalid_input");
+  let step = r.kind === "daily" ? 1 : r.kind === "weekly" ? 7 : 14;
+  return Array.from({ length: r.count }, (_, i) => {
+    let day = new Date(Date.parse(first.localDate) + i * step * 864e5).toISOString().slice(0, 10), instant = localInstant(day, first.localTime, p.site.timezone), w = need(p.windows.find((x) => Date.parse(x.startsAt) === Date.parse(instant)));
+    return slotFrom(w, p);
+  });
+}
+function sameDurations(a, b) {
+  return [...a].sort((x, y) => x - y).join(",") === [...b].sort((x, y) => x - y).join(",");
+}
+function clinicalNote(d, id) {
+  let n = d.notes?.find((x) => x.kind === "clinical" && x.id === id);
+  if (!n || n.kind !== "clinical") throw new ApiError("invalid_input");
+  return n;
 }
 function sameWindow(a, b) {
   return Date.parse(a.startsAt) === Date.parse(b.startsAt) && Date.parse(a.endsAt) === Date.parse(b.endsAt);
@@ -15025,10 +15247,10 @@ function caseId(d) {
   return need(d.careCase).id;
 }
 function cleanRecord(d, record) {
-  return { ...d, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, checkoutAnchor: void 0, lastCashReceipt: void 0, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, preview: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0, checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
+  return { ...d, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, checkoutAnchor: void 0, lastCashReceipt: void 0, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, shareOptions: void 0, preview: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0, checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
 }
 function cleanCase(d, careCase) {
-  return { ...d, careCase, goals: void 0, drafts: void 0, draft: void 0, notes: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0 };
+  return { ...d, careCase, goals: void 0, drafts: void 0, draft: void 0, notes: void 0, shareOptions: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0 };
 }
 function slotFrom(window, preview) {
   let start = new Date(window.startsAt);
@@ -15045,7 +15267,7 @@ function slotFrom(window, preview) {
 async function readDomain(api, c, d, i, guard = () => {
 }) {
   let contextId = c.id;
-  switch (permit(patient(c) || finance(c)), d = { ...d, adminReview: void 0, ...i.kind !== "adminReviewCancel" && !i.kind.startsWith("asset") && i.kind !== "attachmentList" ? { attachments: void 0 } : {} }, (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind !== "movementReview" && i.kind !== "movementReviewCancel" && (d = { ...d, movementReview: void 0 }), i.kind !== "cashDayReceipts" && (d = { ...d, dayReceiptView: void 0 }), i.kind) {
+  switch (permit(patient(c) || finance(c)), d = { ...d, adminReview: void 0, ...["noteShareOptions", "noteShareReview", "shareRevokeReview", "adminReviewCancel"].includes(i.kind) ? {} : { shareOptions: void 0 }, ...i.kind !== "adminReviewCancel" && !i.kind.startsWith("asset") && i.kind !== "attachmentList" ? { attachments: void 0 } : {} }, (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind !== "movementReview" && i.kind !== "movementReviewCancel" && (d = { ...d, movementReview: void 0 }), i.kind !== "cashDayReceipts" && (d = { ...d, dayReceiptView: void 0 }), i.kind) {
     case "bookingStart": {
       permit(staff(c));
       let sites = await pages((q) => (guard(), api.call("sites", { contextId, id: need(c.workspaceId), query: q })));
@@ -15103,14 +15325,101 @@ async function readDomain(api, c, d, i, guard = () => {
       guard();
       let preview = { site, recordId: record.id, serviceId: service.id, practitionerId: i.practitionerId, duration: i.duration, windows: v.windows, purpose: "book" };
       for (let w of v.windows) slotFrom(w, preview);
-      return { ...d, booking: { ...b, step: "slots", preview, review: void 0 } };
+      return { ...d, booking: { ...b, step: "slots", preview, review: void 0, series: void 0 } };
+    }
+    case "ownProfile": {
+      permit(therapist(c));
+      let profile = await api.call("ownProfile", { contextId });
+      return guard(), { ...d, profile };
+    }
+    case "profileReview": {
+      permit(therapist(c));
+      let p = need(d.profile), specialties = i.specialties.map((x) => textBound(x, 100));
+      if (specialties.length > 100 || new Set(specialties).size !== specialties.length) throw new ApiError("invalid_input");
+      return { ...d, adminReview: { kind: "profile", id: p.id, revision: p.revision, body: { profession: p.profession, specialties } } };
+    }
+    case "adminServices": {
+      permit(c.role === "M" || therapist(c));
+      let id = siteId(d), list = await pages((q) => (guard(), api.call("adminServices", { contextId, id, query: q })));
+      return guard(), { ...d, adminServices: list, adminService: void 0, adminProviders: void 0 };
+    }
+    case "adminService":
+      return permit(c.role === "M" || therapist(c)), { ...d, adminService: checked(d.adminServices, i.id), adminProviders: void 0 };
+    case "adminProviders": {
+      permit(c.role === "M" || therapist(c));
+      let id = need(d.adminService).id, site = siteId(d), ps = await pages((q) => (guard(), api.call("providers", { contextId, id, query: q })));
+      if (guard(), ps.some((x) => x.siteId !== site || x.serviceId !== id)) throw new ApiError("invalid_response");
+      return { ...d, adminProviders: ps };
+    }
+    case "serviceCreateReview": {
+      permit(c.role === "M" || therapist(c)), need(d.adminServices);
+      let site = siteId(d);
+      if (!["in_person", "online"].includes(i.modality)) throw new ApiError("invalid_input");
+      return { ...d, adminReview: { kind: "serviceCreate", siteId: site, body: { name: textBound(i.name, 200), category: textBound(i.category, 200), modality: i.modality, durationsMinutes: validDurations(i.durationsMinutes) } } };
+    }
+    case "serviceUpdateReview": {
+      permit(c.role === "M" || therapist(c));
+      let svc = checked(d.adminServices, i.id), site = siteId(d);
+      if (permit(svc.id === d.adminService?.id), typeof i.active != "boolean") throw new ApiError("invalid_input");
+      let body = { name: textBound(i.name, 200), durationsMinutes: validDurations(i.durationsMinutes), active: i.active };
+      guard();
+      let impact = await api.call("serviceImpact", { contextId, id: svc.id, body: { revision: svc.revision, durationsMinutes: body.durationsMinutes, active: body.active } });
+      if (guard(), impact.revision !== svc.revision || !impact.advisory) throw new ApiError("invalid_response");
+      return { ...d, adminReview: { kind: "serviceUpdate", siteId: site, id: svc.id, revision: svc.revision, body, impact } };
+    }
+    case "providerRevokeReview": {
+      permit(c.role === "M" || therapist(c));
+      let p = checked(d.adminProviders, i.id);
+      permit(p.siteId === siteId(d) && p.serviceId === d.adminService?.id && !p.revokedAt), guard();
+      let impact = await api.call("providerImpact", { contextId, id: p.id, body: { revision: p.revision } });
+      if (guard(), impact.revision !== p.revision || !impact.advisory) throw new ApiError("invalid_response");
+      return { ...d, adminReview: { kind: "providerRevoke", id: p.id, siteId: p.siteId, serviceId: p.serviceId, revision: p.revision, impact } };
+    }
+    case "seriesCancelReview": {
+      permit(staff(c));
+      let a = checked(d.agenda, i.id);
+      if (permit(["scheduled", "confirmed"].includes(a.state) && !!a.seriesId && !!a.seriesRevision), !["later", "all"].includes(i.scope) || !["patient_request", "provider_unavailable", "schedule_conflict", "other"].includes(i.reason)) throw new ApiError("invalid_input");
+      return { ...d, adminReview: { kind: "seriesCancel", id: a.id, revision: a.revision, seriesId: need(a.seriesId), body: { scope: i.scope, reason: i.reason, seriesRevision: need(a.seriesRevision) } } };
+    }
+    case "noteShareOptions": {
+      permit(therapist(c)), need(d.careCase);
+      let n = clinicalNote(d, i.id);
+      guard();
+      let options = await api.call("noteShareOptions", { contextId, id: n.id });
+      if (guard(), options.noteId !== n.id || options.version !== n.version || options.revision !== n.revision || new Set(options.recipients.map((x) => x.id)).size !== options.recipients.length || new Set(options.shares.map((x) => x.id)).size !== options.shares.length) throw new ApiError("invalid_response");
+      return { ...d, shareOptions: options };
+    }
+    case "noteShareReview": {
+      permit(therapist(c));
+      let options = need(d.shareOptions), n = clinicalNote(d, options.noteId), recipient = checked(options.recipients, i.recipientId);
+      permit(n.version === options.version && n.revision === options.revision);
+      let excerpt = textBound(i.excerpt, 1e4);
+      if (i.expiresAt && (!Number.isFinite(Date.parse(i.expiresAt)) || Date.parse(i.expiresAt) <= Date.now())) throw new ApiError("invalid_input");
+      let body = { version: n.version, sharedExcerpt: excerpt, ...recipient.kind === "team" ? { teamAssignmentId: recipient.id } : { patientGrantId: recipient.id }, ...i.expiresAt ? { expiresAt: i.expiresAt } : {} };
+      return { ...d, adminReview: { kind: "noteShare", noteId: n.id, revision: n.revision, label: recipient.label, body } };
+    }
+    case "shareRevokeReview": {
+      permit(therapist(c));
+      let options = need(d.shareOptions), share = checked(options.shares, i.id);
+      return clinicalNote(d, options.noteId), { ...d, adminReview: { kind: "shareRevoke", noteId: options.noteId, id: share.id, label: options.recipients.find((r) => r.id === share.recipientId)?.label ?? "گیرنده دیگر در فهرست مجاز نیست", body: { reason: textBound(i.reason, 500) } } };
+    }
+    case "sharedNoteCases": {
+      permit(patient(c));
+      let items = await pages((q) => (guard(), api.call("sharedNoteCases", { contextId, query: q })));
+      return guard(), { ...d, sharedNoteCases: items, sharedNoteCaseId: void 0, notes: void 0 };
+    }
+    case "sharedNotes": {
+      permit(patient(c)), checked(d.sharedNoteCases, i.id);
+      let notes = await pages((q) => (guard(), api.call("notes", { contextId, id: i.id, query: q })));
+      if (guard(), notes.some((n) => n.kind !== "shared")) throw new ApiError("invalid_response");
+      return { ...d, sharedNoteCaseId: i.id, notes };
     }
     case "bookingReview": {
       permit(staff(c));
       let b = need(d.booking), p = need(b.preview);
       permit(b.step === "slots");
       let review = slotFrom(need(p.windows.find((w) => w.startsAt === i.startsAt)), p);
-      return guard(), { ...d, booking: { ...b, step: "review", review } };
+      return guard(), { ...d, booking: { ...b, step: "review", review, series: i.recurrence ? { recurrence: { ...i.recurrence }, slots: checkedSeries(p, review, i.recurrence) } : void 0 } };
     }
     case "bookingCheckout": {
       permit(staff(c));
@@ -15123,7 +15432,7 @@ async function readDomain(api, c, d, i, guard = () => {
     case "bookingBack": {
       permit(staff(c));
       let b = need(d.booking);
-      return guard(), b.step === "record" ? { ...d, booking: { step: "site", sites: b.sites } } : b.step === "service" ? { ...d, booking: { step: "record", sites: b.sites, site: b.site, records: b.records } } : b.step === "provider" ? { ...d, booking: { ...b, step: "service", service: void 0, providers: void 0, candidateIds: void 0, candidateSource: void 0, providerLabels: void 0, preview: void 0, review: void 0 } } : b.step === "slots" ? { ...d, booking: { ...b, step: "provider", preview: void 0, review: void 0 } } : b.step === "review" ? { ...d, booking: { ...b, step: "slots", review: void 0 } } : { ...d, booking: { step: "site", sites: b.sites } };
+      return guard(), b.step === "record" ? { ...d, booking: { step: "site", sites: b.sites } } : b.step === "service" ? { ...d, booking: { step: "record", sites: b.sites, site: b.site, records: b.records } } : b.step === "provider" ? { ...d, booking: { ...b, step: "service", service: void 0, providers: void 0, candidateIds: void 0, candidateSource: void 0, providerLabels: void 0, preview: void 0, review: void 0 } } : b.step === "slots" ? { ...d, booking: { ...b, step: "provider", preview: void 0, review: void 0 } } : b.step === "review" ? { ...d, booking: { ...b, step: "slots", review: void 0, series: void 0 } } : { ...d, booking: { step: "site", sites: b.sites } };
     }
     case "todayList": {
       permit(patient(c));
@@ -15285,7 +15594,7 @@ async function readDomain(api, c, d, i, guard = () => {
     case "assetDownload":
     case "assetRevokeReview": {
       let flow = need(d.attachments), link = checked(flow.links, i.id);
-      if (attachmentParent(c, d, flow.parent, i.kind === "assetRevokeReview"), permit(link.state === "accepted"), i.kind === "assetRevokeReview") return { ...d, adminReview: { kind: "assetRevoke", parent: flow.parent, id: link.id, assetId: link.assetId, reason: "Synthetic link withdrawal" } };
+      if (attachmentParent(c, d, flow.parent, i.kind === "assetRevokeReview", i.kind === "assetRevokeReview"), permit(link.state === "accepted"), i.kind === "assetRevokeReview") return { ...d, adminReview: { kind: "assetRevoke", parent: flow.parent, id: link.id, assetId: link.assetId, reason: "Synthetic link withdrawal" } };
       guard();
       let bytes = new Uint8Array(await api.call("attachmentDownload", { contextId, id: link.id }));
       guard();
@@ -15482,8 +15791,62 @@ async function readDomain(api, c, d, i, guard = () => {
   }
 }
 function prepareDomain(c, d, i) {
-  let contextId = c.id, done = (patch, receipt) => ({ ...d, adminReview: void 0, attachments: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
+  let contextId = c.id, done = (patch, receipt) => ({ ...d, adminReview: void 0, shareOptions: void 0, attachments: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
   switch (permit(patient(c) || finance(c)), i.kind) {
+    case "profileReviewed": {
+      permit(therapist(c));
+      let r = need(d.adminReview);
+      if (r.kind !== "profile") throw new ApiError("invalid_input");
+      let p = need(d.profile);
+      return permit(p.id === r.id && p.revision === r.revision), async (api, key) => {
+        let x = await api.call("updateProfile", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: r.body });
+        return (x.id !== p.id || x.revision === p.revision || x.profession !== p.profession || x.displayName !== p.displayName || JSON.stringify(x.specialties) !== JSON.stringify(r.body.specialties)) && unknownResponse(), done({ profile: x }, "تخصص‌های پروفایل ثبت شد؛ عنوان حرفه‌ای تأییدشده تغییر نکرد.");
+      };
+    }
+    case "serviceCreateReviewed":
+    case "serviceUpdateReviewed": {
+      permit(c.role === "M" || therapist(c));
+      let r = need(d.adminReview);
+      if (r.kind !== "serviceCreate" && r.kind !== "serviceUpdate") throw new ApiError("invalid_input");
+      permit(i.kind === r.kind + "Reviewed" && r.siteId === siteId(d)), need(d.adminServices);
+      let old = r.kind === "serviceUpdate" ? checked(d.adminServices, r.id) : void 0;
+      return r.kind === "serviceUpdate" && permit(!!old && old.revision === r.revision && r.impact.canApply && r.impact.affectedCount === 0 && !r.impact.hasPendingRequests), async (api, key) => {
+        let x = r.kind === "serviceCreate" ? await api.call("createService", { contextId, id: r.siteId, idempotencyKey: key, body: r.body }) : await api.call("updateService", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: r.body });
+        return (x.name !== r.body.name || !sameDurations(x.durationsMinutes, r.body.durationsMinutes) || (r.kind === "serviceCreate" ? !x.active || x.modality !== r.body.modality : x.id !== r.id || x.revision === r.revision || x.modality !== old?.modality || x.active !== r.body.active)) && unknownResponse(), done({ adminServices: void 0, adminService: void 0, adminProviders: void 0, services: void 0, service: void 0, providers: void 0, checkoutTerms: void 0 }, "خدمت ثبت شد؛ کاتالوگ را تازه دریافت کنید.");
+      };
+    }
+    case "providerRevokeReviewed": {
+      permit(c.role === "M" || therapist(c));
+      let r = need(d.adminReview);
+      if (r.kind !== "providerRevoke") throw new ApiError("invalid_input");
+      let p = checked(d.adminProviders, r.id);
+      return permit(p.revision === r.revision && !p.revokedAt && r.impact.canApply && r.impact.affectedCount === 0 && r.siteId === siteId(d) && r.serviceId === d.adminService?.id), async (api, key) => {
+        let x = await api.call("providerRevoke", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: {} });
+        return (x.id !== p.id || x.revision === p.revision || !x.revokedAt || x.siteId !== p.siteId || x.serviceId !== p.serviceId || x.practitionerId !== p.practitionerId || x.membershipId !== p.membershipId) && unknownResponse(), done({ adminProviders: void 0, providers: void 0, agenda: void 0 }, "انتساب درمانگر لغو شد؛ انتساب‌ها را تازه دریافت کنید.");
+      };
+    }
+    case "seriesCancelReviewed": {
+      permit(staff(c));
+      let r = need(d.adminReview);
+      if (r.kind !== "seriesCancel") throw new ApiError("invalid_input");
+      let a = checked(d.agenda, r.id);
+      return permit(a.revision === r.revision && a.seriesId === r.seriesId && a.seriesRevision === r.body.seriesRevision && ["scheduled", "confirmed"].includes(a.state)), async (api, key) => {
+        let x = await api.call("scheduleCancel", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: r.body });
+        return (!x.items.length || x.items.some((y) => y.seriesId !== r.seriesId || y.recordId !== a.recordId || y.site.id !== a.site.id || y.state !== "canceled" || !y.seriesRevision || y.seriesRevision === a.seriesRevision) || new Set(x.items.map((y) => y.id)).size !== x.items.length) && unknownResponse(), done({ agenda: void 0, requests: void 0 }, "لغو نوبت‌های سری در سرور ثبت شد؛ تقویم را دوباره دریافت کنید.");
+      };
+    }
+    case "noteShareReviewed":
+    case "shareRevokeReviewed": {
+      permit(therapist(c));
+      let r = need(d.adminReview);
+      if (r.kind !== "noteShare" && r.kind !== "shareRevoke") throw new ApiError("invalid_input");
+      permit(i.kind === r.kind + "Reviewed");
+      let options = need(d.shareOptions), n = clinicalNote(d, r.noteId);
+      return permit(options.noteId === n.id), r.kind === "noteShare" ? permit(n.revision === r.revision && n.version === r.body.version && options.recipients.some((x) => (x.kind === "team" ? r.body.teamAssignmentId : r.body.patientGrantId) === x.id)) : checked(options.shares, r.id), async (api, key) => {
+        let x = r.kind === "noteShare" ? await api.call("noteShare", { contextId, id: r.noteId, idempotencyKey: key, body: r.body }) : await api.call("shareRevoke", { contextId, id: r.id, idempotencyKey: key, body: r.body });
+        return (!x.ok || r.kind === "shareRevoke" && x.shareId !== r.id) && unknownResponse(), done({ notes: void 0 }, r.kind === "noteShare" ? "فقط گزیده مرورشده با گیرنده انتخاب‌شده اشتراک‌گذاری شد." : "دسترسی به گزیده لغو شد.");
+      };
+    }
     case "exceptionCreateReviewed":
     case "exceptionUpdateReviewed":
     case "exceptionRevokeReviewed": {
@@ -15546,7 +15909,7 @@ function prepareDomain(c, d, i) {
       if (r.kind !== "assetCreate" && r.kind !== "assetLink" && r.kind !== "assetRevoke") throw new ApiError("invalid_input");
       permit(i.kind === r.kind + "Reviewed");
       let flow = need(d.attachments);
-      return permit(flow.parent.parentId === r.parent.parentId && flow.parent.parentKind === r.parent.parentKind), attachmentParent(c, d, r.parent, !0), r.kind === "assetCreate" && permit(!flow.asset), r.kind === "assetLink" && permit(flow.asset?.id === r.id && flow.asset.state === "accepted"), r.kind === "assetRevoke" && permit(checked(flow.links, r.id).assetId === r.assetId), async (api, key) => {
+      return permit(flow.parent.parentId === r.parent.parentId && flow.parent.parentKind === r.parent.parentKind), attachmentParent(c, d, r.parent, !0, r.kind === "assetRevoke"), r.kind === "assetCreate" && permit(!flow.asset), r.kind === "assetLink" && permit(flow.asset?.id === r.id && flow.asset.state === "accepted"), r.kind === "assetRevoke" && permit(checked(flow.links, r.id).assetId === r.assetId), async (api, key) => {
         if (r.kind === "assetCreate") {
           let x2 = await api.call("attachmentCreate", { contextId, idempotencyKey: key, body: { ...r.parent, expectedBytes: fixtureBytes().length, mime: "text/plain" } });
           return (x2.state !== "pending" || x2.uploadPath !== "/v1/attachments/" + x2.assetId + "/content") && unknownResponse(), done({ attachments: { ...flow, asset: { id: x2.assetId, state: x2.state, expiresAt: x2.expiresAt } } }, "درخواست فایل نمونه ثبت شد؛ هنوز محتوایی ارسال نشده است.");
@@ -15610,11 +15973,12 @@ function prepareDomain(c, d, i) {
       permit(b.step === "review");
       let checkedSlot = slotFrom(need(p.windows.find((w) => w.startsAt === slot.startsAt)), p);
       permit(JSON.stringify(slot) === JSON.stringify(checkedSlot));
-      let body = { siteId: p.site.id, recordId: p.recordId, serviceId: p.serviceId, practitionerId: p.practitionerId, slot: checkedSlot };
+      let series = b.series ? checkedSeries(p, checkedSlot, b.series.recurrence) : [checkedSlot];
+      b.series && permit(JSON.stringify(series) === JSON.stringify(b.series.slots));
+      let body = { siteId: p.site.id, recordId: p.recordId, serviceId: p.serviceId, practitionerId: p.practitionerId, slot: checkedSlot, ...b.series ? { recurrence: b.series.recurrence } : {} };
       return async (api, key) => {
         let result = await api.call("scheduleBook", { contextId, idempotencyKey: key, body }), a = result.items[0];
-        if (result.items.length !== 1 || !a || Date.parse(a.endsAt) - Date.parse(a.startsAt) !== p.duration * 6e4 || a.recordId !== p.recordId || a.site.id !== p.site.id || a.service.id !== p.serviceId || a.practitioner.id !== p.practitionerId || Date.parse(a.startsAt) !== Date.parse(slot.startsAt)) throw new ApiError("invalid_response", void 0, void 0, void 0, void 0, !0);
-        return done({ booking: { step: "success", sites: b.sites, result: a }, agenda: void 0, requests: void 0 }, "نوبت جدید در سرور ثبت شد.");
+        return (result.items.length !== series.length || !a || new Set(result.items.map((y) => y.id)).size !== series.length || result.items.some((y, j) => Date.parse(y.endsAt) - Date.parse(y.startsAt) !== p.duration * 6e4 || y.recordId !== p.recordId || y.site.id !== p.site.id || y.service.id !== p.serviceId || y.practitioner.id !== p.practitionerId || Date.parse(y.startsAt) !== Date.parse(series[j].startsAt) || y.state !== "scheduled" || series.length > 1 && (!a.seriesId || y.seriesId !== a.seriesId || !a.seriesRevision || y.seriesRevision !== a.seriesRevision))) && unknownResponse(), done({ booking: { step: "success", sites: b.sites, result: a, results: result.items }, agenda: void 0, requests: void 0 }, series.length === 1 ? "نوبت جدید در سرور ثبت شد." : "همه نوبت‌های سری در سرور ثبت شدند.");
       };
     }
     case "cashRefundReviewed":
@@ -15893,6 +16257,13 @@ function prepareDomain(c, d, i) {
 
 // packages/iam-session/src/recovery.ts
 var commandKinds = {
+  profileReviewed: "updateProfile",
+  serviceCreateReviewed: "createService",
+  serviceUpdateReviewed: "updateService",
+  providerRevokeReviewed: "revokeProvider",
+  seriesCancelReviewed: "schCancel",
+  noteShareReviewed: "careShareCreate",
+  shareRevokeReviewed: "careShareRevoke",
   exceptionCreateReviewed: "schExceptionCreate",
   exceptionUpdateReviewed: "schExceptionUpdate",
   exceptionRevokeReviewed: "schExceptionRevoke",

@@ -24,3 +24,5 @@
 [B08-05d مدیریت و برنامه درمانی](B08-05d-ADMIN-CARE.md) — local synthetic، M026؛ مرحله بعد پیشنهادی B08-05e، PSP واقعی معوق.
 
 [B08-05e تقویم، عضویت و فایل نمونه](B08-05e-CALENDAR-MEMBERSHIP-ASSETS.md) — local synthetic، M027؛ export P1 و PSP واقعی معوق. B08-05f پیشنهادی.
+
+[B08-05f کاتالوگ، سری، اشتراک یادداشت و فایل درمان](B08-05f-CATALOG-SERIES-SHARING.md) — local synthetic، M028 و ۱۶۸ operation؛ export P1 طراحی/معوق، PSP واقعی معوق، B08-05g پیشنهادی.

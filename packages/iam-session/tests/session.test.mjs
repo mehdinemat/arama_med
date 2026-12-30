@@ -824,3 +824,122 @@ test('B08-05e fixture file workflow uses reviewed intent, exact bytes, separate 
  await c.domainRead({kind:'assetDownload',id:link.id});assert.deepEqual(c.snapshot().domain.attachments.view,{id:link.id,format:'text',bytes:bytes.length})
  await c.domainRead({kind:'assetRevokeReview',id:link.id});await c.domainMutate({kind:'assetRevokeReviewed'});assert.deepEqual(c.snapshot().domain.attachments.links,[]);assert(!records.size)
 })
+test('B08-05f own profile changes specialties only with prior review and opaque recovery',async()=>{
+ const {c,data,login,records,history}=mock('therapist');data.contexts=[{id:uuid(4),role:'T',label:'Synthetic practitioner',workspaceId:uuid(70)}]
+ let profile=fixtureAppt.practitioner
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/me/practitioner-profile'))return json(profile)
+  if(p.endsWith('/practitioners/'+profile.id)&&init.method==='PATCH'){
+   assert.equal(init.headers['If-Match'],'"1"');assert.deepEqual(body,{profession:profile.profession,specialties:['Synthetic specialization']})
+   assert.equal(JSON.parse(records.get(account.id)).kind,'updateProfile');assert(!records.get(account.id).includes(body.specialties[0]))
+   profile={...profile,revision:'2',specialties:body.specialties};return json(profile)
+  }
+ }
+ await c.restore();await login();await c.select(uuid(4))
+ await c.domainRead({kind:'ownProfile'});await c.domainRead({kind:'profileReview',specialties:['Synthetic specialization']})
+ assert.equal(c.snapshot().domain.adminReview.body.profession,profile.profession)
+ assert(!history.some(x=>x.init.method==='PATCH'))
+ await c.domainMutate({kind:'profileReviewed'});assert.equal(c.snapshot().domain.profile.revision,'2');assert(!records.size)
+})
+test('B08-05f catalog impact blocks writes, then exact reviewed revision and inactive offering can be updated',async()=>{
+ const {c,data,login,records,history}=mock('clinic');data.contexts=[{id:uuid(6),role:'M',label:'Synthetic clinic',workspaceId:uuid(70)}]
+ let svc={...fixtureService,revision:'2',active:true},blocked=true
+ const newService={...svc,id:uuid(97),revision:'1',name:'Synthetic new'}
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/services/admin'))return json({items:[svc]})
+  if(p.endsWith('/impact')){assert.equal(body.revision,svc.revision);return json({advisory:true,canApply:!blocked,affectedCount:blocked?1:0,appointmentIds:[],truncated:false,revision:svc.revision,hasPendingRequests:false})}
+  if(p.endsWith('/services/'+svc.id)&&init.method==='PATCH'){
+   assert.equal(init.headers['If-Match'],'"2"');assert.equal(JSON.parse(records.get(account.id)).kind,'updateService')
+   svc={...svc,...body,revision:'3'};return json(svc)
+  }
+  if(p.endsWith('/services')&&init.method==='POST'){assert.equal(JSON.parse(records.get(account.id)).kind,'createService');assert.equal(body.category,'Synthetic category');return json({...newService,durationsMinutes:body.durationsMinutes})}
+ }
+ await c.restore();await login();await c.select(uuid(6))
+ const read=async(kind,extra={})=>c.domainRead({kind,...extra})
+ await read('sites');await read('site',{id:fixtureSite.id});await read('adminServices');await read('adminService',{id:svc.id})
+ const update={id:svc.id,name:'Synthetic renamed',durationsMinutes:[45,30],active:false}
+ await read('serviceUpdateReview',update);assert.equal(c.snapshot().domain.adminReview.impact.canApply,false)
+ await c.domainMutate({kind:'serviceUpdateReviewed'});assert(!history.some(x=>x.init.method==='PATCH'))
+ blocked=false
+ await read('serviceUpdateReview',update);assert.equal(c.snapshot().domain.adminReview.impact.canApply,true)
+ await c.domainMutate({kind:'serviceUpdateReviewed'});assert.equal(svc.active,false);assert(!records.size)
+ await read('adminServices');assert.equal(c.snapshot().domain.adminServices[0].active,false)
+ await read('serviceCreateReview',{name:newService.name,category:'Synthetic category',modality:'in_person',durationsMinutes:[30,45]})
+ await c.domainMutate({kind:'serviceCreateReviewed'});assert(!records.size);assert(c.snapshot().domain.receipt)
+})
+test('B08-05f series booking validates all offered wall-clock slots and reviewed cancellation scope',async()=>{
+ const {c,data,login,history,records}=mock('clinic');const ctx={id:uuid(5),role:'R',label:'Synthetic reception',workspaceId:uuid(70)};data.contexts=[ctx]
+ const record={id:fixtureAppt.recordId,revision:'1',displayName:'Synthetic',state:'active'},service={...fixtureService,revision:'1',active:true}
+ const provider={id:uuid(96),revision:'1',siteId:fixtureSite.id,serviceId:service.id,membershipId:uuid(95),practitionerId:fixtureAppt.practitioner.id,startsAt:'2026-01-01T00:00:00Z'}
+ const appointments=[{...fixtureAppt,seriesId:uuid(97),seriesRevision:'1'},{...fixtureAppt,id:uuid(98),localDate:'2027-01-10',startsAt:'2027-01-10T09:00:00+03:30',endsAt:'2027-01-10T09:45:00+03:30',seriesId:uuid(97),seriesRevision:'1'}]
+ let includeSecond=false
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/records'))return json({items:[record]})
+  if(p.endsWith('/records/'+record.id))return json(record)
+  if(p.endsWith('/services'))return json({items:[service]})
+  if(p.endsWith('/providers'))return json({items:[provider]})
+  if(p.endsWith('/practitioners/'+provider.practitionerId))return json(fixtureAppt.practitioner)
+  if(p.endsWith('/availability/preview'))return json({advisory:true,windows:appointments.slice(0,includeSecond?2:1).map(({startsAt,endsAt})=>({startsAt,endsAt}))})
+  if(p.endsWith('/appointments')&&init.method==='POST'){assert.deepEqual(body.recurrence,{kind:'weekly',count:2});assert.equal(JSON.parse(records.get(account.id)).kind,'schBook');return json({items:appointments})}
+  if(p.endsWith('/agenda'))return json({items:appointments})
+  if(p.endsWith('/appointments/'+appointments[0].id+'/cancel')){assert.deepEqual(body,{scope:'later',seriesRevision:'1',reason:'other'});assert.equal(JSON.parse(records.get(account.id)).kind,'schCancel');return json({items:appointments.map(a=>({...a,state:'canceled',revision:'8',seriesRevision:'2'}))})}
+ }
+ await c.restore();await login();await c.select(ctx.id)
+ const range={from:'2027-01-03',to:'2027-01-10'}
+ const read=(kind,extra={})=>c.domainRead({kind,...extra})
+ const load=async()=>{await read('bookingStart');await read('bookingSite',{id:fixtureSite.id});await read('bookingRecord',{id:record.id});await read('bookingService',{id:service.id});await read('bookingPreview',{practitionerId:provider.practitionerId,duration:45,range})}
+ const review={startsAt:appointments[0].startsAt,recurrence:{kind:'weekly',count:2}}
+ await load();await read('bookingReview',review);assert(!c.snapshot().domain?.booking?.series)
+ includeSecond=true;await load();await read('bookingReview',review)
+ assert.equal(c.snapshot().domain.booking.series.slots.length,2);assert(!history.some(x=>x.p.endsWith('/appointments')&&x.init.method==='POST'))
+ await c.domainMutate({kind:'bookReviewed'});assert.equal(c.snapshot().domain.booking.results.length,2)
+ await read('agenda',{range});await read('seriesCancelReview',{id:appointments[0].id,scope:'later',reason:'other'})
+ assert(!history.some(x=>x.p.endsWith('/cancel')));await c.domainMutate({kind:'seriesCancelReviewed'});assert(!records.size);assert(!c.snapshot().domain.agenda)
+})
+test('B08-05f note sharing selects exact live options, never sends private note body, patient only receives shared projection',async()=>{
+ const {c,data,login,history,records}=mock('therapist');const ctx={id:uuid(4),role:'T',label:'Synthetic clinician',workspaceId:uuid(70)};data.contexts=[ctx]
+ const record={id:fixtureAppt.recordId,displayName:'Synthetic',state:'active',revision:'1'},cc={id:uuid(91),revision:'1',recordId:record.id,category:'Synthetic',state:'active'}
+ const note={kind:'clinical',id:uuid(92),revision:'2',revisionId:uuid(93),version:2,authorLabel:'Synthetic',recordedAt:'2027-01-03T00:00:00Z',body:'Synthetic full private note'}
+ const recipient={id:uuid(94),kind:'caregiver',label:'Synthetic caregiver'},share={id:uuid(95),recipientId:recipient.id,version:2,sharedExcerpt:'Synthetic selected excerpt'}
+ let issued=[]
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/records'))return json({items:[record]})
+  if(p.endsWith('/records/'+record.id))return json(record)
+  if(p.endsWith('/cases'))return json({items:[cc]})
+  if(p.endsWith('/cases/'+cc.id))return json({kind:'clinical',case:cc})
+  if(p.endsWith('/notes'))return json({items:[note]})
+  if(p.endsWith('/share-options'))return json({noteId:note.id,version:note.version,revision:note.revision,recipients:[recipient],shares:issued})
+  if(p.endsWith('/shares')&&init.method==='POST'){assert.deepEqual(body,{version:2,patientGrantId:recipient.id,sharedExcerpt:share.sharedExcerpt});assert.equal(JSON.parse(records.get(account.id)).kind,'careShareCreate');assert(!records.get(account.id).includes(share.sharedExcerpt));issued=[share];return json({ok:true,shareId:share.id})}
+  if(p.endsWith('/shares/'+share.id+'/revoke')){assert.equal(JSON.parse(records.get(account.id)).kind,'careShareRevoke');issued=[];return json({ok:true,shareId:share.id})}
+ }
+ await c.restore();await login();await c.select(ctx.id)
+ const read=(kind,extra={})=>c.domainRead({kind,...extra})
+ const load=async()=>{await read('sites');await read('site',{id:fixtureSite.id});await read('records');await read('record',{id:record.id});await read('cases');await read('case',{id:cc.id});await read('notes');await read('noteShareOptions',{id:note.id})}
+ await load();await read('noteShareReview',{recipientId:uuid(99),excerpt:share.sharedExcerpt});assert(!c.snapshot().domain?.adminReview)
+ await load();await read('noteShareReview',{recipientId:recipient.id,excerpt:share.sharedExcerpt});assert(!history.some(x=>x.p.endsWith('/shares')&&x.init.method==='POST'))
+ await c.domainMutate({kind:'noteShareReviewed'});assert.equal(issued.length,1)
+ await read('notes');await read('noteShareOptions',{id:note.id});await read('shareRevokeReview',{id:share.id,reason:'Synthetic withdrawal'});await c.domainMutate({kind:'shareRevokeReviewed'});assert.equal(issued.length,0)
+ const patient=mock('patient');patient.data.contexts=[{id:uuid(2),role:'P',label:'Synthetic patient',workspaceId:uuid(70),recordId:record.id}]
+ await patient.c.restore();await patient.login();await patient.c.select(uuid(2))
+ const shared={kind:'shared',shareId:share.id,version:2,authorLabel:'Synthetic clinician',recordedAt:note.recordedAt,sharedExcerpt:share.sharedExcerpt}
+ patient.data.fail=(p)=>p.endsWith('/me/shared-note-cases')?json({items:[{id:cc.id}]}):p.endsWith('/notes')?json({items:[shared]}):undefined
+ await patient.c.domainRead({kind:'sharedNoteCases'});await patient.c.domainRead({kind:'sharedNotes',id:cc.id});assert.deepEqual(patient.c.snapshot().domain.notes,[shared])
+ patient.data.fail=(p)=>p.endsWith('/notes')?json({items:[note]}):undefined
+ await patient.c.domainRead({kind:'sharedNotes',id:cc.id});assert(!patient.c.snapshot().domain?.notes)
+})
+test('B08-05f patient can read published prescription fixture links but cannot create or access arbitrary parent',async()=>{
+ const {c,data,login,history}=mock('patient');const ctx={id:uuid(2),role:'P',label:'Synthetic patient',recordId:fixtureAppt.recordId,workspaceId:uuid(70)};data.contexts=[ctx]
+ const exercise={id:uuid(91),versionId:uuid(92),title:'Synthetic',instructions:'Synthetic',category:'OT',defaultDose:{repetitions:3}}
+ const item={itemId:uuid(93),exercise,weekdays:[1],dose:{repetitions:3}}
+ const plan={id:uuid(94),title:'Synthetic plan',effectiveFrom:'2027-01-03',effectiveTo:'2027-01-10',timezone:'Asia/Tehran',planRevision:'1',revisionId:uuid(95),items:[item]}
+ data.fail=(p)=>p.endsWith('/plans')?json({items:[plan]}):p.endsWith('/published')?json(plan):p.endsWith('/attachment-links')?json({items:[]}):undefined
+ await c.restore();await login();await c.select(ctx.id);await c.domainRead({kind:'plans'});await c.domainRead({kind:'plan',id:plan.id})
+ await c.domainRead({kind:'attachmentList',parentKind:'prescription_item',parentId:item.itemId});assert.equal(c.snapshot().domain.attachments.parent.parentId,item.itemId)
+ await c.domainRead({kind:'assetCreateReview'});assert(!c.snapshot().domain?.adminReview);assert(!history.some(x=>x.p.endsWith('/attachments')&&x.init.method==='POST'))
+ await c.domainRead({kind:'plans'});await c.domainRead({kind:'plan',id:plan.id})
+ const n=history.filter(x=>x.p.endsWith('/attachment-links')).length
+ await c.domainRead({kind:'attachmentList',parentKind:'prescription_item',parentId:uuid(99)});assert.equal(history.filter(x=>x.p.endsWith('/attachment-links')).length,n)
+})

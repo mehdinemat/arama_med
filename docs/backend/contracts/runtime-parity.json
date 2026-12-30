@@ -576,6 +576,13 @@
     },
     {
       "method": "GET",
+      "path": "/me/practitioner-profile",
+      "operationId": "ownProfile",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
       "path": "/practitioners/{id}",
       "operationId": "readProfile",
       "b05": "get_practitioners_practitionerId",
@@ -930,6 +937,20 @@
       "operationId": "noteRevise",
       "b05": "post_notes_noteId_revisions",
       "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/notes/{id}/share-options",
+      "operationId": "noteShareOptions",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/me/shared-note-cases",
+      "operationId": "sharedNoteCases",
+      "b05": null,
+      "status": "implemented-added"
     },
     {
       "method": "POST",

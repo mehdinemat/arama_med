@@ -274,6 +274,7 @@ export class IamController {
   @Post('cases/:id/team') @HttpCode(200) team(@Req() req:FastifyRequest) {
     return this.scoped(req,'team',{id:target(req),...body(req,{membershipId:'uuid',practitionerId:'uuid',actions:'actions',enabled:'boolean',reason:'text'}),...mutation(req,true)})
   }
+  @Get('me/practitioner-profile') ownProfile(@Req() req:FastifyRequest){return this.scoped(req,'ownProfile',{})}
   @Get('practitioners/:id') readProfile(@Req() req:FastifyRequest) {
     return this.scoped(req,'readProfile',{id:target(req)})
   }
@@ -341,6 +342,8 @@ export class IamController {
   @Get('cases/:id/notes') notes(@Req() req:FastifyRequest){return this.scoped(req,'careNoteList',{id:target(req),...page(req)})}
   @Post('cases/:id/notes') @HttpCode(200) noteCreate(@Req() req:FastifyRequest){return this.scoped(req,'careNoteCreate',{id:target(req),...body(req,{body:'careLong'},{encounterId:'uuid'}),...mutation(req)})}
   @Post('notes/:id/revisions') @HttpCode(200) noteRevise(@Req() req:FastifyRequest){return this.scoped(req,'careNoteRevise',{id:target(req),...body(req,{body:'careLong',reason:'careShort'}),...mutation(req,true)})}
+  @Get('notes/:id/share-options') noteShareOptions(@Req() req:FastifyRequest){return this.scoped(req,'noteShareOptions',{id:target(req)})}
+  @Get('me/shared-note-cases') sharedNoteCases(@Req() req:FastifyRequest){return this.scoped(req,'sharedNoteCases',page(req))}
   @Post('notes/:id/shares') @HttpCode(200) noteShare(@Req() req:FastifyRequest){const b=body(req,{version:'versionNumber',sharedExcerpt:'careLong'},{patientGrantId:'uuid',teamAssignmentId:'uuid',expiresAt:'timestamp'});if(Number(!!b.patientGrantId)+Number(!!b.teamAssignmentId)!==1)fail(400);return this.scoped(req,'careShareCreate',{id:target(req),...b,...mutation(req)})}
   @Post('shares/:id/revoke') @HttpCode(200) shareRevoke(@Req() req:FastifyRequest){return this.scoped(req,'careShareRevoke',{id:target(req),...body(req,{reason:'careShort'}),...mutation(req)})}
   @Get('me/conversation-cases') conversationCases(@Req() req:FastifyRequest){return this.scoped(req,'conversationCases',page(req))}
