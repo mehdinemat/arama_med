@@ -565,3 +565,96 @@ test('B08-05b reception without catalog grant uses only separately authorized sh
  await c.domainRead({kind:'bookingPreview',practitionerId:uuid(101),duration:45,range})
  assert(!history.some(x=>x.p.endsWith('/availability/preview')))
 })
+
+test('B08-05c reviewed physical refund binds exact source, revision, date and journal; refreshes anchor after commit',async()=>{
+ const {c,data,history,login,records}=mock('clinic')
+ const ctx={id:uuid(5),role:'M',label:'Synthetic clinic',workspaceId:uuid(70)}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const charge={id:uuid(90),appointmentId:fixtureAppt.id,state:'assessed',revision:'5',currencyCode:'IRR',reviewRequired:false,assessedMinor:'100000',netReceivedMinor:'10000',balanceMinor:'90000'}
+ const checkout={charge,ownerKind:'clinic',payeeName:'Synthetic clinic',mode:'full',depositMinor:'0',onlineDueMinor:'90000',onlineEnabled:false,synthetic:true}
+ const receipt={id:uuid(91),chargeId:charge.id,cashDayId:uuid(92),movementId:uuid(93),method:'card_terminal',recordedAt:'2027-01-03T08:00:00Z',currencyCode:'IRR',receiptNumber:'SYN-01',signedAmountMinor:'10000'}
+ const source={...receipt,movementKind:'payment',chargeRevision:'5',businessDate:'2027-01-03',sourceAvailableMinor:'3000',refundAvailableMinor:'3000',correctionDecreaseAvailableMinor:'3000',correctionIncreaseAvailableMinor:'90000'}
+ let refunded=false
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/agenda'))return json({items:[fixtureAppt]})
+  if(p.endsWith('/checkout'))return json(checkout)
+  if(p.endsWith('/receipts'))return json({items:[source]})
+  if(p.endsWith('/refunds')){
+   assert.equal(init.headers['If-Match'],'"5"');assert.equal(init.headers['X-Context-Id'],ctx.id)
+   assert.deepEqual(body,{method:'card_terminal',businessDate:'2027-01-03',reason:'Synthetic refund',amount:{amountMinor:'2000',currencyCode:'IRR'},allocations:[{originalMovementId:source.movementId,amountMinor:'2000'}]})
+   const marker=JSON.parse(records.get(account.id));assert.equal(marker.kind,'finRefund');assert(!records.get(account.id).includes('2000'));assert(!records.get(account.id).includes(body.reason))
+   refunded=true;charge.revision='6';source.chargeRevision='6';source.sourceAvailableMinor='1000';source.refundAvailableMinor='1000';source.correctionDecreaseAvailableMinor='1000'
+   return json({...receipt,id:uuid(94),movementId:uuid(95),receiptNumber:'SYN-02',signedAmountMinor:'-2000'})
+  }
+ }
+ const refresh=async()=>{await c.domainRead({kind:'agenda',range});await c.domainRead({kind:'checkout',id:fixtureAppt.id});await c.domainRead({kind:'cashReceipts'})}
+ await refresh()
+ await c.domainRead({kind:'movementReview',id:source.id,mode:'refund',amountMinor:'۳۰۰۱',reason:'Synthetic refund'})
+ assert(!c.snapshot().domain?.movementReview);assert(!refunded)
+ await refresh();await c.domainRead({kind:'movementReview',id:source.id,mode:'refund',amountMinor:'۲۰۰۰',reason:'Synthetic refund'})
+ assert.equal(c.snapshot().domain.movementReview.amountMinor,'2000')
+ await c.domainRead({kind:'movementReviewCancel'});assert(!c.snapshot().domain.movementReview);assert(!refunded)
+ await c.domainRead({kind:'movementReview',id:source.id,mode:'refund',amountMinor:'۲۰۰۰',reason:'Synthetic refund'})
+ assert(!history.some(x=>x.p.endsWith('/refunds')))
+ await c.domainMutate({kind:'cashRefundReviewed'})
+ assert(refunded);assert.equal(c.snapshot().domain.lastCashReceipt.signedAmountMinor,'-2000');assert.equal(records.size,0)
+ await c.domainRead({kind:'cashReceipts'});assert.equal(c.snapshot().domain.cashReceipts[0].refundAvailableMinor,'1000');assert.equal(c.snapshot().domain.checkout.charge.revision,'6')
+})
+test('B08-05c correction review excludes positive corrections as sources and journals an ambiguous correction',async()=>{
+ const {c,data,history,login,records}=mock('therapist')
+ const ctx={id:uuid(4),role:'T',label:'Synthetic practice',workspaceId:uuid(70)}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const charge={id:uuid(90),appointmentId:fixtureAppt.id,state:'assessed',revision:'5',currencyCode:'IRR',reviewRequired:false,assessedMinor:'100000',netReceivedMinor:'10000',balanceMinor:'90000'}
+ const checkout={charge,ownerKind:'private_practice',payeeName:'Synthetic practice',mode:'deposit',depositMinor:'30000',onlineDueMinor:'20000',onlineEnabled:false,synthetic:true}
+ const source={id:uuid(91),chargeId:charge.id,cashDayId:uuid(92),movementId:uuid(93),method:'cash',recordedAt:'2027-01-03T08:00:00Z',currencyCode:'IRR',receiptNumber:'SYN-01',signedAmountMinor:'10000',movementKind:'payment',chargeRevision:'5',businessDate:'2027-01-03',sourceAvailableMinor:'3000',refundAvailableMinor:'3000',correctionDecreaseAvailableMinor:'3000',correctionIncreaseAvailableMinor:'90000'}
+ const notSource={...source,id:uuid(94),movementId:uuid(95),movementKind:'receipt_correction',signedAmountMinor:'2000',sourceAvailableMinor:'0',refundAvailableMinor:'0',correctionDecreaseAvailableMinor:'0',correctionIncreaseAvailableMinor:'0'}
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/agenda'))return json({items:[fixtureAppt]})
+  if(p.endsWith('/checkout'))return json(checkout)
+  if(p.endsWith('/receipts'))return json({items:[source,notSource]})
+  if(p.endsWith('/corrections')){
+   assert.equal(init.headers['If-Match'],'"5"')
+   assert.deepEqual(body,{deltaMinor:'-1000',currencyCode:'IRR',method:'cash',businessDate:'2027-01-03',originalMovementId:source.movementId,reason:'Synthetic correction'})
+   assert.equal(JSON.parse(records.get(account.id)).kind,'finCorrection')
+   throw Error('synthetic response lost')
+  }
+  if(p.endsWith('/operations/recovery'))return json({state:'committed'})
+ }
+ const refresh=async()=>{await c.domainRead({kind:'agenda',range});await c.domainRead({kind:'checkout',id:fixtureAppt.id});await c.domainRead({kind:'cashReceipts'})}
+ // Even a positive correction receipt is never an original payment.
+ await refresh();await c.domainRead({kind:'movementReview',id:notSource.id,mode:'refund',amountMinor:'1000',reason:'Synthetic invalid'})
+ assert(!c.snapshot().domain?.movementReview)
+ await refresh();await c.domainRead({kind:'movementReview',id:source.id,mode:'decrease',amountMinor:'۱۰۰۰',reason:'Synthetic correction'})
+ await c.domainMutate({kind:'cashCorrectionReviewed'})
+ assert(c.snapshot().pendingCommand);assert(records.has(account.id));assert(!c.snapshot().domain?.receipt)
+ await c.reconnect();await c.reconcileCommand()
+ assert(!c.snapshot().pendingCommand);assert.equal(records.size,0);assert.equal(history.filter(x=>x.p.endsWith('/corrections')).length,1)
+})
+test('B08-05c mixed charge revisions fail closed before receipt actions',async()=>{
+ const {c,data,history,login}=mock('clinic')
+ const ctx={id:uuid(5),role:'M',label:'Synthetic clinic',workspaceId:uuid(70)}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const charge={id:uuid(90),appointmentId:fixtureAppt.id,state:'assessed',revision:'5',currencyCode:'IRR',reviewRequired:false,assessedMinor:'100000',netReceivedMinor:'10000',balanceMinor:'90000'}
+ const checkout={charge,ownerKind:'clinic',payeeName:'Synthetic clinic',mode:'full',depositMinor:'0',onlineDueMinor:'90000',onlineEnabled:false,synthetic:true}
+ const source={id:uuid(91),chargeId:charge.id,cashDayId:uuid(92),movementId:uuid(93),method:'cash',recordedAt:'2027-01-03T08:00:00Z',currencyCode:'IRR',receiptNumber:'SYN-01',signedAmountMinor:'10000',movementKind:'payment',chargeRevision:'6',businessDate:'2027-01-03',sourceAvailableMinor:'10000',refundAvailableMinor:'10000',correctionDecreaseAvailableMinor:'10000',correctionIncreaseAvailableMinor:'90000'}
+ data.fail=p=>p.endsWith('/agenda')?json({items:[fixtureAppt]}):p.endsWith('/checkout')?json(checkout):p.endsWith('/receipts')?json({items:[source]}):undefined
+ await c.domainRead({kind:'agenda',range});await c.domainRead({kind:'checkout',id:fixtureAppt.id});await c.domainRead({kind:'cashReceipts'})
+ assert(!c.snapshot().domain?.cashReceipts)
+ await c.domainRead({kind:'movementReview',id:source.id,mode:'refund',amountMinor:'1000',reason:'Synthetic invalid'})
+ assert(!c.snapshot().domain?.movementReview)
+ assert(!history.some(x=>x.p.endsWith('/refunds')||x.p.endsWith('/corrections')))
+})
+test('B08-05c cash-day ledger is read-only and refuses a receipt from another day',async()=>{
+ const {c,data,history,login}=mock('clinic')
+ const ctx={id:uuid(6),role:'F',label:'Finance',workspaceId:uuid(70),siteId:fixtureSite.id}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const day={id:uuid(90),revision:'4',state:'closed',businessDate:'2027-01-03',currencyCode:'IRR',expectedCashMinor:'10000',expectedCardMinor:'0',actualCashMinor:'10000',actualCardMinor:'0',cashVarianceMinor:'0',cardVarianceMinor:'0'}
+ const receipt={id:uuid(91),chargeId:uuid(92),cashDayId:day.id,movementId:uuid(93),method:'cash',recordedAt:'2027-01-03T08:00:00Z',currencyCode:'IRR',receiptNumber:'SYN-01',signedAmountMinor:'10000'}
+ data.fail=(p)=>p.endsWith('/sites')?json({items:[fixtureSite]}):p.endsWith('/cash-days')?json({items:[day]}):p.endsWith('/receipts')?json({items:[receipt]}):undefined
+ const refresh=async()=>{await c.domainRead({kind:'sites'});await c.domainRead({kind:'site',id:fixtureSite.id});await c.domainRead({kind:'cashDays',businessDate:day.businessDate})}
+ await refresh();await c.domainRead({kind:'cashDayReceipts',id:day.id});assert.deepEqual(c.snapshot().domain.dayReceiptView.items,[receipt]);assert.equal(c.snapshot().domain.movementReview,undefined)
+ await c.domainRead({kind:'movementReview',id:receipt.id,mode:'refund',amountMinor:'1000',reason:'Synthetic forbidden'})
+ assert(!c.snapshot().domain?.movementReview)
+ await refresh();receipt.cashDayId=uuid(99);await c.domainRead({kind:'cashDayReceipts',id:day.id});assert(!c.snapshot().domain?.dayReceiptView)
+ assert(!history.some(x=>x.p.endsWith('/refunds')||x.p.endsWith('/corrections')))
+})

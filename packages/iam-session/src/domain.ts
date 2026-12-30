@@ -1,8 +1,8 @@
 // B07-02: bounded, context-scoped synthetic projections. No demo storage or optimistic writes.
 import {ApiError, type AramaClient, type Result, type CallOptions} from '../../api-client/src/index'
-import {cashReviewAmounts,dayAt,localWindow} from './flow-format'
+import {cashReviewAmounts,dayAt,localWindow,movementCap,movementReviewAmount,type CashMovementMode} from './flow-format'
 export type Context=Result<'contexts'>['items'][number]
-type Item<K extends 'sites'|'records'|'agenda'|'bookingRequests'|'services'|'providers'|'recordCases'|'caseDrafts'|'plans'|'planOccurrences'|'exerciseList'|'goals'|'notes'|'patientBookingOptions'|'scheduleShifts'|'scheduleBlocks'|'conversationCases'|'conversations'|'conversationPeers'|'messages'|'notifications'|'notificationPreferences'|'reminders'|'followups'|'checkoutReceipts'|'finChargeReceipts'|'finCashList'|'checkoutList'>=Result<K>['items'][number]
+type Item<K extends 'sites'|'records'|'agenda'|'bookingRequests'|'services'|'providers'|'recordCases'|'caseDrafts'|'plans'|'planOccurrences'|'exerciseList'|'goals'|'notes'|'patientBookingOptions'|'scheduleShifts'|'scheduleBlocks'|'conversationCases'|'conversations'|'conversationPeers'|'messages'|'notifications'|'notificationPreferences'|'reminders'|'followups'|'checkoutReceipts'|'finChargeReceipts'|'finDayReceipts'|'finCashList'|'checkoutList'>=Result<K>['items'][number]
 type CheckoutMode=CallOptions<'checkoutTermsSet'>['body']['mode']
 type DateRange={from:string;to:string}
 type HomeSnapshot={range:DateRange;appointments?:number;pendingRequests?:number;plans?:number;unread?:number;followups?:number;sites?:number}
@@ -16,9 +16,10 @@ type BookingFlow={
  site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;services?:Item<'services'>[];service?:Item<'services'>;
  providers?:Item<'providers'>[];candidateIds?:string[];candidateSource?:'assignments'|'shifts';providerLabels?:Record<string,string>;preview?:Preview;review?:Slot;result?:Item<'agenda'>
 }
+type MovementReview={source:Item<'finChargeReceipts'>;mode:CashMovementMode;amountMinor:string;reason:string}
 type CashReview={day:Item<'finCashList'>}&ReturnType<typeof cashReviewAmounts>
 export type DomainState={
-  booking?:BookingFlow;cashReview?:CashReview;lastCashReceipt?:Result<'finPayment'>;todayPlans?:Item<'plans'>[];home?:HomeSnapshot;range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
+  booking?:BookingFlow;cashReview?:CashReview;movementReview?:MovementReview;dayReceiptView?:{day:Item<'finCashList'>;items:Item<'finDayReceipts'>[]};checkoutAnchor?:{appointmentId:string;chargeId:string};lastCashReceipt?:Result<'finPayment'>;todayPlans?:Item<'plans'>[];home?:HomeSnapshot;range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
   agenda?:Item<'agenda'>[];requests?:Item<'bookingRequests'>[];services?:Item<'services'>[];service?:Item<'services'>;providers?:Item<'providers'>[];
   bookingOptions?:Item<'patientBookingOptions'>[];preview?:Preview;shifts?:Item<'scheduleShifts'>[];blocks?:Item<'scheduleBlocks'>[];
   cases?:Item<'recordCases'>[];careCase?:Item<'recordCases'>;exercises?:Item<'exerciseList'>[];goals?:Item<'goals'>[];
@@ -38,7 +39,8 @@ export type ReadIntent=
  |{kind:'bookingReview';startsAt:string}
  |{kind:'bookingBack'}
  |{kind:'cashReview';id:string;actualCashMinor:string;actualCardMinor:string;reason?:string}
- |{kind:'cashReviewCancel'}
+ |{kind:'cashReviewCancel'|'movementReviewCancel'}
+ |{kind:'movementReview';id:string;mode:CashMovementMode;amountMinor:string;reason:string}
  |{kind:'home'|'agenda'|'occurrences'|'progress'|'checkoutList'|'checkoutSummary';range:DateRange}
  |{kind:'requests'|'sites'|'services'|'providers'|'bookingOptions'|'cases'|'goals'|'exercises'|'drafts'|'plans'|'notes'|'shifts'|'blocks'}
  |{kind:'records';q?:string}
@@ -49,10 +51,11 @@ export type ReadIntent=
  |{kind:'peers'|'conversations'|'messages'|'checkoutReceipts'|'cashReceipts'}
  |{kind:'reminderPreview'|'reminderPreviewPlan';id:string;scheduledAt:string}
  |{kind:'cashDays';businessDate:string}
+ |{kind:'cashDayReceipts';id:string}
  |{kind:'refreshProjection';projectionKey:'agenda'|'notifications'|'conversations'|'finance.charges'|'finance.cash'}
  |{kind:'preview';purpose:'book'|'reschedule'|'approve';practitionerId?:string;targetId?:string;range:DateRange;duration:Duration}
 export type Mutation=
- |{kind:'bookReviewed'|'cashCloseReviewed'}
+ |{kind:'bookReviewed'|'cashCloseReviewed'|'cashRefundReviewed'|'cashCorrectionReviewed'}
  |{kind:'newRequestLocal';optionId:string;day:string;from:string;to:string}
  |{kind:'changeRequestLocal';id:string;day:string;from:string;to:string}
  |{kind:'createRecord';name:string;ageMonths?:number;ageAsOf?:string}
@@ -115,7 +118,7 @@ function recordId(c:Context,d:DomainState){return patient(c)?need(c.recordId):ne
 function siteId(d:DomainState){return need(d.site).id}
 function caseId(d:DomainState){return need(d.careCase).id}
 function cleanRecord(d:DomainState,record:Result<'record'>):DomainState{
- return {...d,home:undefined,booking:undefined,cashReview:undefined,lastCashReceipt:undefined,record,cases:undefined,careCase:undefined,goals:undefined,drafts:undefined,draft:undefined,plans:undefined,plan:undefined,occurrences:undefined,progress:undefined,notes:undefined,preview:undefined,receipt:undefined,talkCaseId:undefined,conversation:undefined,conversations:undefined,peers:undefined,messages:undefined,checkout:undefined,checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}
+ return {...d,home:undefined,booking:undefined,cashReview:undefined,movementReview:undefined,dayReceiptView:undefined,checkoutAnchor:undefined,lastCashReceipt:undefined,record,cases:undefined,careCase:undefined,goals:undefined,drafts:undefined,draft:undefined,plans:undefined,plan:undefined,occurrences:undefined,progress:undefined,notes:undefined,preview:undefined,receipt:undefined,talkCaseId:undefined,conversation:undefined,conversations:undefined,peers:undefined,messages:undefined,checkout:undefined,checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}
 }
 function cleanCase(d:DomainState,careCase:Item<'recordCases'>):DomainState{
  return {...d,careCase,goals:undefined,drafts:undefined,draft:undefined,notes:undefined,receipt:undefined,talkCaseId:undefined,conversation:undefined,conversations:undefined,peers:undefined,messages:undefined}
@@ -134,6 +137,8 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
  permit(patient(c)||finance(c))
  if(!i.kind.startsWith('booking')||i.kind==='bookingOptions')d={...d,booking:undefined}
  if(i.kind!=='cashReview'&&i.kind!=='cashReviewCancel')d={...d,cashReview:undefined}
+ if(i.kind!=='movementReview'&&i.kind!=='movementReviewCancel')d={...d,movementReview:undefined}
+ if(i.kind!=='cashDayReceipts')d={...d,dayReceiptView:undefined}
  switch(i.kind){
   case 'bookingStart':{
    permit(staff(c));const sites=await pages(q=>{guard();return api.call('sites',{contextId,id:need(c.workspaceId),query:q})});guard()
@@ -196,7 +201,7 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
    permit(staff(c));const b=need(d.booking),a=need(b.result);permit(b.step==='success')
    guard();const checkout=await api.call('checkoutGet',{contextId,id:a.id});guard()
    if(checkout.charge.appointmentId!==a.id)throw new ApiError('invalid_response')
-   return {site:a.site,sites:b.sites,workspaceKind:d.workspaceKind,checkout}
+   return {site:a.site,sites:b.sites,workspaceKind:d.workspaceKind,checkout,checkoutAnchor:{appointmentId:a.id,chargeId:checkout.charge.id}}
   }
   case 'bookingBack':{
    permit(staff(c));const b=need(d.booking);guard()
@@ -224,6 +229,14 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
    guard();return {...d,cashReview:{day,...values}}
   }
   case 'cashReviewCancel':permit(finance(c));return {...d,cashReview:undefined}
+  case 'movementReview':{
+   permit(finance(c));const source=checked(d.cashReceipts,i.id),v=need(d.checkout)
+   permit(['refund','decrease','increase'].includes(i.mode)&&source.movementKind==='payment'&&source.chargeId===v.charge.id&&source.chargeRevision===v.charge.revision&&source.currencyCode===v.charge.currencyCode)
+   const values=movementReviewAmount(i.amountMinor,i.reason,movementCap(source,i.mode))
+   guard();return {...d,movementReview:{source,mode:i.mode,...values}}
+  }
+  case 'movementReviewCancel':permit(finance(c));return {...d,movementReview:undefined}
+
   case 'home':{
     const range=days(i.range),home:HomeSnapshot={range}
     // Counts are derived only from complete, authorized bounded server lists.
@@ -312,12 +325,30 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
   case 'followups':permit(therapist(c));return {...d,followups:await pages(q=>api.call('followups',{contextId,query:q}))}
   case 'financeWorkspace':permit(staff(c));return {...d,workspaceKind:(await api.call('workspace',{contextId,id:need(c.workspaceId)})).kind}
   case 'checkoutTerms':permit(finance(c));return {...d,checkoutTerms:await api.call('checkoutTerms',{contextId,id:need(d.service).id})}
-  case 'checkoutList':{permit(finance(c));const range=days(i.range);return {...d,checkoutList:await pages(q=>api.call('checkoutList',{contextId,id:siteId(d),query:{...q,...range}})),checkout:undefined,checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}}
+  case 'checkoutList':{permit(finance(c));const range=days(i.range);return {...d,checkoutList:await pages(q=>api.call('checkoutList',{contextId,id:siteId(d),query:{...q,...range}})),checkout:undefined,checkoutAnchor:undefined,lastCashReceipt:undefined,checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}}
   case 'checkoutSummary':{permit(finance(c));const range=days(i.range);return {...d,checkoutSummary:await api.call('checkoutSummary',{contextId,id:siteId(d),query:range})}}
-  case 'checkout':{permit(c.role==='P'||finance(c));const a=need(d.agenda?.find(a=>a.id===i.id)??d.checkoutList?.find(a=>a.id===i.id));return {...d,lastCashReceipt:undefined,checkout:await api.call('checkoutGet',{contextId,id:a.id}),checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}}
+  case 'checkout':{
+   permit(c.role==='P'||finance(c));const a=need(d.agenda?.find(a=>a.id===i.id)??d.checkoutList?.find(a=>a.id===i.id))
+   guard();const checkout=await api.call('checkoutGet',{contextId,id:a.id});guard()
+   if(checkout.charge.appointmentId!==a.id)throw new ApiError('invalid_response')
+   return {...d,lastCashReceipt:undefined,checkout,checkoutAnchor:{appointmentId:a.id,chargeId:checkout.charge.id},checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}
+  }
   case 'checkoutReceipts':permit(c.role==='P'||finance(c));return {...d,checkoutReceipts:await pages(q=>api.call('checkoutReceipts',{contextId,id:need(d.checkout).charge.appointmentId,query:q}))}
-  case 'cashReceipts':permit(finance(c));return {...d,cashReceipts:await pages(q=>api.call('finChargeReceipts',{contextId,id:need(d.checkout).charge.id,query:q}))}
+  case 'cashReceipts':{
+   permit(finance(c));const anchor=need(d.checkoutAnchor)
+   guard();const checkout=await api.call('checkoutGet',{contextId,id:anchor.appointmentId});guard()
+   if(checkout.charge.id!==anchor.chargeId||checkout.charge.appointmentId!==anchor.appointmentId)throw new ApiError('invalid_response')
+   const cashReceipts=await pages(q=>{guard();return api.call('finChargeReceipts',{contextId,id:anchor.chargeId,query:q})});guard()
+   if(new Set(cashReceipts.map(x=>x.id)).size!==cashReceipts.length||cashReceipts.some(x=>x.chargeId!==anchor.chargeId||x.currencyCode!==checkout.charge.currencyCode||x.chargeRevision!==checkout.charge.revision||x.businessDate!==cashReceipts[0].businessDate))throw new ApiError('http',412)
+   return {...d,checkout,cashReceipts,lastCashReceipt:undefined,checkoutReceipts:undefined}
+  }
   case 'cashDays':permit(finance(c));return {...d,cashDays:await pages(q=>api.call('finCashList',{contextId,id:siteId(d),query:{...q,businessDate:i.businessDate,currencyCode:'IRR'}}))}
+  case 'cashDayReceipts':{
+   permit(finance(c));const day=checked(d.cashDays,i.id)
+   const items=await pages(q=>{guard();return api.call('finDayReceipts',{contextId,id:day.id,query:q})});guard()
+   if(new Set(items.map(x=>x.id)).size!==items.length||items.some(x=>x.cashDayId!==day.id||x.currencyCode!==day.currencyCode))throw new ApiError('invalid_response')
+   return {...d,dayReceiptView:{day,items}}
+  }
   case 'refreshProjection':{const result=await api.call('opsSync',{contextId,query:{projectionKey:i.projectionKey}});permit(result.contextId===contextId&&result.refreshRequired);return {receipt:'سرور دریافت مجدد اطلاعات را تأیید کرد؛ داده‌های قبلی پاک شدند.'}}
   default:throw new ApiError('invalid_input')
  }
@@ -326,7 +357,7 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
 // session's pending command closure. No new key on retry, no optimistic projection changes.
 export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClient,key:string)=>Promise<DomainState>{
  const contextId=c.id
- const done=(patch:Partial<DomainState>,receipt:string):DomainState=>({...d,home:undefined,booking:undefined,cashReview:undefined,lastCashReceipt:undefined,preview:undefined,...patch,receipt})
+ const done=(patch:Partial<DomainState>,receipt:string):DomainState=>({...d,home:undefined,booking:undefined,cashReview:undefined,movementReview:undefined,dayReceiptView:undefined,lastCashReceipt:undefined,preview:undefined,...patch,receipt})
  permit(patient(c)||finance(c))
  switch(i.kind){
   case 'bookReviewed':{
@@ -339,6 +370,22 @@ export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClie
     const a=result.items[0]
     if(result.items.length!==1||!a||Date.parse(a.endsAt)-Date.parse(a.startsAt)!==p.duration*60000||a.recordId!==p.recordId||a.site.id!==p.site.id||a.service.id!==p.serviceId||a.practitioner.id!==p.practitionerId||Date.parse(a.startsAt)!==Date.parse(slot.startsAt))throw new ApiError('invalid_response',undefined,undefined,undefined,undefined,true)
     return done({booking:{step:'success',sites:b.sites,result:a},agenda:undefined,requests:undefined},'نوبت جدید در سرور ثبت شد.')
+   }
+  }
+  case 'cashRefundReviewed':case 'cashCorrectionReviewed':{
+   permit(finance(c));const review=need(d.movementReview),v=need(d.checkout),source=checked(d.cashReceipts,review.source.id)
+   permit(source.movementKind==='payment'&&source.chargeId===v.charge.id&&source.chargeRevision===v.charge.revision&&source.currencyCode===v.charge.currencyCode&&JSON.stringify(source)===JSON.stringify(review.source))
+   permit((i.kind==='cashRefundReviewed')===(review.mode==='refund'))
+   const {amountMinor,reason}=movementReviewAmount(review.amountMinor,review.reason,movementCap(source,review.mode))
+   const deltaMinor=review.mode==='increase'?amountMinor:'-'+amountMinor
+   const base={contextId,id:source.chargeId,revision:source.chargeRevision}
+   return async(api,key)=>{
+    const common={...base,idempotencyKey:key},opts={method:source.method,businessDate:source.businessDate,reason}
+    const receipt=review.mode==='refund'
+     ?await api.call('finRefund',{...common,body:{...opts,amount:{amountMinor,currencyCode:source.currencyCode},allocations:[{originalMovementId:source.movementId,amountMinor}]}})
+     :await api.call('finCorrection',{...common,body:{...opts,deltaMinor,currencyCode:source.currencyCode,originalMovementId:source.movementId}})
+    if(receipt.id===source.id||receipt.movementId===source.movementId||receipt.chargeId!==source.chargeId||receipt.currencyCode!==source.currencyCode||receipt.method!==source.method||receipt.signedAmountMinor!==deltaMinor)throw new ApiError('invalid_response',undefined,undefined,undefined,undefined,true)
+    return done({checkout:undefined,lastCashReceipt:receipt,cashReceipts:undefined,checkoutReceipts:undefined,cashDays:undefined,checkoutList:undefined,checkoutSummary:undefined},review.mode==='refund'?'بازپرداخت حضوری آزمایشی ثبت شد.':'اصلاح رسید حضوری آزمایشی ثبت شد.')
    }
   }
   case 'cashCloseReviewed':{

@@ -14,7 +14,7 @@ export const commandKinds={
   conversationCreate:'comConversationCreate',messageSend:'comMessageSend',messageRead:'comMessageRead',notificationRead:'comNotificationRead',preference:'comPreferenceUpdate',
   reminderCreate:'comReminderCreate',reminderCancel:'comReminderUpdate',followupCreate:'comFollowupCreate',followupUpdate:'comFollowupUpdate',
   termsSet:'checkoutTermsSet',priceCreate:'finPriceCreate',onlineIntent:'checkoutIntent',onlineSimulate:'checkoutSimulate',onlineRefund:'checkoutRefund',
-  cashReceive:'finPayment',cashClose:'finCashClose',endPlan:'carePlanEnd',chargeAdjust:'finChargeAdjust',
+  cashRefundReviewed:'finRefund',cashCorrectionReviewed:'finCorrection',cashReceive:'finPayment',cashClose:'finCashClose',endPlan:'carePlanEnd',chargeAdjust:'finChargeAdjust',
 } as const satisfies Record<Mutation['kind'],string>
 const selfKinds=['privatePractice','requestOnboarding','acceptInvitation'] as const
 const scopedKinds=new Set<string>(Object.values(commandKinds))

@@ -3661,6 +3661,32 @@ export interface components {
             receiptNumber: string;
             signedAmountMinor: string;
         };
+        ChargeReceipt: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "cash" | "card_terminal";
+            /** Format: uuid */
+            chargeId: string;
+            /** Format: uuid */
+            cashDayId: string;
+            /** Format: uuid */
+            movementId: string;
+            /** Format: date-time */
+            recordedAt: string;
+            currencyCode: string;
+            receiptNumber: string;
+            signedAmountMinor: string;
+            /** @enum {string} */
+            movementKind: "payment" | "refund" | "receipt_correction";
+            chargeRevision: string;
+            /** Format: date */
+            businessDate: string;
+            sourceAvailableMinor: string;
+            refundAvailableMinor: string;
+            correctionDecreaseAvailableMinor: string;
+            correctionIncreaseAvailableMinor: string;
+        };
         CashDay: {
             /** Format: uuid */
             id: string;
@@ -3865,6 +3891,11 @@ export interface components {
         };
         ReceiptPage: {
             items: components["schemas"]["Receipt"][];
+            /** Format: uuid */
+            nextCursor?: string;
+        };
+        ChargeReceiptPage: {
+            items: components["schemas"]["ChargeReceipt"][];
             /** Format: uuid */
             nextCursor?: string;
         };
@@ -5195,7 +5226,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReceiptPage"];
+                    "application/json": components["schemas"]["ChargeReceiptPage"];
                 };
             };
             400: components["responses"]["SafeError"];

@@ -149,3 +149,7 @@ No schema or contract changes. The fixture launcher smoke now publishes a privat
 ### B08-05b: guided workflows (synthetic only)
 
 [Workflow handoff and checks](../../docs/backend/B08-05b-GUIDED-WORKFLOWS.md). No schema or API changes. Booking confirmation uses an exact offered slot; cash closure uses the reviewed original revision and exact integer amounts. The fixture seeds a synthetic clinic shift and launches the guided workflow; never use real accounts, data or payment providers.
+
+### B08-05c: charge receipt projection (synthetic only)
+
+[M025 and guided receipt workflows](../../docs/backend/B08-05c-FINANCE-RECEIPTS.md). Upgrade the API and typed clients together; charge receipt list now supplies movement kind, server business date, current charge revision and source/cap projections. Immutable receipt endpoints and write policy remain unchanged. No real payment provider.

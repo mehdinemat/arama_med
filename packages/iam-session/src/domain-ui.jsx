@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {cashReviewAmounts,displayDay,displayTime,displayWindow,latinDigits,localWindow} from './flow-format'
+import {cashReviewAmounts,displayDay,displayTime,displayWindow,latinDigits,localWindow,movementCap,movementReviewAmount} from './flow-format'
 const date=(n=0)=>new Date(Date.now()+n*86400000).toISOString().slice(0,10)
 const localDay=timezone=>{try{const parts=new Intl.DateTimeFormat('en-GB',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const get=k=>parts.find(p=>p.type===k)?.value;return [get('year'),get('month'),get('day')].join('-')}catch{return ''}}
 const initial=()=>({from:date(),to:date(7),ageAsOf:date(),duration:'45',repetitions:'5',weekdays:'1,3,5',effectiveFrom:date(1),effectiveTo:date(15),publishFrom:date(1),windowFrom:'',windowTo:'',businessDate:date(),reminderAt:''})
@@ -18,6 +18,9 @@ const weekdaysLabel=w=>w.map(n=>({1:'دوشنبه',2:'سه‌شنبه',3:'چها
 const short=id=>id?.slice(-8)||'—'
 const windowText=w=>w.startsAt+' تا '+w.endsAt
 const timeText=a=>displayWindow(a,a.timezone)+' ('+a.timezone+')'
+const movementLabels={payment:'دریافت',refund:'بازپرداخت',receipt_correction:'اصلاح رسید'}
+const movementModes={refund:'بازپرداخت',decrease:'اصلاح کاهشی',increase:'اصلاح افزایشی'}
+const methodLabel=m=>m==='cash'?'نقد':'کارت‌خوان'
 const doseText=d=>[d.repetitions&&d.repetitions+' تکرار',d.sets&&d.sets+' ست',d.durationSeconds&&d.durationSeconds+' ثانیه'].filter(Boolean).join(' · ')
 export function domainScreen(c,s,f){
  if(s.phase!=='connected'||!s.selected)return []
@@ -27,15 +30,15 @@ export function domainScreen(c,s,f){
  let page='schedule'
  const add=(...cards)=>sections.push(...cards.map(card=>({...card,page})))
  const readPage=kind=>({
-  home:'home',todayList:'home',todayPlan:'training',bookingStart:'booking',bookingCheckout:'finance',bookingSite:'booking',bookingSearch:'booking',bookingRecord:'booking',bookingService:'booking',bookingPreview:'booking',bookingReview:'booking',bookingBack:'booking',cashReview:'finance',cashReviewCancel:'finance',agenda:'schedule',requests:'requests',bookingOptions:'requests',preview:'schedule',shifts:'schedule',blocks:'schedule',
+  home:'home',todayList:'home',todayPlan:'training',bookingStart:'booking',bookingCheckout:'finance',bookingSite:'booking',bookingSearch:'booking',bookingRecord:'booking',bookingService:'booking',bookingPreview:'booking',bookingReview:'booking',bookingBack:'booking',cashReview:'finance',cashReviewCancel:'finance',movementReview:'finance',movementReviewCancel:'finance',agenda:'schedule',requests:'requests',bookingOptions:'requests',preview:'schedule',shifts:'schedule',blocks:'schedule',
   sites:'workspace',site:'workspace',records:'workspace',record:'workspace',recordFromAgenda:'workspace',services:'workspace',service:'workspace',providers:'workspace',
   ownRecord:'account',cases:'care',case:'care',goals:'care',exercises:'care',drafts:'care',draft:'care',plans:'care',plan:'care',occurrences:'training',progress:'progress',notes:'care',
-  checkout:'finance',checkoutTerms:'finance',checkoutReceipts:'finance',cashReceipts:'finance',cashDays:'finance',checkoutList:'finance',checkoutSummary:'finance',
+  checkout:'finance',checkoutTerms:'finance',checkoutReceipts:'finance',cashReceipts:'finance',cashDays:'finance',cashDayReceipts:'finance',checkoutList:'finance',checkoutSummary:'finance',
   talkCases:'messages',talkCase:'messages',peers:'messages',conversations:'messages',conversation:'messages',messages:'messages',notifications:'messages',preferences:'messages',reminders:'messages',followups:'messages',reminderPreview:'messages',reminderPreviewPlan:'messages'
  })[kind]
  const action=(label,press,target)=>({label,press,page:target})
  const read=(label,kind,extra={})=>action(label,()=>void c.domainRead({kind,...extra}),readPage(kind))
- const command=(label,kind,extra={})=>({...action(label,()=>void c.domainMutate({kind,...extra})),mutation:true})
+ const command=(label,kind,extra={})=>({...action(label,()=>void c.domainMutate({kind,...extra})),mutation:true,kind})
  const field=(key,label,numeric=false)=>({label,value:v[key]||'',change:value=>f.set(key,value),numeric})
  const choice=(item,label,kind,selected)=>({id:item.id,label,selected:item.id===selected,page:readPage(kind),press:()=>void c.domainRead({kind,id:item.id})})
  const at=(key,id)=>key+':'+id
@@ -48,7 +51,7 @@ export function domainScreen(c,s,f){
  const validRequest=(id,zone)=>{try{const x=requested(id,zone);localWindow(x.day,x.from,x.to,zone);return true}catch{return false}}
  const open=!!s.pendingCommand
  // While a command is unknown, review server projections but do not show mutation buttons.
- const writes=items=>open?items.filter(item=>!item.mutation):items
+ const writes=items=>open?items.filter(item=>!item.mutation):d.movementReview?items.filter(item=>!item.mutation||['cashRefundReviewed','cashCorrectionReviewed'].includes(item.kind)):items
  const active=a=>['scheduled','confirmed'].includes(a.state)
  const duration=a=>(Date.parse(a.endsAt)-Date.parse(a.startsAt))/60000
  page='home'
@@ -216,6 +219,13 @@ export function domainScreen(c,s,f){
  for(const r of d.reminders||[])add({title:'یادآور '+short(r.id),text:r.scheduledAt+' · '+r.state,actions:r.state==='scheduled'?writes([command('لغو یادآور','reminderCancel',{id:r.id})]):[]})
  for(const r of d.followups||[])add({title:'پیگیری '+r.sourceKind,text:r.dueAt+' · '+r.state,actions:writes((r.state==='pending'?['reviewed']:r.state==='reviewed'?['completed','dismissed']:[]).map(state=>command(state,'followupUpdate',{id:r.id,state})))})
  page='finance'
+ // A review is an isolated confirmation screen; no other financial write
+ // competes with the receipt being reviewed.
+ if(financial&&d.movementReview&&d.checkout){
+  const r=d.movementReview,source=r.source,negative=r.mode!=='increase'
+  add({title:'مرور نهایی '+movementModes[r.mode],hero:true,stepsLabel:'مراحل تغییر رسید',steps:[{label:'انتخاب رسید',done:true},{label:'مبلغ و دلیل',done:true},{label:'مرور و ثبت',active:true}],text:d.checkout.payeeName+' · '+methodLabel(source.method)+'\nرسید مبنا: '+source.receiptNumber+'\nتاریخ کاری سرور: '+source.businessDate+'\nدلیل: '+r.reason,metrics:[{label:'تغییر مبلغ (ریال)',value:(negative?'−':'+')+r.amountMinor},{label:'مانده قابل تخصیص رسید',value:source.sourceAvailableMinor}],actions:[{...read('بازگشت و اصلاح مبلغ','movementReviewCancel'),tone:'secondary'},...writes([{...command('ثبت نهایی '+movementModes[r.mode]+' آزمایشی',r.mode==='refund'?'cashRefundReviewed':'cashCorrectionReviewed'),tone:negative?'danger':'primary'}])]})
+  return sections
+ }
  if(ctx.role==='P'||financial||therapist)add({title:'پرداخت‌ها و صورتحساب‌ها',text:'برای جزئیات یک نوبت، از تقویم آن را انتخاب کنید. هیچ پول واقعی جابه‌جا نمی‌شود.',actions:[...(ctx.role!=='F'?[read('دریافت تقویم','agenda',{range})]:[]),...(financial?[read('شعبه‌های مجاز','sites')]:[]),...(therapist?[read('بررسی نوع محیط مالی','financeWorkspace')]:[])]})
  if(financial&&d.site&&d.service){
   const modes={in_person:'حضوری',optional:'آنلاین اختیاری',full:'کامل آنلاین',deposit:'بیعانه'}
@@ -223,7 +233,7 @@ export function domainScreen(c,s,f){
  }
  if(d.checkout){
   const x=d.checkout,ch=x.charge,owns=ctx.role==='P'
-  add({title:'صورتحساب '+x.payeeName,text:[x.ownerKind==='private_practice'?'مطب مستقل':'کلینیک','حالت آزمایشی، بدون جابه‌جایی پول','وضعیت: '+ch.state,'تعهد: '+(ch.assessedMinor??'نامشخص')+' '+ch.currencyCode,'پرداخت ثبت‌شده: '+(ch.netReceivedMinor??'نامشخص'),'مانده: '+(ch.balanceMinor??'نامشخص'),ch.reviewRequired?'نیازمند بررسی؛ دریافت جدید منع شده':undefined,'روش پرداخت: '+({in_person:'حضوری',optional:'آنلاین اختیاری',full:'کامل آنلاین',deposit:'بیعانه'}[x.mode]||x.mode),'مبلغ قابل پرداخت آنلاین: '+x.onlineDueMinor].filter(Boolean).join('\n'),fields:[fieldAt('paymentMinor',ch.id,'مبلغ ریال (اختیاری برای آنلاین)',true),...(financial?[field('businessDate','تاریخ کاری شعبه YYYY-MM-DD')]:[])],actions:[
+  add({title:'صورتحساب '+x.payeeName,hero:true,status:ch.reviewRequired?'نیازمند بررسی':ch.state==='assessed'?'محاسبه‌شده':'در انتظار تعرفه',metrics:[{label:'تعهد (ریال)',value:ch.assessedMinor??'—'},{label:'پرداخت ثبت‌شده (ریال)',value:ch.netReceivedMinor??'—'},{label:'مانده (ریال)',value:ch.balanceMinor??'—'}],text:[x.ownerKind==='private_practice'?'مطب مستقل':'کلینیک','حالت آزمایشی، بدون جابه‌جایی پول','واحد: '+ch.currencyCode,ch.reviewRequired?'نیازمند بررسی؛ دریافت جدید منع شده':undefined,'روش پرداخت: '+({in_person:'حضوری',optional:'آنلاین اختیاری',full:'کامل آنلاین',deposit:'بیعانه'}[x.mode]||x.mode),'مبلغ قابل پرداخت آنلاین: '+x.onlineDueMinor].filter(Boolean).join('\n'),fields:[fieldAt('paymentMinor',ch.id,'مبلغ ریال (اختیاری برای آنلاین)',true),...(financial?[field('businessDate','تاریخ کاری شعبه YYYY-MM-DD')]:[])],actions:[
    read('رسیدهای آنلاین آزمایشی','checkoutReceipts'),
    ...(financial?[read('رسیدهای حضوری','cashReceipts'),...(!ch.reviewRequired&&ch.state==='assessed'?writes([command('ثبت نقدی نمونه','cashReceive',{amountMinor:val('paymentMinor',ch.id),method:'cash',businessDate:v.businessDate}),command('ثبت کارت‌خوان نمونه','cashReceive',{amountMinor:val('paymentMinor',ch.id),method:'card_terminal',businessDate:v.businessDate})]):[])]:[]),
    ...(owns&&x.onlineEnabled?writes([command('ایجاد درخواست پرداخت آزمایشی','onlineIntent',{amountMinor:val('paymentMinor',ch.id)||undefined})]):[])
@@ -232,8 +242,16 @@ export function domainScreen(c,s,f){
  if(d.checkout&&financial&&d.checkout.charge.state==='assessed'&&!d.checkout.charge.reviewRequired)add({title:'تعدیل صورتحساب آزمایشی',text:'مبلغ تغییر مثبت یا منفی با علت، طبق سیاست سرور و نسخه فعلی صورتحساب. این عمل دریافت وجه نیست.',fields:[fieldAt('adjustMinor',d.checkout.charge.id,'تغییر مبلغ ریال (مثلاً -10000)'),fieldAt('adjustReason',d.checkout.charge.id,'دلیل تعدیل')],actions:writes([command('ثبت تعدیل آزمایشی','chargeAdjust',{deltaMinor:val('adjustMinor',d.checkout.charge.id),reason:val('adjustReason',d.checkout.charge.id)})])})
  if(d.checkoutIntent)add({title:'درخواست پرداخت نمونه',text:d.checkoutIntent.amountMinor+' '+d.checkoutIntent.currencyCode+' · '+d.checkoutIntent.state+'\nاعتبار تا '+d.checkoutIntent.expiresAt+'؛ درگاه واقعی نیست.',actions:d.checkoutIntent.state==='pending'?writes([command('شبیه‌سازی موفقیت پرداخت','onlineSimulate',{success:true}),command('شبیه‌سازی عدم موفقیت','onlineSimulate',{success:false})]):[]})
  for(const r of d.checkoutReceipts||[])add({title:'رسید آنلاین نمونه · '+short(r.id),text:r.payeeName+' · '+r.signedAmountMinor+' '+r.currencyCode+' · '+r.recordedAt,fields:financial&&r.kind==='payment'?[fieldAt('refundMinor',r.id,'مبلغ برگشت ریال',true),fieldAt('refundReason',r.id,'دلیل بازپرداخت')]:undefined,actions:financial&&r.kind==='payment'?writes([command('ثبت بازپرداخت آنلاین آزمایشی','onlineRefund',{id:r.id,amountMinor:val('refundMinor',r.id),reason:val('refundReason',r.id)})]):[]})
- if(d.lastCashReceipt)add({title:'رسید ثبت‌شده '+d.lastCashReceipt.receiptNumber,hero:true,text:d.lastCashReceipt.signedAmountMinor+' '+d.lastCashReceipt.currencyCode+' · '+(d.lastCashReceipt.method==='cash'?'نقد':'کارت‌خوان')+' · '+d.lastCashReceipt.recordedAt})
- for(const r of d.cashReceipts||[])add({title:'رسید حضوری '+r.receiptNumber,text:r.signedAmountMinor+' '+r.currencyCode+' · '+r.method+' · '+r.recordedAt})
+ if(d.lastCashReceipt)add({title:'رسید ثبت‌شده '+d.lastCashReceipt.receiptNumber,hero:true,text:d.lastCashReceipt.signedAmountMinor+' '+d.lastCashReceipt.currencyCode+' · '+methodLabel(d.lastCashReceipt.method)+' · '+d.lastCashReceipt.recordedAt,actions:financial&&d.checkoutAnchor?[read('به‌روزرسانی صورتحساب و رسیدها','cashReceipts')]:[]})
+ if(financial&&d.cashReceipts){
+  add({title:'دفتر دریافت و اصلاح حضوری',empty:!d.cashReceipts.length?'رسید حضوری برای این صورتحساب ثبت نشده است.':undefined,text:'سقف‌های مجاز از سرور دریافت شده‌اند؛ ثبت نهایی با نسخه فعلی صورتحساب انجام می‌شود.',actions:[{...read('تازه‌کردن رسیدهای حضوری','cashReceipts'),tone:'secondary'}]})
+  for(const r of d.cashReceipts){
+   const modes=['refund','decrease','increase'].filter(mode=>r.movementKind==='payment'&&movementCap(r,mode)!=='0')
+   const key=r.id+':'+r.chargeRevision,amountMinor=val('movementMinor',key),reason=val('movementReason',key)
+   const enabled=mode=>{try{movementReviewAmount(amountMinor,reason,movementCap(r,mode));return true}catch{return false}}
+   add({id:'cash-receipt-'+r.id,title:'رسید حضوری '+r.receiptNumber,status:movementLabels[r.movementKind],text:methodLabel(r.method)+' · '+r.recordedAt,metrics:[{label:'مبلغ ثبت‌شده (ریال)',value:r.signedAmountMinor},...(r.movementKind==='payment'?[{label:'مانده قابل تخصیص رسید',value:r.sourceAvailableMinor},{label:'سقف بازپرداخت فعلی',value:r.refundAvailableMinor},{label:'سقف اصلاح کاهشی',value:r.correctionDecreaseAvailableMinor},{label:'سقف اصلاح افزایشی',value:r.correctionIncreaseAvailableMinor}]:[])],fields:modes.length?[fieldAt('movementMinor',key,'مبلغ تغییر رسید (ریال)',true),fieldAt('movementReason',key,'دلیل تغییر رسید')]:undefined,actions:modes.map(mode=>({...read('مرور '+movementModes[mode],'movementReview',{id:r.id,mode,amountMinor,reason}),disabled:open||!enabled(mode),tone:mode==='increase'?'secondary':'danger'}))})
+  }
+ }
  if(financial&&d.site)add({title:'صورتحساب‌ها و گزارش دریافتی '+d.site.name,text:'گزارش آزمایشی، نه گزارش تسویه بانکی یا سود.',fields:[field('from','از تاریخ YYYY-MM-DD'),field('to','تا تاریخ YYYY-MM-DD')],actions:[read('صورتحساب‌های شعبه','checkoutList',{range}),read('خلاصه دریافتی','checkoutSummary',{range})]})
  for(const x of d.checkoutList||[])add({title:x.serviceName+' · '+x.localDate,text:'مانده: '+(x.charge.balanceMinor??'نامشخص')+' '+x.charge.currencyCode,actions:[read('جزئیات مالی نوبت','checkout',{id:x.id})]})
  if(d.checkoutSummary)add({title:'جمع دریافتی و بازپرداخت نمونه',text:['آنلاین دریافت: '+d.checkoutSummary.onlineReceivedMinor,'آنلاین برگشت: '+d.checkoutSummary.onlineRefundedMinor,'خالص آنلاین: '+d.checkoutSummary.onlineNetMinor,'خالص نقد: '+d.checkoutSummary.cashNetMinor,'خالص کارت‌خوان: '+d.checkoutSummary.cardNetMinor,d.checkoutSummary.currencyCode].join('\n')})
@@ -244,7 +262,12 @@ export function domainScreen(c,s,f){
   let values
   if(canEdit){try{values=cashReviewAmounts(val('actualCash',day.id),val('actualCard',day.id),day.expectedCashMinor,day.expectedCardMinor,val('closeReason',day.id))}catch{}}
   add({title:'صندوق '+day.businessDate,status:day.state==='closed'?'بسته‌شده':'باز',text:'فقط صندوق حضوری همین شعبه یا مطب · '+day.currencyCode+(canEdit?'؛ مبلغ شمارش‌شده را وارد کنید و برای اختلاف، دلیل بنویسید.':''),metrics:[{label:'نقد طبق سرور',value:day.expectedCashMinor},{label:'کارت‌خوان طبق سرور',value:day.expectedCardMinor},...(day.state==='closed'?[{label:'نقد شمارش‌شده',value:day.actualCashMinor??'—'},{label:'کارت‌خوان شمارش‌شده',value:day.actualCardMinor??'—'}]:[])],fields:canEdit?[fieldAt('actualCash',day.id,'نقد واقعی نمونه',true),fieldAt('actualCard',day.id,'کارت واقعی نمونه',true),fieldAt('closeReason',day.id,'دلیل اختلاف')]:undefined,
-   actions:canEdit?[{...read('مرور بستن صندوق','cashReview',{id:day.id,actualCashMinor:val('actualCash',day.id),actualCardMinor:val('actualCard',day.id),reason:val('closeReason',day.id)}),disabled:!values||open}]:[]})
+   actions:[{...read('رسیدهای همین صندوق','cashDayReceipts',{id:day.id}),tone:'secondary'},...(canEdit?[{...read('مرور بستن صندوق','cashReview',{id:day.id,actualCashMinor:val('actualCash',day.id),actualCardMinor:val('actualCard',day.id),reason:val('closeReason',day.id)}),disabled:!values||open}]:[])]})
+ }
+ if(financial&&d.dayReceiptView){
+  const x=d.dayReceiptView
+  add({title:'رسیدهای صندوق '+x.day.businessDate,text:'دفتر حضوری فقط خواندنی',empty:!x.items.length?'رسیدی ثبت نشده است.':undefined})
+  for(const r of x.items)add({id:'day-receipt-'+r.id,title:'رسید صندوق '+r.receiptNumber,text:methodLabel(r.method)+' · '+r.recordedAt,metrics:[{label:'مبلغ علامت‌دار (ریال)',value:r.signedAmountMinor}]})
  }
  if(d.cashReview){
   const r=d.cashReview

@@ -49,3 +49,14 @@ export function cashReviewAmounts(actualCash:string,actualCard:string,expectedCa
  if((cashVarianceMinor!=='0'||cardVarianceMinor!=='0')&&!why||why&&why.length>500)throw new ApiError('invalid_input')
  return {actualCashMinor,actualCardMinor,cashVarianceMinor,cardVarianceMinor,...(why?{reason:why}:{})}
 }
+
+// Positive integer amount supplied by the cashier. The operation direction is
+// separately selected and the cap is always from the server read projection.
+export type CashMovementMode='refund'|'decrease'|'increase'
+export function movementReviewAmount(amount:string,reason:string,cap:string){
+ const amountMinor=latinDigits(amount.trim()),why=reason.trim()
+ if(!/^[1-9][0-9]{0,12}$/.test(amountMinor)||! /^(0|[1-9][0-9]*)$/.test(cap)||
+    BigInt(amountMinor)>BigInt("1000000000000")||BigInt(amountMinor)>BigInt(cap)||!why||why.length>500)throw new ApiError('invalid_input')
+ return {amountMinor,reason:why}
+}
+export const movementCap=(r:{refundAvailableMinor:string;correctionDecreaseAvailableMinor:string;correctionIncreaseAvailableMinor:string},mode:CashMovementMode)=>mode==='refund'?r.refundAvailableMinor:mode==='decrease'?r.correctionDecreaseAvailableMinor:r.correctionIncreaseAvailableMinor

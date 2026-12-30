@@ -64,7 +64,7 @@ async function seed(p){
    await ins("INSERT INTO credential(account_id,contact_point_id,login_digest,verified_at) VALUES($1,$2,$3,now())",[t.account,contact,hash])
   }
   const actions=['workspace.read','membership.read','patient.identity.read','patient.record.search','patient.record.create','patient.record.update','service.read','practitioner.profile.read','schedule.agenda.read','schedule.availability.preview','schedule.shift.read','appointment.create','appointment.confirm','appointment.cancel_scope','appointment.reschedule_scope','booking_request.read','booking_request.decide']
-  const finance=['finance.price.manage','finance.price.preview','finance.charge.read','finance.movement.receive','finance.movement.refund','finance.receipt.read','finance.cash.summary','finance.cash.close']
+  const finance=['finance.price.manage','finance.price.preview','finance.charge.read','finance.movement.receive','finance.movement.refund','finance.movement.correct','finance.receipt.read','finance.cash.summary','finance.cash.close']
   const therapy=['care.case.create','care.case.clinical.read','clinical.goal.manage','plan.draft.write','plan.publish_renew_end','plan.published.read','occurrence.outcome.read','clinical.progress.read','clinical.note.read','clinical.note.write','exercise.catalog.read','exercise.personal.write','appointment.clinical.start','appointment.clinical.complete','conversation.read','conversation.send','message.read_mark','reminder.manage']
   const fixtures=[]
   for(const [kind,owner,patientName,recipient,serviceName,hour] of [
@@ -94,7 +94,7 @@ async function seed(p){
    const service=await ins("INSERT INTO service_offering(workspace_id,name,category,duration_minutes,modality) VALUES($1,$2,'OT',ARRAY[45],'in_person')",[w,serviceName])
    await q('INSERT INTO site_service(workspace_id,service_id,site_id) VALUES($1,$2,$3)',[w,service,site])
    await q('INSERT INTO service_provider_assignment(workspace_id,service_id,site_id,membership_id,practitioner_id) VALUES($1,$2,$3,$4,$5)',[w,service,site,tm.member,t.profile])
-   await q("INSERT INTO synthetic_finance_policy(workspace_id,site_id,policy_ref,currency,enabled,max_discount_bps,allow_refund,allow_close) VALUES($1,$2,'synthetic-fin-v1','IRR',true,0,true,true)",[w,site])
+   await q("INSERT INTO synthetic_finance_policy(workspace_id,site_id,policy_ref,currency,enabled,max_discount_bps,allow_refund,allow_correction,allow_close) VALUES($1,$2,'synthetic-fin-v1','IRR',true,0,true,true,true)",[w,site])
    await q("INSERT INTO price_rule_version(workspace_id,site_id,service_id,duration_minutes,amount_minor,currency,policy_ref,state) VALUES($1,$2,$3,45,100000,'IRR','synthetic-fin-v1','approved')",[w,site,service])
    await q("INSERT INTO synthetic_checkout_terms(workspace_id,site_id,service_id,mode,deposit_minor) VALUES($1,$2,$3,$4,$5)",[w,site,service,kind==='clinic'?'full':'deposit',kind==='clinic'?0:30000])
    if(kind==='clinic'){
@@ -337,9 +337,31 @@ try{
      await page.getByLabel('تاریخ کاری شعبه YYYY-MM-DD').fill(localToday)
      await page.getByRole('button',{name:'ثبت نقدی نمونه',exact:true}).click()
      await page.getByText(/رسید ثبت‌شده/).waitFor()
+     let movementWrites=0
+     page.on('request',req=>{if(req.method()==='POST'&&/\/charges\/[^/]+\/(refunds|corrections)$/.test(new URL(req.url()).pathname))movementWrites++})
+     await page.getByRole('button',{name:'به‌روزرسانی صورتحساب و رسیدها',exact:true}).click()
+     await page.getByLabel('مبلغ تغییر رسید (ریال)').fill('۲۰۰۰')
+     await page.getByLabel('دلیل تغییر رسید').fill('Synthetic refund')
+     await page.getByRole('button',{name:'مرور بازپرداخت',exact:true}).click()
+     await page.getByText('مرور نهایی بازپرداخت',{exact:true}).waitFor()
+     assert.equal(movementWrites,0)
+     await page.getByRole('button',{name:'بازگشت و اصلاح مبلغ',exact:true}).click()
+     await page.getByRole('button',{name:'مرور بازپرداخت',exact:true}).click()
+     await page.getByRole('button',{name:'ثبت نهایی بازپرداخت آزمایشی',exact:true}).click()
+     await page.getByText('بازپرداخت حضوری آزمایشی ثبت شد.',{exact:true}).waitFor()
+     assert.equal(movementWrites,1)
+     await page.getByRole('button',{name:'به‌روزرسانی صورتحساب و رسیدها',exact:true}).click()
+     await page.getByLabel('مبلغ تغییر رسید (ریال)').fill('1000')
+     await page.getByLabel('دلیل تغییر رسید').fill('Synthetic receipt decrease')
+     await page.getByRole('button',{name:'مرور اصلاح کاهشی',exact:true}).click()
+     await page.getByText('مرور نهایی اصلاح کاهشی',{exact:true}).waitFor()
+     assert.equal(movementWrites,1)
+     await page.getByRole('button',{name:'ثبت نهایی اصلاح کاهشی آزمایشی',exact:true}).click()
+     await page.getByText('اصلاح رسید حضوری آزمایشی ثبت شد.',{exact:true}).waitFor()
+     assert.equal(movementWrites,2)
      await page.getByLabel('تاریخ کاری YYYY-MM-DD').fill(localToday)
      await page.getByRole('button',{name:'دریافت صندوق',exact:true}).click()
-     await page.getByLabel('نقد واقعی نمونه').fill('9000')
+     await page.getByLabel('نقد واقعی نمونه').fill('6000')
      await page.getByLabel('کارت واقعی نمونه').fill('0')
      await page.getByLabel('دلیل اختلاف').fill('Synthetic count discrepancy')
      await page.getByRole('button',{name:'مرور بستن صندوق',exact:true}).click()
@@ -348,6 +370,9 @@ try{
      await page.getByRole('button',{name:'بستن نهایی صندوق',exact:true}).click()
      await page.getByText('صندوق آزمایشی بسته شد.',{exact:true}).waitFor()
      await page.getByText('بسته‌شده',{exact:true}).waitFor()
+     await page.getByRole('button',{name:'رسیدهای همین صندوق',exact:true}).click()
+     await page.getByText('دفتر حضوری فقط خواندنی',{exact:true}).waitFor()
+     assert.equal(await page.getByText(/^رسید صندوق SYN-/).count(),3)
     }
     await page.getByRole('button',{name:'خروج',exact:true}).click()
     await page.getByLabel('شناسه آزمایشی').waitFor()

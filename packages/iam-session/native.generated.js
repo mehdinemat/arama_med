@@ -5,6 +5,79 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key != "sym
 
 // packages/iam-session/src/native.jsx
 import { useEffect as useEffect3, useState as useState3 } from "react";
+
+// packages/theme/design-tokens.json
+var design_tokens_default = {
+  color: {
+    bg: "#f5f8f6",
+    surface: "#ffffff",
+    ink: "#152f2c",
+    muted: "#506763",
+    teal: "#096a5c",
+    mint: "#e0f2e9",
+    line: "#dfe8e4",
+    amber: "#874b0e",
+    red: "#a7353c",
+    blue: "#2f5c8a",
+    purple: "#65498b",
+    haze: "#edf2f0",
+    controlLine: "#81938d"
+  },
+  semantic: {
+    success: ["teal", "mint"],
+    info: ["blue", "#e6f0fb"],
+    warning: ["amber", "#fff0d8"],
+    danger: ["red", "#fce9e8"],
+    personal: ["purple", "#eeeaf9"],
+    inactive: ["muted", "haze"]
+  },
+  font: {
+    family: "Vazirmatn Variable",
+    scale: {
+      display: 28,
+      title: 23,
+      section: 18,
+      subhead: 16,
+      body: 15,
+      detail: 14,
+      caption: 13,
+      label: 13
+    },
+    weight: {
+      regular: 400,
+      medium: 500,
+      bold: 700,
+      display: 800
+    },
+    lineHeight: 1.7
+  },
+  space: [0, 4, 8, 12, 16, 20, 24, 32, 40, 48],
+  radii: {
+    small: 10,
+    control: 14,
+    radius: 18,
+    hero: 23,
+    sheet: 28,
+    pill: 999
+  },
+  shadow: {
+    low: "0 2px 5px #193c3310",
+    high: "0 8px 28px #18382c15",
+    fab: "0 4px 12px #0a675633"
+  },
+  motion: {
+    press: 120,
+    enter: 210,
+    sheet: 270
+  },
+  targets: {
+    minimum: 44,
+    regular: 48,
+    primary: 52
+  }
+};
+
+// packages/iam-session/src/native.jsx
 import { ActivityIndicator, AppState, NativeModules, Platform, ScrollView, Text, TextInput, TouchableOpacity, View, StyleSheet } from "react-native";
 
 // packages/iam-session/src/ui.jsx
@@ -1716,7 +1789,7 @@ var routes = {
     bodyRequired: !1,
     binaryIn: !1,
     binaryOut: !1,
-    response: "ReceiptPage"
+    response: "ChargeReceiptPage"
   },
   finDayReceipts: {
     method: "GET",
@@ -13743,6 +13816,105 @@ var routes = {
     ],
     additionalProperties: !1
   },
+  ChargeReceipt: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      method: {
+        enum: [
+          "cash",
+          "card_terminal"
+        ],
+        type: "string"
+      },
+      chargeId: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      cashDayId: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      movementId: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      recordedAt: {
+        type: "string",
+        format: "date-time"
+      },
+      currencyCode: {
+        type: "string",
+        pattern: "^[A-Z]{3}$"
+      },
+      receiptNumber: {
+        type: "string"
+      },
+      signedAmountMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      movementKind: {
+        enum: [
+          "payment",
+          "refund",
+          "receipt_correction"
+        ],
+        type: "string"
+      },
+      chargeRevision: {
+        type: "string",
+        pattern: "^[1-9][0-9]{0,18}$"
+      },
+      businessDate: {
+        type: "string",
+        format: "date",
+        pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      sourceAvailableMinor: {
+        type: "string",
+        pattern: "^(?:0|[1-9][0-9]*)$"
+      },
+      refundAvailableMinor: {
+        type: "string",
+        pattern: "^(?:0|[1-9][0-9]*)$"
+      },
+      correctionDecreaseAvailableMinor: {
+        type: "string",
+        pattern: "^(?:0|[1-9][0-9]*)$"
+      },
+      correctionIncreaseAvailableMinor: {
+        type: "string",
+        pattern: "^(?:0|[1-9][0-9]*)$"
+      }
+    },
+    required: [
+      "id",
+      "method",
+      "chargeId",
+      "cashDayId",
+      "movementId",
+      "recordedAt",
+      "currencyCode",
+      "receiptNumber",
+      "signedAmountMinor",
+      "movementKind",
+      "chargeRevision",
+      "businessDate",
+      "sourceAvailableMinor",
+      "refundAvailableMinor",
+      "correctionDecreaseAvailableMinor",
+      "correctionIncreaseAvailableMinor"
+    ],
+    additionalProperties: !1
+  },
   CashDay: {
     type: "object",
     properties: {
@@ -14563,6 +14735,26 @@ var routes = {
     ],
     additionalProperties: !1
   },
+  ChargeReceiptPage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/ChargeReceipt"
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
+    ],
+    additionalProperties: !1
+  },
   CashDayPage: {
     type: "object",
     properties: {
@@ -14848,6 +15040,12 @@ function cashReviewAmounts(actualCash, actualCard, expectedCash, expectedCard, r
   if ((cashVarianceMinor !== "0" || cardVarianceMinor !== "0") && !why || why && why.length > 500) throw new ApiError("invalid_input");
   return { actualCashMinor, actualCardMinor, cashVarianceMinor, cardVarianceMinor, ...why ? { reason: why } : {} };
 }
+function movementReviewAmount(amount, reason, cap) {
+  let amountMinor = latinDigits(amount.trim()), why = reason.trim();
+  if (!/^[1-9][0-9]{0,12}$/.test(amountMinor) || !/^(0|[1-9][0-9]*)$/.test(cap) || BigInt(amountMinor) > BigInt("1000000000000") || BigInt(amountMinor) > BigInt(cap) || !why || why.length > 500) throw new ApiError("invalid_input");
+  return { amountMinor, reason: why };
+}
+var movementCap = (r, mode) => mode === "refund" ? r.refundAvailableMinor : mode === "decrease" ? r.correctionDecreaseAvailableMinor : r.correctionIncreaseAvailableMinor;
 
 // packages/iam-session/src/domain.ts
 var patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T", finance = (c) => staff(c) || c.role === "F", communications = (c) => patient(c) || therapist(c);
@@ -14886,7 +15084,7 @@ function caseId(d) {
   return need(d.careCase).id;
 }
 function cleanRecord(d, record) {
-  return { ...d, home: void 0, booking: void 0, cashReview: void 0, lastCashReceipt: void 0, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, preview: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0, checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
+  return { ...d, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, checkoutAnchor: void 0, lastCashReceipt: void 0, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, preview: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0, checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
 }
 function cleanCase(d, careCase) {
   return { ...d, careCase, goals: void 0, drafts: void 0, draft: void 0, notes: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0 };
@@ -14906,7 +15104,7 @@ function slotFrom(window2, preview) {
 async function readDomain(api, c, d, i, guard = () => {
 }) {
   let contextId = c.id;
-  switch (permit(patient(c) || finance(c)), (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind) {
+  switch (permit(patient(c) || finance(c)), (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind !== "movementReview" && i.kind !== "movementReviewCancel" && (d = { ...d, movementReview: void 0 }), i.kind !== "cashDayReceipts" && (d = { ...d, dayReceiptView: void 0 }), i.kind) {
     case "bookingStart": {
       permit(staff(c));
       let sites = await pages((q) => (guard(), api.call("sites", { contextId, id: need(c.workspaceId), query: q })));
@@ -14979,7 +15177,7 @@ async function readDomain(api, c, d, i, guard = () => {
       permit(b.step === "success"), guard();
       let checkout = await api.call("checkoutGet", { contextId, id: a.id });
       if (guard(), checkout.charge.appointmentId !== a.id) throw new ApiError("invalid_response");
-      return { site: a.site, sites: b.sites, workspaceKind: d.workspaceKind, checkout };
+      return { site: a.site, sites: b.sites, workspaceKind: d.workspaceKind, checkout, checkoutAnchor: { appointmentId: a.id, chargeId: checkout.charge.id } };
     }
     case "bookingBack": {
       permit(staff(c));
@@ -15007,6 +15205,15 @@ async function readDomain(api, c, d, i, guard = () => {
     }
     case "cashReviewCancel":
       return permit(finance(c)), { ...d, cashReview: void 0 };
+    case "movementReview": {
+      permit(finance(c));
+      let source = checked(d.cashReceipts, i.id), v = need(d.checkout);
+      permit(["refund", "decrease", "increase"].includes(i.mode) && source.movementKind === "payment" && source.chargeId === v.charge.id && source.chargeRevision === v.charge.revision && source.currencyCode === v.charge.currencyCode);
+      let values = movementReviewAmount(i.amountMinor, i.reason, movementCap(source, i.mode));
+      return guard(), { ...d, movementReview: { source, mode: i.mode, ...values } };
+    }
+    case "movementReviewCancel":
+      return permit(finance(c)), { ...d, movementReview: void 0 };
     case "home": {
       let range = days(i.range), home = { range }, optional = async (get, assign) => {
         try {
@@ -15161,7 +15368,7 @@ async function readDomain(api, c, d, i, guard = () => {
     case "checkoutList": {
       permit(finance(c));
       let range = days(i.range);
-      return { ...d, checkoutList: await pages((q) => api.call("checkoutList", { contextId, id: siteId(d), query: { ...q, ...range } })), checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
+      return { ...d, checkoutList: await pages((q) => api.call("checkoutList", { contextId, id: siteId(d), query: { ...q, ...range } })), checkout: void 0, checkoutAnchor: void 0, lastCashReceipt: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
     }
     case "checkoutSummary": {
       permit(finance(c));
@@ -15171,14 +15378,31 @@ async function readDomain(api, c, d, i, guard = () => {
     case "checkout": {
       permit(c.role === "P" || finance(c));
       let a = need(d.agenda?.find((a2) => a2.id === i.id) ?? d.checkoutList?.find((a2) => a2.id === i.id));
-      return { ...d, lastCashReceipt: void 0, checkout: await api.call("checkoutGet", { contextId, id: a.id }), checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
+      guard();
+      let checkout = await api.call("checkoutGet", { contextId, id: a.id });
+      if (guard(), checkout.charge.appointmentId !== a.id) throw new ApiError("invalid_response");
+      return { ...d, lastCashReceipt: void 0, checkout, checkoutAnchor: { appointmentId: a.id, chargeId: checkout.charge.id }, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
     }
     case "checkoutReceipts":
       return permit(c.role === "P" || finance(c)), { ...d, checkoutReceipts: await pages((q) => api.call("checkoutReceipts", { contextId, id: need(d.checkout).charge.appointmentId, query: q })) };
-    case "cashReceipts":
-      return permit(finance(c)), { ...d, cashReceipts: await pages((q) => api.call("finChargeReceipts", { contextId, id: need(d.checkout).charge.id, query: q })) };
+    case "cashReceipts": {
+      permit(finance(c));
+      let anchor = need(d.checkoutAnchor);
+      guard();
+      let checkout = await api.call("checkoutGet", { contextId, id: anchor.appointmentId });
+      if (guard(), checkout.charge.id !== anchor.chargeId || checkout.charge.appointmentId !== anchor.appointmentId) throw new ApiError("invalid_response");
+      let cashReceipts = await pages((q) => (guard(), api.call("finChargeReceipts", { contextId, id: anchor.chargeId, query: q })));
+      if (guard(), new Set(cashReceipts.map((x) => x.id)).size !== cashReceipts.length || cashReceipts.some((x) => x.chargeId !== anchor.chargeId || x.currencyCode !== checkout.charge.currencyCode || x.chargeRevision !== checkout.charge.revision || x.businessDate !== cashReceipts[0].businessDate)) throw new ApiError("http", 412);
+      return { ...d, checkout, cashReceipts, lastCashReceipt: void 0, checkoutReceipts: void 0 };
+    }
     case "cashDays":
       return permit(finance(c)), { ...d, cashDays: await pages((q) => api.call("finCashList", { contextId, id: siteId(d), query: { ...q, businessDate: i.businessDate, currencyCode: "IRR" } })) };
+    case "cashDayReceipts": {
+      permit(finance(c));
+      let day = checked(d.cashDays, i.id), items = await pages((q) => (guard(), api.call("finDayReceipts", { contextId, id: day.id, query: q })));
+      if (guard(), new Set(items.map((x) => x.id)).size !== items.length || items.some((x) => x.cashDayId !== day.id || x.currencyCode !== day.currencyCode)) throw new ApiError("invalid_response");
+      return { ...d, dayReceiptView: { day, items } };
+    }
     case "refreshProjection": {
       let result = await api.call("opsSync", { contextId, query: { projectionKey: i.projectionKey } });
       return permit(result.contextId === contextId && result.refreshRequired), { receipt: "سرور دریافت مجدد اطلاعات را تأیید کرد؛ داده‌های قبلی پاک شدند." };
@@ -15188,7 +15412,7 @@ async function readDomain(api, c, d, i, guard = () => {
   }
 }
 function prepareDomain(c, d, i) {
-  let contextId = c.id, done = (patch, receipt) => ({ ...d, home: void 0, booking: void 0, cashReview: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
+  let contextId = c.id, done = (patch, receipt) => ({ ...d, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
   switch (permit(patient(c) || finance(c)), i.kind) {
     case "bookReviewed": {
       permit(staff(c));
@@ -15201,6 +15425,18 @@ function prepareDomain(c, d, i) {
         let result = await api.call("scheduleBook", { contextId, idempotencyKey: key, body }), a = result.items[0];
         if (result.items.length !== 1 || !a || Date.parse(a.endsAt) - Date.parse(a.startsAt) !== p.duration * 6e4 || a.recordId !== p.recordId || a.site.id !== p.site.id || a.service.id !== p.serviceId || a.practitioner.id !== p.practitionerId || Date.parse(a.startsAt) !== Date.parse(slot.startsAt)) throw new ApiError("invalid_response", void 0, void 0, void 0, void 0, !0);
         return done({ booking: { step: "success", sites: b.sites, result: a }, agenda: void 0, requests: void 0 }, "نوبت جدید در سرور ثبت شد.");
+      };
+    }
+    case "cashRefundReviewed":
+    case "cashCorrectionReviewed": {
+      permit(finance(c));
+      let review = need(d.movementReview), v = need(d.checkout), source = checked(d.cashReceipts, review.source.id);
+      permit(source.movementKind === "payment" && source.chargeId === v.charge.id && source.chargeRevision === v.charge.revision && source.currencyCode === v.charge.currencyCode && JSON.stringify(source) === JSON.stringify(review.source)), permit(i.kind === "cashRefundReviewed" == (review.mode === "refund"));
+      let { amountMinor, reason } = movementReviewAmount(review.amountMinor, review.reason, movementCap(source, review.mode)), deltaMinor = review.mode === "increase" ? amountMinor : "-" + amountMinor, base = { contextId, id: source.chargeId, revision: source.chargeRevision };
+      return async (api, key) => {
+        let common = { ...base, idempotencyKey: key }, opts = { method: source.method, businessDate: source.businessDate, reason }, receipt = review.mode === "refund" ? await api.call("finRefund", { ...common, body: { ...opts, amount: { amountMinor, currencyCode: source.currencyCode }, allocations: [{ originalMovementId: source.movementId, amountMinor }] } }) : await api.call("finCorrection", { ...common, body: { ...opts, deltaMinor, currencyCode: source.currencyCode, originalMovementId: source.movementId } });
+        if (receipt.id === source.id || receipt.movementId === source.movementId || receipt.chargeId !== source.chargeId || receipt.currencyCode !== source.currencyCode || receipt.method !== source.method || receipt.signedAmountMinor !== deltaMinor) throw new ApiError("invalid_response", void 0, void 0, void 0, void 0, !0);
+        return done({ checkout: void 0, lastCashReceipt: receipt, cashReceipts: void 0, checkoutReceipts: void 0, cashDays: void 0, checkoutList: void 0, checkoutSummary: void 0 }, review.mode === "refund" ? "بازپرداخت حضوری آزمایشی ثبت شد." : "اصلاح رسید حضوری آزمایشی ثبت شد.");
       };
     }
     case "cashCloseReviewed": {
@@ -15512,6 +15748,8 @@ var commandKinds = {
   onlineIntent: "checkoutIntent",
   onlineSimulate: "checkoutSimulate",
   onlineRefund: "checkoutRefund",
+  cashRefundReviewed: "finRefund",
+  cashCorrectionReviewed: "finCorrection",
   cashReceive: "finPayment",
   cashClose: "finCashClose",
   endPlan: "carePlanEnd",
@@ -15925,7 +16163,7 @@ function useDomainFields(scope) {
     setEntry((old) => old.scope === scope ? old : { scope, values: initial() });
   }, [scope]), { values: entry.scope === scope ? entry.values : initial(), set: (key, value) => setEntry((old) => ({ scope, values: { ...old.scope === scope ? old.values : initial(), [key]: value } })) };
 }
-var outcomeLabels = { independent: "مستقل", assisted: "با کمک", partial: "بخشی از تمرین", unable: "نتوانست", not_done: "انجام نشد" }, apptLabels = { scheduled: "رزرو شده", confirmed: "تأیید شده", in_progress: "در حال درمان", completed: "تکمیل شده", canceled: "لغو شده" }, requestLabels = { pending: "در انتظار تصمیم", approved: "تأیید شده", rejected: "رد شده", withdrawn: "پس گرفته شده", expired: "منقضی" }, kindLabels = { new: "نوبت جدید", reschedule: "تغییر زمان", cancel: "لغو نوبت" }, goalLabels = { active: "فعال", achieved: "به هدف رسیده", ended: "پایان یافته" }, weekdaysLabel = (w) => w.map((n) => ({ 1: "دوشنبه", 2: "سه‌شنبه", 3: "چهارشنبه", 4: "پنج‌شنبه", 5: "جمعه", 6: "شنبه", 7: "یکشنبه" })[n] || n).join("، "), short = (id) => id?.slice(-8) || "—", windowText = (w) => w.startsAt + " تا " + w.endsAt, timeText = (a) => displayWindow(a, a.timezone) + " (" + a.timezone + ")", doseText = (d) => [d.repetitions && d.repetitions + " تکرار", d.sets && d.sets + " ست", d.durationSeconds && d.durationSeconds + " ثانیه"].filter(Boolean).join(" · ");
+var outcomeLabels = { independent: "مستقل", assisted: "با کمک", partial: "بخشی از تمرین", unable: "نتوانست", not_done: "انجام نشد" }, apptLabels = { scheduled: "رزرو شده", confirmed: "تأیید شده", in_progress: "در حال درمان", completed: "تکمیل شده", canceled: "لغو شده" }, requestLabels = { pending: "در انتظار تصمیم", approved: "تأیید شده", rejected: "رد شده", withdrawn: "پس گرفته شده", expired: "منقضی" }, kindLabels = { new: "نوبت جدید", reschedule: "تغییر زمان", cancel: "لغو نوبت" }, goalLabels = { active: "فعال", achieved: "به هدف رسیده", ended: "پایان یافته" }, weekdaysLabel = (w) => w.map((n) => ({ 1: "دوشنبه", 2: "سه‌شنبه", 3: "چهارشنبه", 4: "پنج‌شنبه", 5: "جمعه", 6: "شنبه", 7: "یکشنبه" })[n] || n).join("، "), short = (id) => id?.slice(-8) || "—", windowText = (w) => w.startsAt + " تا " + w.endsAt, timeText = (a) => displayWindow(a, a.timezone) + " (" + a.timezone + ")", movementLabels = { payment: "دریافت", refund: "بازپرداخت", receipt_correction: "اصلاح رسید" }, movementModes = { refund: "بازپرداخت", decrease: "اصلاح کاهشی", increase: "اصلاح افزایشی" }, methodLabel = (m) => m === "cash" ? "نقد" : "کارت‌خوان", doseText = (d) => [d.repetitions && d.repetitions + " تکرار", d.sets && d.sets + " ست", d.durationSeconds && d.durationSeconds + " ثانیه"].filter(Boolean).join(" · ");
 function domainScreen(c, s, f) {
   if (s.phase !== "connected" || !s.selected) return [];
   let ctx = s.selected, d = s.domain || {}, v = f.values, sections = [], patient2 = ["P", "G"].includes(ctx.role), therapist2 = ctx.role === "T", staff2 = ["T", "R", "M"].includes(ctx.role);
@@ -15945,6 +16183,8 @@ function domainScreen(c, s, f) {
     bookingBack: "booking",
     cashReview: "finance",
     cashReviewCancel: "finance",
+    movementReview: "finance",
+    movementReviewCancel: "finance",
     agenda: "schedule",
     requests: "requests",
     bookingOptions: "requests",
@@ -15976,6 +16216,7 @@ function domainScreen(c, s, f) {
     checkoutReceipts: "finance",
     cashReceipts: "finance",
     cashDays: "finance",
+    cashDayReceipts: "finance",
     checkoutList: "finance",
     checkoutSummary: "finance",
     talkCases: "messages",
@@ -15994,7 +16235,7 @@ function domainScreen(c, s, f) {
     c.domainRead({ kind, ...extra });
   }, readPage(kind)), command = (label, kind, extra = {}) => ({ ...action(label, () => {
     c.domainMutate({ kind, ...extra });
-  }), mutation: !0 }), field = (key, label, numeric = !1) => ({ label, value: v[key] || "", change: (value) => f.set(key, value), numeric }), choice = (item, label, kind, selected) => ({ id: item.id, label, selected: item.id === selected, page: readPage(kind), press: () => {
+  }), mutation: !0, kind }), field = (key, label, numeric = !1) => ({ label, value: v[key] || "", change: (value) => f.set(key, value), numeric }), choice = (item, label, kind, selected) => ({ id: item.id, label, selected: item.id === selected, page: readPage(kind), press: () => {
     c.domainRead({ kind, id: item.id });
   } }), at = (key, id) => key + ":" + id, val = (key, id) => v[at(key, id)] ?? initial()[key] ?? "", fieldAt = (key, id, label, numeric = !1) => ({ label, value: val(key, id), change: (value) => f.set(at(key, id), value), numeric }), range = { from: v.from, to: v.to }, dateField = (key, id, label, zone) => ({ label, value: v[at(key, id)] ?? localDay(zone), change: (value) => f.set(at(key, id), value), hint: "YYYY-MM-DD (میلادی)" }), requested = (id, zone) => ({ day: v[at("requestDate", id)] ?? localDay(zone), from: val("requestFrom", id), to: val("requestTo", id) }), requestFields = (id, zone) => [dateField("requestDate", id, "روز پیشنهادی (میلادی)", zone), fieldAt("requestFrom", id, "از ساعت HH:mm"), fieldAt("requestTo", id, "تا ساعت HH:mm")], validRequest = (id, zone) => {
     try {
@@ -16003,7 +16244,7 @@ function domainScreen(c, s, f) {
     } catch {
       return !1;
     }
-  }, open = !!s.pendingCommand, writes = (items) => open ? items.filter((item) => !item.mutation) : items, active = (a) => ["scheduled", "confirmed"].includes(a.state), duration = (a) => (Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 6e4;
+  }, open = !!s.pendingCommand, writes = (items) => open ? items.filter((item) => !item.mutation) : d.movementReview ? items.filter((item) => !item.mutation || ["cashRefundReviewed", "cashCorrectionReviewed"].includes(item.kind)) : items, active = (a) => ["scheduled", "confirmed"].includes(a.state), duration = (a) => (Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 6e4;
   page = "home";
   let h = d.home, metrics = [
     ...ctx.role !== "F" ? [{ label: "نوبت‌های بازه", value: h?.appointments }, { label: "درخواست‌های در انتظار", value: h?.pendingRequests }, { label: "اعلان خوانده‌نشده", value: h?.unread }] : [],
@@ -16124,13 +16365,20 @@ function domainScreen(c, s, f) {
   d.reminderPreview && add({ title: "پیش‌نمایش یادآور", text: d.reminderPreview.body.scheduledAt + " · " + d.reminderPreview.body.timezone, actions: d.reminderPreview.canSchedule ? writes([command("ثبت یادآور آزمایشی", "reminderCreate")]) : [] });
   for (let r of d.reminders || []) add({ title: "یادآور " + short(r.id), text: r.scheduledAt + " · " + r.state, actions: r.state === "scheduled" ? writes([command("لغو یادآور", "reminderCancel", { id: r.id })]) : [] });
   for (let r of d.followups || []) add({ title: "پیگیری " + r.sourceKind, text: r.dueAt + " · " + r.state, actions: writes((r.state === "pending" ? ["reviewed"] : r.state === "reviewed" ? ["completed", "dismissed"] : []).map((state) => command(state, "followupUpdate", { id: r.id, state }))) });
-  if (page = "finance", (ctx.role === "P" || financial || therapist2) && add({ title: "پرداخت‌ها و صورتحساب‌ها", text: "برای جزئیات یک نوبت، از تقویم آن را انتخاب کنید. هیچ پول واقعی جابه‌جا نمی‌شود.", actions: [...ctx.role !== "F" ? [read("دریافت تقویم", "agenda", { range })] : [], ...financial ? [read("شعبه‌های مجاز", "sites")] : [], ...therapist2 ? [read("بررسی نوع محیط مالی", "financeWorkspace")] : []] }), financial && d.site && d.service) {
+  if (page = "finance", financial && d.movementReview && d.checkout) {
+    let r = d.movementReview, source = r.source, negative = r.mode !== "increase";
+    return add({ title: "مرور نهایی " + movementModes[r.mode], hero: !0, stepsLabel: "مراحل تغییر رسید", steps: [{ label: "انتخاب رسید", done: !0 }, { label: "مبلغ و دلیل", done: !0 }, { label: "مرور و ثبت", active: !0 }], text: d.checkout.payeeName + " · " + methodLabel(source.method) + `
+رسید مبنا: ` + source.receiptNumber + `
+تاریخ کاری سرور: ` + source.businessDate + `
+دلیل: ` + r.reason, metrics: [{ label: "تغییر مبلغ (ریال)", value: (negative ? "−" : "+") + r.amountMinor }, { label: "مانده قابل تخصیص رسید", value: source.sourceAvailableMinor }], actions: [{ ...read("بازگشت و اصلاح مبلغ", "movementReviewCancel"), tone: "secondary" }, ...writes([{ ...command("ثبت نهایی " + movementModes[r.mode] + " آزمایشی", r.mode === "refund" ? "cashRefundReviewed" : "cashCorrectionReviewed"), tone: negative ? "danger" : "primary" }])] }), sections;
+  }
+  if ((ctx.role === "P" || financial || therapist2) && add({ title: "پرداخت‌ها و صورتحساب‌ها", text: "برای جزئیات یک نوبت، از تقویم آن را انتخاب کنید. هیچ پول واقعی جابه‌جا نمی‌شود.", actions: [...ctx.role !== "F" ? [read("دریافت تقویم", "agenda", { range })] : [], ...financial ? [read("شعبه‌های مجاز", "sites")] : [], ...therapist2 ? [read("بررسی نوع محیط مالی", "financeWorkspace")] : []] }), financial && d.site && d.service) {
     let modes = { in_person: "حضوری", optional: "آنلاین اختیاری", full: "کامل آنلاین", deposit: "بیعانه" };
     add({ title: "تعرفه و شیوه پرداخت خدمت " + d.service.name, text: d.checkoutTerms ? modes[d.checkoutTerms.mode] + "؛ بیعانه: " + d.checkoutTerms.depositMinor + " IRR" : "فقط سیاست مالی نمونه؛ تغییر تعرفه/شرط روی نوبت‌های موجود اثر ندارد.", fields: [fieldAt("priceMinor", d.service.id, "تعرفه ریال (واحد نمونه)", !0), fieldAt("duration", d.service.id, "مدت خدمت دقیقه", !0), fieldAt("depositMinor", d.service.id, "بیعانه ریال (نمونه)", !0)], actions: [read("دریافت شیوه پرداخت", "checkoutTerms"), ...writes([command("انتشار تعرفه آزمایشی", "priceCreate", { amountMinor: val("priceMinor", d.service.id), duration: Number(val("duration", d.service.id)) }), ...Object.entries(modes).map(([mode, label]) => command("شیوه: " + label, "termsSet", { mode, ...mode === "deposit" ? { depositMinor: val("depositMinor", d.service.id) } : {} }))])] });
   }
   if (d.checkout) {
     let x = d.checkout, ch = x.charge, owns = ctx.role === "P";
-    add({ title: "صورتحساب " + x.payeeName, text: [x.ownerKind === "private_practice" ? "مطب مستقل" : "کلینیک", "حالت آزمایشی، بدون جابه‌جایی پول", "وضعیت: " + ch.state, "تعهد: " + (ch.assessedMinor ?? "نامشخص") + " " + ch.currencyCode, "پرداخت ثبت‌شده: " + (ch.netReceivedMinor ?? "نامشخص"), "مانده: " + (ch.balanceMinor ?? "نامشخص"), ch.reviewRequired ? "نیازمند بررسی؛ دریافت جدید منع شده" : void 0, "روش پرداخت: " + ({ in_person: "حضوری", optional: "آنلاین اختیاری", full: "کامل آنلاین", deposit: "بیعانه" }[x.mode] || x.mode), "مبلغ قابل پرداخت آنلاین: " + x.onlineDueMinor].filter(Boolean).join(`
+    add({ title: "صورتحساب " + x.payeeName, hero: !0, status: ch.reviewRequired ? "نیازمند بررسی" : ch.state === "assessed" ? "محاسبه‌شده" : "در انتظار تعرفه", metrics: [{ label: "تعهد (ریال)", value: ch.assessedMinor ?? "—" }, { label: "پرداخت ثبت‌شده (ریال)", value: ch.netReceivedMinor ?? "—" }, { label: "مانده (ریال)", value: ch.balanceMinor ?? "—" }], text: [x.ownerKind === "private_practice" ? "مطب مستقل" : "کلینیک", "حالت آزمایشی، بدون جابه‌جایی پول", "واحد: " + ch.currencyCode, ch.reviewRequired ? "نیازمند بررسی؛ دریافت جدید منع شده" : void 0, "روش پرداخت: " + ({ in_person: "حضوری", optional: "آنلاین اختیاری", full: "کامل آنلاین", deposit: "بیعانه" }[x.mode] || x.mode), "مبلغ قابل پرداخت آنلاین: " + x.onlineDueMinor].filter(Boolean).join(`
 `), fields: [fieldAt("paymentMinor", ch.id, "مبلغ ریال (اختیاری برای آنلاین)", !0), ...financial ? [field("businessDate", "تاریخ کاری شعبه YYYY-MM-DD")] : []], actions: [
       read("رسیدهای آنلاین آزمایشی", "checkoutReceipts"),
       ...financial ? [read("رسیدهای حضوری", "cashReceipts"), ...!ch.reviewRequired && ch.state === "assessed" ? writes([command("ثبت نقدی نمونه", "cashReceive", { amountMinor: val("paymentMinor", ch.id), method: "cash", businessDate: v.businessDate }), command("ثبت کارت‌خوان نمونه", "cashReceive", { amountMinor: val("paymentMinor", ch.id), method: "card_terminal", businessDate: v.businessDate })]) : []] : [],
@@ -16140,8 +16388,19 @@ function domainScreen(c, s, f) {
   d.checkout && financial && d.checkout.charge.state === "assessed" && !d.checkout.charge.reviewRequired && add({ title: "تعدیل صورتحساب آزمایشی", text: "مبلغ تغییر مثبت یا منفی با علت، طبق سیاست سرور و نسخه فعلی صورتحساب. این عمل دریافت وجه نیست.", fields: [fieldAt("adjustMinor", d.checkout.charge.id, "تغییر مبلغ ریال (مثلاً -10000)"), fieldAt("adjustReason", d.checkout.charge.id, "دلیل تعدیل")], actions: writes([command("ثبت تعدیل آزمایشی", "chargeAdjust", { deltaMinor: val("adjustMinor", d.checkout.charge.id), reason: val("adjustReason", d.checkout.charge.id) })]) }), d.checkoutIntent && add({ title: "درخواست پرداخت نمونه", text: d.checkoutIntent.amountMinor + " " + d.checkoutIntent.currencyCode + " · " + d.checkoutIntent.state + `
 اعتبار تا ` + d.checkoutIntent.expiresAt + "؛ درگاه واقعی نیست.", actions: d.checkoutIntent.state === "pending" ? writes([command("شبیه‌سازی موفقیت پرداخت", "onlineSimulate", { success: !0 }), command("شبیه‌سازی عدم موفقیت", "onlineSimulate", { success: !1 })]) : [] });
   for (let r of d.checkoutReceipts || []) add({ title: "رسید آنلاین نمونه · " + short(r.id), text: r.payeeName + " · " + r.signedAmountMinor + " " + r.currencyCode + " · " + r.recordedAt, fields: financial && r.kind === "payment" ? [fieldAt("refundMinor", r.id, "مبلغ برگشت ریال", !0), fieldAt("refundReason", r.id, "دلیل بازپرداخت")] : void 0, actions: financial && r.kind === "payment" ? writes([command("ثبت بازپرداخت آنلاین آزمایشی", "onlineRefund", { id: r.id, amountMinor: val("refundMinor", r.id), reason: val("refundReason", r.id) })]) : [] });
-  d.lastCashReceipt && add({ title: "رسید ثبت‌شده " + d.lastCashReceipt.receiptNumber, hero: !0, text: d.lastCashReceipt.signedAmountMinor + " " + d.lastCashReceipt.currencyCode + " · " + (d.lastCashReceipt.method === "cash" ? "نقد" : "کارت‌خوان") + " · " + d.lastCashReceipt.recordedAt });
-  for (let r of d.cashReceipts || []) add({ title: "رسید حضوری " + r.receiptNumber, text: r.signedAmountMinor + " " + r.currencyCode + " · " + r.method + " · " + r.recordedAt });
+  if (d.lastCashReceipt && add({ title: "رسید ثبت‌شده " + d.lastCashReceipt.receiptNumber, hero: !0, text: d.lastCashReceipt.signedAmountMinor + " " + d.lastCashReceipt.currencyCode + " · " + methodLabel(d.lastCashReceipt.method) + " · " + d.lastCashReceipt.recordedAt, actions: financial && d.checkoutAnchor ? [read("به‌روزرسانی صورتحساب و رسیدها", "cashReceipts")] : [] }), financial && d.cashReceipts) {
+    add({ title: "دفتر دریافت و اصلاح حضوری", empty: d.cashReceipts.length ? void 0 : "رسید حضوری برای این صورتحساب ثبت نشده است.", text: "سقف‌های مجاز از سرور دریافت شده‌اند؛ ثبت نهایی با نسخه فعلی صورتحساب انجام می‌شود.", actions: [{ ...read("تازه‌کردن رسیدهای حضوری", "cashReceipts"), tone: "secondary" }] });
+    for (let r of d.cashReceipts) {
+      let modes = ["refund", "decrease", "increase"].filter((mode) => r.movementKind === "payment" && movementCap(r, mode) !== "0"), key = r.id + ":" + r.chargeRevision, amountMinor = val("movementMinor", key), reason = val("movementReason", key), enabled = (mode) => {
+        try {
+          return movementReviewAmount(amountMinor, reason, movementCap(r, mode)), !0;
+        } catch {
+          return !1;
+        }
+      };
+      add({ id: "cash-receipt-" + r.id, title: "رسید حضوری " + r.receiptNumber, status: movementLabels[r.movementKind], text: methodLabel(r.method) + " · " + r.recordedAt, metrics: [{ label: "مبلغ ثبت‌شده (ریال)", value: r.signedAmountMinor }, ...r.movementKind === "payment" ? [{ label: "مانده قابل تخصیص رسید", value: r.sourceAvailableMinor }, { label: "سقف بازپرداخت فعلی", value: r.refundAvailableMinor }, { label: "سقف اصلاح کاهشی", value: r.correctionDecreaseAvailableMinor }, { label: "سقف اصلاح افزایشی", value: r.correctionIncreaseAvailableMinor }] : []], fields: modes.length ? [fieldAt("movementMinor", key, "مبلغ تغییر رسید (ریال)", !0), fieldAt("movementReason", key, "دلیل تغییر رسید")] : void 0, actions: modes.map((mode) => ({ ...read("مرور " + movementModes[mode], "movementReview", { id: r.id, mode, amountMinor, reason }), disabled: open || !enabled(mode), tone: mode === "increase" ? "secondary" : "danger" })) });
+    }
+  }
   financial && d.site && add({ title: "صورتحساب‌ها و گزارش دریافتی " + d.site.name, text: "گزارش آزمایشی، نه گزارش تسویه بانکی یا سود.", fields: [field("from", "از تاریخ YYYY-MM-DD"), field("to", "تا تاریخ YYYY-MM-DD")], actions: [read("صورتحساب‌های شعبه", "checkoutList", { range }), read("خلاصه دریافتی", "checkoutSummary", { range })] });
   for (let x of d.checkoutList || []) add({ title: x.serviceName + " · " + x.localDate, text: "مانده: " + (x.charge.balanceMinor ?? "نامشخص") + " " + x.charge.currencyCode, actions: [read("جزئیات مالی نوبت", "checkout", { id: x.id })] });
   d.checkoutSummary && add({ title: "جمع دریافتی و بازپرداخت نمونه", text: ["آنلاین دریافت: " + d.checkoutSummary.onlineReceivedMinor, "آنلاین برگشت: " + d.checkoutSummary.onlineRefundedMinor, "خالص آنلاین: " + d.checkoutSummary.onlineNetMinor, "خالص نقد: " + d.checkoutSummary.cashNetMinor, "خالص کارت‌خوان: " + d.checkoutSummary.cardNetMinor, d.checkoutSummary.currencyCode].join(`
@@ -16159,8 +16418,13 @@ function domainScreen(c, s, f) {
       text: "فقط صندوق حضوری همین شعبه یا مطب · " + day.currencyCode + (canEdit ? "؛ مبلغ شمارش‌شده را وارد کنید و برای اختلاف، دلیل بنویسید." : ""),
       metrics: [{ label: "نقد طبق سرور", value: day.expectedCashMinor }, { label: "کارت‌خوان طبق سرور", value: day.expectedCardMinor }, ...day.state === "closed" ? [{ label: "نقد شمارش‌شده", value: day.actualCashMinor ?? "—" }, { label: "کارت‌خوان شمارش‌شده", value: day.actualCardMinor ?? "—" }] : []],
       fields: canEdit ? [fieldAt("actualCash", day.id, "نقد واقعی نمونه", !0), fieldAt("actualCard", day.id, "کارت واقعی نمونه", !0), fieldAt("closeReason", day.id, "دلیل اختلاف")] : void 0,
-      actions: canEdit ? [{ ...read("مرور بستن صندوق", "cashReview", { id: day.id, actualCashMinor: val("actualCash", day.id), actualCardMinor: val("actualCard", day.id), reason: val("closeReason", day.id) }), disabled: !values || open }] : []
+      actions: [{ ...read("رسیدهای همین صندوق", "cashDayReceipts", { id: day.id }), tone: "secondary" }, ...canEdit ? [{ ...read("مرور بستن صندوق", "cashReview", { id: day.id, actualCashMinor: val("actualCash", day.id), actualCardMinor: val("actualCard", day.id), reason: val("closeReason", day.id) }), disabled: !values || open }] : []]
     });
+  }
+  if (financial && d.dayReceiptView) {
+    let x = d.dayReceiptView;
+    add({ title: "رسیدهای صندوق " + x.day.businessDate, text: "دفتر حضوری فقط خواندنی", empty: x.items.length ? void 0 : "رسیدی ثبت نشده است." });
+    for (let r of x.items) add({ id: "day-receipt-" + r.id, title: "رسید صندوق " + r.receiptNumber, text: methodLabel(r.method) + " · " + r.recordedAt, metrics: [{ label: "مبلغ علامت‌دار (ریال)", value: r.signedAmountMinor }] });
   }
   if (d.cashReview) {
     let r = d.cashReview;
@@ -16281,23 +16545,23 @@ function screen(c, s, f, options, domainFields) {
 
 // packages/iam-session/src/native.jsx
 import { jsx, jsxs } from "react/jsx-runtime";
-var styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#edf5f2" },
+var colors = design_tokens_default.color, styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
   wrap: { padding: 18, paddingTop: 38, paddingBottom: 48, gap: 12 },
   brand: { color: "#196b60", fontSize: 29, fontWeight: "700", textAlign: "right" },
   heading: { color: "#17362f", fontSize: 19, fontWeight: "700", textAlign: "right" },
   text: { color: "#435b55", fontSize: 14, lineHeight: 24, textAlign: "right" },
-  panel: { backgroundColor: "#fff", borderRadius: 20, padding: 16, gap: 10 },
-  input: { height: 48, borderColor: "#ccdcd6", borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, color: "#17362f", backgroundColor: "#fafdfb", textAlign: "right" },
-  button: { padding: 13, borderRadius: 12, backgroundColor: "#196b60" },
+  panel: { backgroundColor: colors.surface, borderRadius: design_tokens_default.radii.radius, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 10 },
+  input: { minHeight: design_tokens_default.targets.regular, borderColor: colors.controlLine, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, color: "#17362f", backgroundColor: "#fafdfb", textAlign: "right" },
+  button: { minHeight: design_tokens_default.targets.regular, justifyContent: "center", padding: 13, borderRadius: design_tokens_default.radii.control, backgroundColor: colors.teal },
   metric: { padding: 12, borderRadius: 15, backgroundColor: "white", borderWidth: 1, borderColor: "#d3e4dd", minWidth: 125, flexGrow: 1, gap: 5 },
   metricValue: { fontSize: 23, fontWeight: "700", color: "#196b60", textAlign: "right" },
   buttonText: { color: "#fff", fontWeight: "600", textAlign: "center" },
   choice: { padding: 12, borderWidth: 1, borderColor: "#bad4ca", borderRadius: 12 },
   status: { color: "#8a4c24", textAlign: "right", lineHeight: 24 }
 });
-function Button({ label, press, disabled }) {
-  return /* @__PURE__ */ jsx(TouchableOpacity, { accessibilityRole: "button", disabled, onPress: press, style: [styles.button, disabled && { opacity: 0.5 }], children: /* @__PURE__ */ jsx(Text, { style: styles.buttonText, children: label }) });
+function Button({ label, press, disabled, tone }) {
+  return /* @__PURE__ */ jsx(TouchableOpacity, { accessibilityRole: "button", accessibilityState: { disabled: !!disabled }, disabled, onPress: press, style: [styles.button, tone === "danger" && { backgroundColor: colors.red }, tone === "secondary" && { backgroundColor: colors.mint, borderColor: colors.controlLine, borderWidth: 1 }, disabled && { opacity: 0.5 }], children: /* @__PURE__ */ jsx(Text, { style: [styles.buttonText, tone === "secondary" && { color: colors.teal }], children: label }) });
 }
 function NativeScreen({ options }) {
   let [c, s] = useIam(options), f = useFields(), domainFields = useDomainFields(scopeKey(s)), nav = useWorkflow(s), press = (a) => {
@@ -16325,7 +16589,7 @@ function NativeScreen({ options }) {
     screen(c, s, f, options, domainFields).filter((section) => !section.page || !s.selected || section.page === nav.page).map((section, index) => /* @__PURE__ */ jsxs(View, { style: [styles.panel, section.dayHeader && { backgroundColor: "transparent", padding: 4 }, section.hero && { backgroundColor: "#dceee7", borderWidth: 1, borderColor: "#bad4ca" }], children: [
       /* @__PURE__ */ jsx(Text, { style: styles.heading, children: section.title }),
       section.status ? /* @__PURE__ */ jsx(Text, { style: { alignSelf: "flex-end", backgroundColor: "#e8f2ec", color: "#196b60", borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, fontSize: 12, fontWeight: "600" }, children: section.status }) : null,
-      section.steps ? /* @__PURE__ */ jsx(View, { accessibilityLabel: "مراحل رزرو", style: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 5 }, children: section.steps.map((step) => /* @__PURE__ */ jsx(View, { style: { flexGrow: 1, minWidth: 86, borderRadius: 10, padding: 9, backgroundColor: step.active ? "#196b60" : step.done ? "#d3eadf" : "#f4f7f5" }, children: /* @__PURE__ */ jsxs(Text, { style: { fontSize: 12, textAlign: "center", fontWeight: step.active ? "700" : "400", color: step.active ? "#fff" : "#196b60" }, children: [
+      section.steps ? /* @__PURE__ */ jsx(View, { accessibilityLabel: section.stepsLabel || "مراحل رزرو", style: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 5 }, children: section.steps.map((step) => /* @__PURE__ */ jsx(View, { style: { flexGrow: 1, minWidth: 86, borderRadius: 10, padding: 9, backgroundColor: step.active ? "#196b60" : step.done ? "#d3eadf" : "#f4f7f5" }, children: /* @__PURE__ */ jsxs(Text, { style: { fontSize: 12, textAlign: "center", fontWeight: step.active ? "700" : "400", color: step.active ? "#fff" : "#196b60" }, children: [
         step.done ? "✓ " : "",
         step.label
       ] }) }, step.label)) }) : null,

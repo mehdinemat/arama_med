@@ -73,7 +73,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     assert.equal((await q("SELECT count(*)::int n FROM permission_grant WHERE membership_id=$1 AND action_id IN ('service.read','service.manage','practitioner.profile.read','practitioner.profile.update')",[oldMember])).rows[0].n,4)
     assert(catalogResult.some(r=>r.migrationName==='012_iam_review_team'&&r.status==='Success'))
     assert(catalogResult.some(r=>r.migrationName==='013_catalog'&&r.status==='Success'))
-    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success'],['018_care_core','Success'],['019_com_core','Success'],['020_fin_core','Success'],['021_ops_core','Success'],['022_client_discovery','Success'],['023_checkout','Success'],['024_command_recovery','Success']])
+    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success'],['018_care_core','Success'],['019_com_core','Success'],['020_fin_core','Success'],['021_ops_core','Success'],['022_client_discovery','Success'],['023_checkout','Success'],['024_command_recovery','Success'],['025_finance_receipt_projection','Success']])
     assert.equal((await q("SELECT convalidated FROM pg_constraint WHERE conname='contact_envelope_v1'")).rows[0].convalidated,true)
     assert.equal((await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:migrationUrl})).length,0)
     assert.equal((await q("SELECT count(*)::int n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='arama' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].n,91)
@@ -1505,6 +1505,13 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert.equal((await write(path+'/payments',payment('40001'),ch.revision,actor,payKey)).status,409)
       assert.equal((await write(path+'/payments',payment('1000'),ch.revision,financeReception)).status,404)
       assert.deepEqual(ok(await get('/receipts/'+first.id,financeReception)),first)
+      const readOnlySource=ok(await get(path+'/receipts',financeReception)).items[0]
+      assert.equal(readOnlySource.movementKind,'payment')
+      assert.equal(readOnlySource.sourceAvailableMinor,'40000')
+      assert.equal(readOnlySource.refundAvailableMinor,'0')
+      assert.equal(readOnlySource.correctionDecreaseAvailableMinor,'0')
+      assert.equal(readOnlySource.correctionIncreaseAvailableMinor,'0')
+
       ok(await write('/memberships/'+receptionMember+'/permissions',{siteIds:[newSite],reason:'Synthetic finance revocation',revokeActionIds:['finance.charge.read','finance.receipt.read']},delegated.revision))
       assert.equal((await get('/receipts/'+first.id,financeReception)).status,404)
       assert.equal((await write(path+'/payments',payment('1000'),ch.revision)).status,412)
@@ -1518,13 +1525,33 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       const refund={...payment('10000'),allocations:[{originalMovementId:first.movementId,amountMinor:'10000'}],reason:'Synthetic refund'}
       assert.equal((await write(path+'/refunds',{...refund,method:'card_terminal'},ch.revision)).status,422)
       assert.equal((await write('/charges/'+ch2.id+'/refunds',refund,ch2.revision)).status,422)
-      const refunded=ok(await write(path+'/refunds',refund,ch.revision));assert.equal(refunded.signedAmountMinor,'-10000')
+      const refundKey=randomUUID(),refunded=ok(await write(path+'/refunds',refund,ch.revision,actor,refundKey));assert.equal(refunded.signedAmountMinor,'-10000')
+      assert.deepEqual(ok(await req('POST','/operations/recovery',{...actor,payload:{clientKey:refundKey,commandKind:'finRefund'}})),{state:'committed'})
       ch=ok(await get(chargePath(ap.id)))
       const correction={deltaMinor:'-5000',currencyCode:'IRR',method:'cash',originalMovementId:first.movementId,reason:'Synthetic correction',businessDate}
       assert.equal((await write(path+'/corrections',{...correction,deltaMinor:'-30001'},ch.revision)).status,422)
-      const corrected=ok(await write(path+'/corrections',correction,ch.revision));assert.equal(corrected.signedAmountMinor,'-5000')
+      const correctionKey=randomUUID(),corrected=ok(await write(path+'/corrections',correction,ch.revision,actor,correctionKey));assert.equal(corrected.signedAmountMinor,'-5000')
+      assert.deepEqual(ok(await req('POST','/operations/recovery',{...actor,payload:{clientKey:correctionKey,commandKind:'finCorrection'}})),{state:'committed'})
       ch=ok(await get(chargePath(ap.id)));assert.equal(ch.netReceivedMinor,'45000');assert.equal(ch.balanceMinor,'40000')
-      assert.equal(ok(await get(path+'/receipts')).items.length,4)
+      const sources=ok(await get(path+'/receipts')).items
+      assert.equal(sources.length,4)
+      assert(sources.every(r=>r.chargeRevision===ch.revision&&r.businessDate===businessDate))
+      const source=sources.find(r=>r.id===first.id)
+      assert.deepEqual([source.movementKind,source.sourceAvailableMinor,source.refundAvailableMinor,source.correctionDecreaseAvailableMinor,source.correctionIncreaseAvailableMinor],['payment','25000','25000','25000','40000'])
+      const other=sources.find(r=>r.id===card.id)
+      assert.equal(other.refundAvailableMinor,'20000')
+      for(const [id,kind] of [[refunded.id,'refund'],[corrected.id,'receipt_correction']]){
+        const r=sources.find(x=>x.id===id);assert.equal(r.movementKind,kind)
+        assert.deepEqual([r.sourceAvailableMinor,r.refundAvailableMinor,r.correctionDecreaseAvailableMinor,r.correctionIncreaseAvailableMinor],['0','0','0','0'])
+      }
+      assert.equal((await get(path+'/receipts',financeReception)).status,404)
+      assert.equal((await get(path+'/receipts',clinician)).status,404)
+      for(const [kind,endpoint,payload] of [['finRefund','refunds',refund],['finCorrection','corrections',correction]]){
+        const sealed=randomUUID()
+        assert.deepEqual(ok(await req('POST','/operations/recovery',{...actor,payload:{clientKey:sealed,commandKind:kind}})),{state:'sealed'})
+        assert.equal((await write(path+'/'+endpoint,payload,ch.revision,actor,sealed)).status,409)
+      }
+
       assert.deepEqual(ok(await get('/receipts/'+card.id)),card)
       assert.equal((await get('/receipts/'+card.id,clinician)).status,404)
       const dayPath='/sites/'+newSite+'/cash-days?businessDate='+businessDate+'&currencyCode=IRR'
@@ -1580,6 +1607,9 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       await q('UPDATE synthetic_finance_policy SET enabled=false WHERE site_id=$1',[newSite])
       assert.equal((await write('/price-quotes',quotePayload)).status,422)
       assert.deepEqual(ok(await get('/receipts/'+first.id)),first)
+      const closedSources=ok(await get(path+'/receipts')).items
+      assert(closedSources.every(r=>r.refundAvailableMinor==='0'&&r.correctionDecreaseAvailableMinor==='0'&&r.correctionIncreaseAvailableMinor==='0'))
+
       const recovered=ok(await get('/operations/by-key/'+payKey+'?commandKind=finPayment'))
       assert.equal(recovered.resourceId,first.id)
       assert.deepEqual(ok(await get('/operations/'+recovered.operationId)),recovered)
@@ -1675,6 +1705,29 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
         const summary=ok(await get(summaryPath,owner));assert.equal(summary.onlineNetMinor,(BigInt(intent.amountMinor)-10000n).toString())
         assert.equal((await get(listPath,who)).status,404)
         assert.equal((await get(summaryPath,kind==='clinic'?privateActor:managerActor)).status,404)
+        if(kind==='private_practice'){
+          // Independent practice owns its own physical ledger too. Keep online net
+          // and overall net stable for the following cross-scope tests.
+          await q('UPDATE synthetic_finance_policy SET allow_correction=true WHERE site_id=$1',[site])
+          let own=ok(await get(base+'/checkout',owner)).charge
+          const p='/charges/'+own.id,method='card_terminal'
+          const received=ok(await post(p+'/payments',owner,{amount:{amountMinor:'5000',currencyCode:'IRR'},method,businessDate},own.revision))
+          own=ok(await get(base+'/checkout',owner)).charge
+          const projected=ok(await get(p+'/receipts',owner)).items.find(x=>x.id===received.id)
+          assert.equal(projected.refundAvailableMinor,'5000');assert.equal(projected.chargeRevision,own.revision)
+          assert.equal((await get(p+'/receipts',managerActor)).status,404)
+          assert.equal((await get(p+'/receipts',who)).status,404)
+          const refund={amount:{amountMinor:'5000',currencyCode:'IRR'},method,businessDate,allocations:[{originalMovementId:received.movementId,amountMinor:'5000'}],reason:'Synthetic private refund'}
+          const privateRefund=ok(await post(p+'/refunds',owner,refund,own.revision))
+          assert.equal(privateRefund.signedAmountMinor,'-5000')
+          own=ok(await get(base+'/checkout',owner)).charge
+          assert.equal(ok(await get(p+'/receipts',owner)).items.find(x=>x.id===received.id).refundAvailableMinor,'0')
+          const correction={deltaMinor:'1000',currencyCode:'IRR',method,businessDate,originalMovementId:received.movementId,reason:'Synthetic private correction'}
+          assert.equal(ok(await post(p+'/corrections',owner,correction,own.revision)).signedAmountMinor,'1000')
+          own=ok(await get(base+'/checkout',owner)).charge
+          assert.equal(ok(await post(p+'/corrections',owner,{...correction,deltaMinor:'-1000'},own.revision)).signedAmountMinor,'-1000')
+          assert.equal(ok(await get(base+'/checkout',owner)).charge.netReceivedMinor,(BigInt(intent.amountMinor)-10000n).toString())
+        }
         fixtures.push({base,who,grantId,owner,listPath,summaryPath})
       }
       const financeAccount=await seed('Synthetic checkout finance','fixture-checkout-finance')

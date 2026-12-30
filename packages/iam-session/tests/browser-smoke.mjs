@@ -148,7 +148,16 @@ try{
       await page.getByRole('button',{name:'هزینه و پرداخت این نوبت'}).waitFor()
     }
     await page.getByRole('button',{name:'هزینه و پرداخت این نوبت'}).click()
-    await page.getByText(role==='R'?'صورتحساب Synthetic clinic':'صورتحساب Synthetic practice',{exact:true}).waitFor()
+    const invoice=page.getByText(role==='R'?'صورتحساب Synthetic clinic':'صورتحساب Synthetic practice',{exact:true})
+    await invoice.waitFor()
+    for(const width of [390,320]){
+      await page.setViewportSize({width,height:844})
+      await invoice.scrollIntoViewIfNeeded()
+      for(const el of [invoice,page.getByRole('button',{name:'رسیدهای آنلاین آزمایشی',exact:true})]){
+        const bounds=await el.boundingBox();assert(bounds&&bounds.x>=-1&&bounds.x+bounds.width<=width+1,'Invoice control overflows mobile viewport: '+app+' '+width)
+      }
+    }
+    await page.setViewportSize({width:390,height:844})
     if(role==='P'){
       await page.getByRole('button',{name:'ایجاد درخواست پرداخت آزمایشی'}).click()
       await page.getByRole('button',{name:'شبیه‌سازی موفقیت پرداخت'}).click()

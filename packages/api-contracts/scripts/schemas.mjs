@@ -22,6 +22,7 @@ const currencyCode=pattern('^[A-Z]{3}$')
 const minor=pattern('^(0|[1-9][0-9]{0,11}|1000000000000)$')
 const signedMinor=pattern('^(0|-?(?:[1-9][0-9]{0,11}|1000000000000))$')
 const amountString=pattern('^-?(?:0|[1-9][0-9]*)$')
+const nonNegativeString=pattern('^(?:0|[1-9][0-9]*)$')
 const requestReason=enumOf('patient_request','provider_unavailable','schedule_conflict','other')
 const requestState=enumOf('pending','approved','rejected','withdrawn','expired')
 const role=enumOf('P','G','T','R','M','F','O')
@@ -128,18 +129,19 @@ export const schemas={
  CheckoutReceipt:obj({id:uuid,kind:enumOf('payment','refund'),chargeId:uuid,currencyCode,signedAmountMinor:amountString,recordedAt:timestamp,payeeName:string,synthetic:bool}),
  Charge:obj({...idFields,appointmentId:uuid,currencyCode,state:string,reviewRequired:bool},{reviewReason:nullable(string),assessedMinor:amountString,netReceivedMinor:amountString,balanceMinor:amountString}),
  Receipt:obj({id:uuid,method:fields.movementMethod,chargeId:uuid,cashDayId:uuid,movementId:uuid,recordedAt:timestamp,currencyCode,receiptNumber:string,signedAmountMinor:amountString}),
+ ChargeReceipt:obj({id:uuid,method:fields.movementMethod,chargeId:uuid,cashDayId:uuid,movementId:uuid,recordedAt:timestamp,currencyCode,receiptNumber:string,signedAmountMinor:amountString,movementKind:enumOf('payment','refund','receipt_correction'),chargeRevision:revision,businessDate:date,sourceAvailableMinor:nonNegativeString,refundAvailableMinor:nonNegativeString,correctionDecreaseAvailableMinor:nonNegativeString,correctionIncreaseAvailableMinor:nonNegativeString}),
  CashDay:obj({...idFields,state:string,businessDate:date,currencyCode,expectedCashMinor:amountString,expectedCardMinor:amountString},{actualCashMinor:amountString,actualCardMinor:amountString,cardVarianceMinor:amountString,cashVarianceMinor:amountString}),
  Sync:obj({contextId:uuid,refreshRequired:bool}),
  Recovery:obj({state:enumOf('committed','sealed')}),
  Operation:obj({operationId:uuid,state:enumOf('committed')},{resourceId:uuid,revision}),
  OpsHealth:obj({state:enumOf('ok','degraded')})
 }
-for(const name of ['CheckoutListItem','ConversationCase','CheckoutReceipt','CareCase','PlanDraft','BookingOption','Context','Session','Site','Membership','OnboardingQueueItem','IdentityReview','Service','Provider','Record','Shift','Exception','Block','Appointment','BookingRequest','Exercise','Goal','PlanPublished','Occurrence','NoteProjection','Conversation','Peer','Message','Followup','Reminder','AttachmentLink','Notification','Preference','Receipt','CashDay']) schemas[name+'Page']=page(ref(name))
+for(const name of ['CheckoutListItem','ConversationCase','CheckoutReceipt','CareCase','PlanDraft','BookingOption','Context','Session','Site','Membership','OnboardingQueueItem','IdentityReview','Service','Provider','Record','Shift','Exception','Block','Appointment','BookingRequest','Exercise','Goal','PlanPublished','Occurrence','NoteProjection','Conversation','Peer','Message','Followup','Reminder','AttachmentLink','Notification','Preference','Receipt','ChargeReceipt','CashDay']) schemas[name+'Page']=page(ref(name))
 export const responses={
  challenge:'Challenge',verify:'TokenPair',refresh:'TokenPair',webVerify:'WebSession',webRefresh:'WebSession',webCsrf:'Csrf',webLogout:'Ack',
  recoverScoped:'Recovery',recoverSelf:'Recovery',opsSync:'Sync',opsHealth:'OpsHealth',opsByKey:'Operation',opsById:'Operation',
  checkoutList:'CheckoutListItemPage',checkoutSummary:'CheckoutSummary',checkoutTerms:'CheckoutTerms',checkoutTermsSet:'Ack',checkoutGet:'Checkout',checkoutReceipts:'CheckoutReceiptPage',checkoutIntent:'CheckoutIntent',checkoutSimulate:'CheckoutIntent',checkoutRefund:'CheckoutReceipt',
- finQuote:'PriceQuote',finPriceCreate:'PriceCreated',finChargeGet:'Charge',finAdjust:'Charge',finPayment:'Receipt',finRefund:'Receipt',finCorrection:'Receipt',finReceipt:'Receipt',finChargeReceipts:'ReceiptPage',finDayReceipts:'ReceiptPage',finCashList:'CashDayPage',finCashClose:'CashDay',
+ finQuote:'PriceQuote',finPriceCreate:'PriceCreated',finChargeGet:'Charge',finAdjust:'Charge',finPayment:'Receipt',finRefund:'Receipt',finCorrection:'Receipt',finReceipt:'Receipt',finChargeReceipts:'ChargeReceiptPage',finDayReceipts:'ReceiptPage',finCashList:'CashDayPage',finCashClose:'CashDay',
  agenda:'AppointmentPage',schedulePreview:'Availability',scheduleBook:'AppointmentBatch',scheduleConfirm:'Appointment',scheduleCancel:'AppointmentBatch',scheduleReschedule:'AppointmentBatch',scheduleArrival:'Appointment',scheduleClinicalStart:'Appointment',scheduleClinicalComplete:'Appointment',
  requestBooking:'BookingRequest',bookingRequests:'BookingRequestPage',bookingRequest:'BookingRequest',decideBooking:'BookingRequest',withdrawBooking:'BookingRequest',
  scheduleShiftImpact:'Impact',scheduleExceptions:'ExceptionPage',scheduleExceptionUpdate:'Exception',scheduleExceptionRevoke:'Exception',scheduleBlocks:'BlockPage',scheduleBlockUpdate:'Block',scheduleBlockRevoke:'Block',travelPolicy:'TravelProjection',travelImpact:'TravelImpact',travelCreate:'TravelPolicy',travelUpdate:'TravelPolicy',expireRequest:'BookingRequest',expireDue:'ExpiredCount',scheduleShifts:'ShiftPage',scheduleShiftCreate:'Shift',scheduleShiftUpdate:'Shift',scheduleException:'Exception',scheduleBlock:'Block',

@@ -1709,7 +1709,7 @@ var routes = {
     bodyRequired: !1,
     binaryIn: !1,
     binaryOut: !1,
-    response: "ReceiptPage"
+    response: "ChargeReceiptPage"
   },
   finDayReceipts: {
     method: "GET",
@@ -13736,6 +13736,105 @@ var routes = {
     ],
     additionalProperties: !1
   },
+  ChargeReceipt: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      method: {
+        enum: [
+          "cash",
+          "card_terminal"
+        ],
+        type: "string"
+      },
+      chargeId: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      cashDayId: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      movementId: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      recordedAt: {
+        type: "string",
+        format: "date-time"
+      },
+      currencyCode: {
+        type: "string",
+        pattern: "^[A-Z]{3}$"
+      },
+      receiptNumber: {
+        type: "string"
+      },
+      signedAmountMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      movementKind: {
+        enum: [
+          "payment",
+          "refund",
+          "receipt_correction"
+        ],
+        type: "string"
+      },
+      chargeRevision: {
+        type: "string",
+        pattern: "^[1-9][0-9]{0,18}$"
+      },
+      businessDate: {
+        type: "string",
+        format: "date",
+        pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      sourceAvailableMinor: {
+        type: "string",
+        pattern: "^(?:0|[1-9][0-9]*)$"
+      },
+      refundAvailableMinor: {
+        type: "string",
+        pattern: "^(?:0|[1-9][0-9]*)$"
+      },
+      correctionDecreaseAvailableMinor: {
+        type: "string",
+        pattern: "^(?:0|[1-9][0-9]*)$"
+      },
+      correctionIncreaseAvailableMinor: {
+        type: "string",
+        pattern: "^(?:0|[1-9][0-9]*)$"
+      }
+    },
+    required: [
+      "id",
+      "method",
+      "chargeId",
+      "cashDayId",
+      "movementId",
+      "recordedAt",
+      "currencyCode",
+      "receiptNumber",
+      "signedAmountMinor",
+      "movementKind",
+      "chargeRevision",
+      "businessDate",
+      "sourceAvailableMinor",
+      "refundAvailableMinor",
+      "correctionDecreaseAvailableMinor",
+      "correctionIncreaseAvailableMinor"
+    ],
+    additionalProperties: !1
+  },
   CashDay: {
     type: "object",
     properties: {
@@ -14556,6 +14655,26 @@ var routes = {
     ],
     additionalProperties: !1
   },
+  ChargeReceiptPage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/ChargeReceipt"
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
+    ],
+    additionalProperties: !1
+  },
   CashDayPage: {
     type: "object",
     properties: {
@@ -14820,6 +14939,12 @@ function cashReviewAmounts(actualCash, actualCard, expectedCash, expectedCard, r
   if ((cashVarianceMinor !== "0" || cardVarianceMinor !== "0") && !why || why && why.length > 500) throw new ApiError("invalid_input");
   return { actualCashMinor, actualCardMinor, cashVarianceMinor, cardVarianceMinor, ...why ? { reason: why } : {} };
 }
+function movementReviewAmount(amount, reason, cap) {
+  let amountMinor = latinDigits(amount.trim()), why = reason.trim();
+  if (!/^[1-9][0-9]{0,12}$/.test(amountMinor) || !/^(0|[1-9][0-9]*)$/.test(cap) || BigInt(amountMinor) > BigInt("1000000000000") || BigInt(amountMinor) > BigInt(cap) || !why || why.length > 500) throw new ApiError("invalid_input");
+  return { amountMinor, reason: why };
+}
+var movementCap = (r, mode) => mode === "refund" ? r.refundAvailableMinor : mode === "decrease" ? r.correctionDecreaseAvailableMinor : r.correctionIncreaseAvailableMinor;
 
 // packages/iam-session/src/domain.ts
 var patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T", finance = (c) => staff(c) || c.role === "F", communications = (c) => patient(c) || therapist(c);
@@ -14858,7 +14983,7 @@ function caseId(d) {
   return need(d.careCase).id;
 }
 function cleanRecord(d, record) {
-  return { ...d, home: void 0, booking: void 0, cashReview: void 0, lastCashReceipt: void 0, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, preview: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0, checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
+  return { ...d, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, checkoutAnchor: void 0, lastCashReceipt: void 0, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, preview: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0, checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
 }
 function cleanCase(d, careCase) {
   return { ...d, careCase, goals: void 0, drafts: void 0, draft: void 0, notes: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0 };
@@ -14878,7 +15003,7 @@ function slotFrom(window, preview) {
 async function readDomain(api, c, d, i, guard = () => {
 }) {
   let contextId = c.id;
-  switch (permit(patient(c) || finance(c)), (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind) {
+  switch (permit(patient(c) || finance(c)), (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind !== "movementReview" && i.kind !== "movementReviewCancel" && (d = { ...d, movementReview: void 0 }), i.kind !== "cashDayReceipts" && (d = { ...d, dayReceiptView: void 0 }), i.kind) {
     case "bookingStart": {
       permit(staff(c));
       let sites = await pages((q) => (guard(), api.call("sites", { contextId, id: need(c.workspaceId), query: q })));
@@ -14951,7 +15076,7 @@ async function readDomain(api, c, d, i, guard = () => {
       permit(b.step === "success"), guard();
       let checkout = await api.call("checkoutGet", { contextId, id: a.id });
       if (guard(), checkout.charge.appointmentId !== a.id) throw new ApiError("invalid_response");
-      return { site: a.site, sites: b.sites, workspaceKind: d.workspaceKind, checkout };
+      return { site: a.site, sites: b.sites, workspaceKind: d.workspaceKind, checkout, checkoutAnchor: { appointmentId: a.id, chargeId: checkout.charge.id } };
     }
     case "bookingBack": {
       permit(staff(c));
@@ -14979,6 +15104,15 @@ async function readDomain(api, c, d, i, guard = () => {
     }
     case "cashReviewCancel":
       return permit(finance(c)), { ...d, cashReview: void 0 };
+    case "movementReview": {
+      permit(finance(c));
+      let source = checked(d.cashReceipts, i.id), v = need(d.checkout);
+      permit(["refund", "decrease", "increase"].includes(i.mode) && source.movementKind === "payment" && source.chargeId === v.charge.id && source.chargeRevision === v.charge.revision && source.currencyCode === v.charge.currencyCode);
+      let values = movementReviewAmount(i.amountMinor, i.reason, movementCap(source, i.mode));
+      return guard(), { ...d, movementReview: { source, mode: i.mode, ...values } };
+    }
+    case "movementReviewCancel":
+      return permit(finance(c)), { ...d, movementReview: void 0 };
     case "home": {
       let range = days(i.range), home = { range }, optional = async (get, assign) => {
         try {
@@ -15133,7 +15267,7 @@ async function readDomain(api, c, d, i, guard = () => {
     case "checkoutList": {
       permit(finance(c));
       let range = days(i.range);
-      return { ...d, checkoutList: await pages((q) => api.call("checkoutList", { contextId, id: siteId(d), query: { ...q, ...range } })), checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
+      return { ...d, checkoutList: await pages((q) => api.call("checkoutList", { contextId, id: siteId(d), query: { ...q, ...range } })), checkout: void 0, checkoutAnchor: void 0, lastCashReceipt: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
     }
     case "checkoutSummary": {
       permit(finance(c));
@@ -15143,14 +15277,31 @@ async function readDomain(api, c, d, i, guard = () => {
     case "checkout": {
       permit(c.role === "P" || finance(c));
       let a = need(d.agenda?.find((a2) => a2.id === i.id) ?? d.checkoutList?.find((a2) => a2.id === i.id));
-      return { ...d, lastCashReceipt: void 0, checkout: await api.call("checkoutGet", { contextId, id: a.id }), checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
+      guard();
+      let checkout = await api.call("checkoutGet", { contextId, id: a.id });
+      if (guard(), checkout.charge.appointmentId !== a.id) throw new ApiError("invalid_response");
+      return { ...d, lastCashReceipt: void 0, checkout, checkoutAnchor: { appointmentId: a.id, chargeId: checkout.charge.id }, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
     }
     case "checkoutReceipts":
       return permit(c.role === "P" || finance(c)), { ...d, checkoutReceipts: await pages((q) => api.call("checkoutReceipts", { contextId, id: need(d.checkout).charge.appointmentId, query: q })) };
-    case "cashReceipts":
-      return permit(finance(c)), { ...d, cashReceipts: await pages((q) => api.call("finChargeReceipts", { contextId, id: need(d.checkout).charge.id, query: q })) };
+    case "cashReceipts": {
+      permit(finance(c));
+      let anchor = need(d.checkoutAnchor);
+      guard();
+      let checkout = await api.call("checkoutGet", { contextId, id: anchor.appointmentId });
+      if (guard(), checkout.charge.id !== anchor.chargeId || checkout.charge.appointmentId !== anchor.appointmentId) throw new ApiError("invalid_response");
+      let cashReceipts = await pages((q) => (guard(), api.call("finChargeReceipts", { contextId, id: anchor.chargeId, query: q })));
+      if (guard(), new Set(cashReceipts.map((x) => x.id)).size !== cashReceipts.length || cashReceipts.some((x) => x.chargeId !== anchor.chargeId || x.currencyCode !== checkout.charge.currencyCode || x.chargeRevision !== checkout.charge.revision || x.businessDate !== cashReceipts[0].businessDate)) throw new ApiError("http", 412);
+      return { ...d, checkout, cashReceipts, lastCashReceipt: void 0, checkoutReceipts: void 0 };
+    }
     case "cashDays":
       return permit(finance(c)), { ...d, cashDays: await pages((q) => api.call("finCashList", { contextId, id: siteId(d), query: { ...q, businessDate: i.businessDate, currencyCode: "IRR" } })) };
+    case "cashDayReceipts": {
+      permit(finance(c));
+      let day = checked(d.cashDays, i.id), items = await pages((q) => (guard(), api.call("finDayReceipts", { contextId, id: day.id, query: q })));
+      if (guard(), new Set(items.map((x) => x.id)).size !== items.length || items.some((x) => x.cashDayId !== day.id || x.currencyCode !== day.currencyCode)) throw new ApiError("invalid_response");
+      return { ...d, dayReceiptView: { day, items } };
+    }
     case "refreshProjection": {
       let result = await api.call("opsSync", { contextId, query: { projectionKey: i.projectionKey } });
       return permit(result.contextId === contextId && result.refreshRequired), { receipt: "سرور دریافت مجدد اطلاعات را تأیید کرد؛ داده‌های قبلی پاک شدند." };
@@ -15160,7 +15311,7 @@ async function readDomain(api, c, d, i, guard = () => {
   }
 }
 function prepareDomain(c, d, i) {
-  let contextId = c.id, done = (patch, receipt) => ({ ...d, home: void 0, booking: void 0, cashReview: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
+  let contextId = c.id, done = (patch, receipt) => ({ ...d, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
   switch (permit(patient(c) || finance(c)), i.kind) {
     case "bookReviewed": {
       permit(staff(c));
@@ -15173,6 +15324,18 @@ function prepareDomain(c, d, i) {
         let result = await api.call("scheduleBook", { contextId, idempotencyKey: key, body }), a = result.items[0];
         if (result.items.length !== 1 || !a || Date.parse(a.endsAt) - Date.parse(a.startsAt) !== p.duration * 6e4 || a.recordId !== p.recordId || a.site.id !== p.site.id || a.service.id !== p.serviceId || a.practitioner.id !== p.practitionerId || Date.parse(a.startsAt) !== Date.parse(slot.startsAt)) throw new ApiError("invalid_response", void 0, void 0, void 0, void 0, !0);
         return done({ booking: { step: "success", sites: b.sites, result: a }, agenda: void 0, requests: void 0 }, "نوبت جدید در سرور ثبت شد.");
+      };
+    }
+    case "cashRefundReviewed":
+    case "cashCorrectionReviewed": {
+      permit(finance(c));
+      let review = need(d.movementReview), v = need(d.checkout), source = checked(d.cashReceipts, review.source.id);
+      permit(source.movementKind === "payment" && source.chargeId === v.charge.id && source.chargeRevision === v.charge.revision && source.currencyCode === v.charge.currencyCode && JSON.stringify(source) === JSON.stringify(review.source)), permit(i.kind === "cashRefundReviewed" == (review.mode === "refund"));
+      let { amountMinor, reason } = movementReviewAmount(review.amountMinor, review.reason, movementCap(source, review.mode)), deltaMinor = review.mode === "increase" ? amountMinor : "-" + amountMinor, base = { contextId, id: source.chargeId, revision: source.chargeRevision };
+      return async (api, key) => {
+        let common = { ...base, idempotencyKey: key }, opts = { method: source.method, businessDate: source.businessDate, reason }, receipt = review.mode === "refund" ? await api.call("finRefund", { ...common, body: { ...opts, amount: { amountMinor, currencyCode: source.currencyCode }, allocations: [{ originalMovementId: source.movementId, amountMinor }] } }) : await api.call("finCorrection", { ...common, body: { ...opts, deltaMinor, currencyCode: source.currencyCode, originalMovementId: source.movementId } });
+        if (receipt.id === source.id || receipt.movementId === source.movementId || receipt.chargeId !== source.chargeId || receipt.currencyCode !== source.currencyCode || receipt.method !== source.method || receipt.signedAmountMinor !== deltaMinor) throw new ApiError("invalid_response", void 0, void 0, void 0, void 0, !0);
+        return done({ checkout: void 0, lastCashReceipt: receipt, cashReceipts: void 0, checkoutReceipts: void 0, cashDays: void 0, checkoutList: void 0, checkoutSummary: void 0 }, review.mode === "refund" ? "بازپرداخت حضوری آزمایشی ثبت شد." : "اصلاح رسید حضوری آزمایشی ثبت شد.");
       };
     }
     case "cashCloseReviewed": {
@@ -15484,6 +15647,8 @@ var commandKinds = {
   onlineIntent: "checkoutIntent",
   onlineSimulate: "checkoutSimulate",
   onlineRefund: "checkoutRefund",
+  cashRefundReviewed: "finRefund",
+  cashCorrectionReviewed: "finCorrection",
   cashReceive: "finPayment",
   cashClose: "finCashClose",
   endPlan: "carePlanEnd",

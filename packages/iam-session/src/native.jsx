@@ -1,14 +1,16 @@
 import React,{useEffect,useState} from 'react'
+import tokens from '../../theme/design-tokens.json'
+const colors=tokens.color
 import {ActivityIndicator, AppState, NativeModules, Platform, ScrollView, Text, TextInput, TouchableOpacity, View, StyleSheet} from 'react-native'
 import {modeRequested,webOptions,blocked,useIam,useFields,useDomainFields,useWorkflow,screen,roleNames,scopeKey} from './ui'
 const styles=StyleSheet.create({
-  root:{flex:1,backgroundColor:'#edf5f2'},wrap:{padding:18,paddingTop:38,paddingBottom:48,gap:12},
+  root:{flex:1,backgroundColor:colors.bg},wrap:{padding:18,paddingTop:38,paddingBottom:48,gap:12},
   brand:{color:'#196b60',fontSize:29,fontWeight:'700',textAlign:'right'},heading:{color:'#17362f',fontSize:19,fontWeight:'700',textAlign:'right'},
-  text:{color:'#435b55',fontSize:14,lineHeight:24,textAlign:'right'},panel:{backgroundColor:'#fff',borderRadius:20,padding:16,gap:10},
-  input:{height:48,borderColor:'#ccdcd6',borderWidth:1,borderRadius:12,paddingHorizontal:12,color:'#17362f',backgroundColor:'#fafdfb',textAlign:'right'},
-  button:{padding:13,borderRadius:12,backgroundColor:'#196b60'},metric:{padding:12,borderRadius:15,backgroundColor:'white',borderWidth:1,borderColor:'#d3e4dd',minWidth:125,flexGrow:1,gap:5},metricValue:{fontSize:23,fontWeight:'700',color:'#196b60',textAlign:'right'},buttonText:{color:'#fff',fontWeight:'600',textAlign:'center'},choice:{padding:12,borderWidth:1,borderColor:'#bad4ca',borderRadius:12},status:{color:'#8a4c24',textAlign:'right',lineHeight:24}
+  text:{color:'#435b55',fontSize:14,lineHeight:24,textAlign:'right'},panel:{backgroundColor:colors.surface,borderRadius:tokens.radii.radius,borderWidth:1,borderColor:colors.line,padding:16,gap:10},
+  input:{minHeight:tokens.targets.regular,borderColor:colors.controlLine,borderWidth:1,borderRadius:12,paddingHorizontal:12,color:'#17362f',backgroundColor:'#fafdfb',textAlign:'right'},
+  button:{minHeight:tokens.targets.regular,justifyContent:'center',padding:13,borderRadius:tokens.radii.control,backgroundColor:colors.teal},metric:{padding:12,borderRadius:15,backgroundColor:'white',borderWidth:1,borderColor:'#d3e4dd',minWidth:125,flexGrow:1,gap:5},metricValue:{fontSize:23,fontWeight:'700',color:'#196b60',textAlign:'right'},buttonText:{color:'#fff',fontWeight:'600',textAlign:'center'},choice:{padding:12,borderWidth:1,borderColor:'#bad4ca',borderRadius:12},status:{color:'#8a4c24',textAlign:'right',lineHeight:24}
 })
-function Button({label,press,disabled}){return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={press} style={[styles.button,disabled&&{opacity:.5}]}><Text style={styles.buttonText}>{label}</Text></TouchableOpacity>}
+function Button({label,press,disabled,tone}){return <TouchableOpacity accessibilityRole="button" accessibilityState={{disabled:!!disabled}} disabled={disabled} onPress={press} style={[styles.button,tone==='danger'&&{backgroundColor:colors.red},tone==='secondary'&&{backgroundColor:colors.mint,borderColor:colors.controlLine,borderWidth:1},disabled&&{opacity:.5}]}><Text style={[styles.buttonText,tone==='secondary'&&{color:colors.teal}]}>{label}</Text></TouchableOpacity>}
 function NativeScreen({options}){
   const [c,s]=useIam(options);const f=useFields();const domainFields=useDomainFields(scopeKey(s))
   const nav=useWorkflow(s);const press=a=>{a.press();if(a.page)nav.select(a.page)}
@@ -23,7 +25,7 @@ function NativeScreen({options}){
     {nav.title&&s.selected?<Text accessibilityRole="header" style={[styles.heading,{fontSize:25}]}>{nav.title}</Text>:null}
     {screen(c,s,f,options,domainFields).filter(section=>!section.page||!s.selected||section.page===nav.page).map((section,index)=><View key={section.id||section.title+'-'+index} style={[styles.panel,section.dayHeader&&{backgroundColor:'transparent',padding:4},section.hero&&{backgroundColor:'#dceee7',borderWidth:1,borderColor:'#bad4ca'}]}>
       <Text style={styles.heading}>{section.title}</Text>{section.status?<Text style={{alignSelf:'flex-end',backgroundColor:'#e8f2ec',color:'#196b60',borderRadius:20,paddingHorizontal:10,paddingVertical:5,fontSize:12,fontWeight:'600'}}>{section.status}</Text>:null}
-      {section.steps?<View accessibilityLabel="مراحل رزرو" style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:5}}>{section.steps.map(step=><View key={step.label} style={{flexGrow:1,minWidth:86,borderRadius:10,padding:9,backgroundColor:step.active?'#196b60':step.done?'#d3eadf':'#f4f7f5'}}><Text style={{fontSize:12,textAlign:'center',fontWeight:step.active?'700':'400',color:step.active?'#fff':'#196b60'}}>{step.done?'✓ ':''}{step.label}</Text></View>)}</View>:null}
+      {section.steps?<View accessibilityLabel={section.stepsLabel||"مراحل رزرو"} style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:5}}>{section.steps.map(step=><View key={step.label} style={{flexGrow:1,minWidth:86,borderRadius:10,padding:9,backgroundColor:step.active?'#196b60':step.done?'#d3eadf':'#f4f7f5'}}><Text style={{fontSize:12,textAlign:'center',fontWeight:step.active?'700':'400',color:step.active?'#fff':'#196b60'}}>{step.done?'✓ ':''}{step.label}</Text></View>)}</View>:null}
       {section.text?<Text selectable style={styles.text}>{section.text}</Text>:null}
       {section.metrics?<View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:10}}>{section.metrics.map(metric=><View key={metric.label} style={styles.metric}><Text style={styles.text}>{metric.label}</Text><Text style={styles.metricValue}>{metric.value}</Text></View>)}</View>:null}
       {section.empty?<Text style={styles.text}>{section.empty}</Text>:null}

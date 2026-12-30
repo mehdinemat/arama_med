@@ -1704,7 +1704,7 @@ export const routes = {
     "bodyRequired": false,
     "binaryIn": false,
     "binaryOut": false,
-    "response": "ReceiptPage"
+    "response": "ChargeReceiptPage"
   },
   "finDayReceipts": {
     "method": "GET",
@@ -13732,6 +13732,105 @@ export const schemas = {
     ],
     "additionalProperties": false
   },
+  "ChargeReceipt": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "method": {
+        "enum": [
+          "cash",
+          "card_terminal"
+        ],
+        "type": "string"
+      },
+      "chargeId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "cashDayId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "movementId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "recordedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "currencyCode": {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$"
+      },
+      "receiptNumber": {
+        "type": "string"
+      },
+      "signedAmountMinor": {
+        "type": "string",
+        "pattern": "^-?(?:0|[1-9][0-9]*)$"
+      },
+      "movementKind": {
+        "enum": [
+          "payment",
+          "refund",
+          "receipt_correction"
+        ],
+        "type": "string"
+      },
+      "chargeRevision": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,18}$"
+      },
+      "businessDate": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "sourceAvailableMinor": {
+        "type": "string",
+        "pattern": "^(?:0|[1-9][0-9]*)$"
+      },
+      "refundAvailableMinor": {
+        "type": "string",
+        "pattern": "^(?:0|[1-9][0-9]*)$"
+      },
+      "correctionDecreaseAvailableMinor": {
+        "type": "string",
+        "pattern": "^(?:0|[1-9][0-9]*)$"
+      },
+      "correctionIncreaseAvailableMinor": {
+        "type": "string",
+        "pattern": "^(?:0|[1-9][0-9]*)$"
+      }
+    },
+    "required": [
+      "id",
+      "method",
+      "chargeId",
+      "cashDayId",
+      "movementId",
+      "recordedAt",
+      "currencyCode",
+      "receiptNumber",
+      "signedAmountMinor",
+      "movementKind",
+      "chargeRevision",
+      "businessDate",
+      "sourceAvailableMinor",
+      "refundAvailableMinor",
+      "correctionDecreaseAvailableMinor",
+      "correctionIncreaseAvailableMinor"
+    ],
+    "additionalProperties": false
+  },
   "CashDay": {
     "type": "object",
     "properties": {
@@ -14539,6 +14638,26 @@ export const schemas = {
         "type": "array",
         "items": {
           "$ref": "#/components/schemas/Receipt"
+        }
+      },
+      "nextCursor": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "additionalProperties": false
+  },
+  "ChargeReceiptPage": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ChargeReceipt"
         }
       },
       "nextCursor": {
