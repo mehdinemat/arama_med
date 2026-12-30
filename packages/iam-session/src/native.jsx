@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react'
 import {ActivityIndicator, AppState, NativeModules, Platform, ScrollView, Text, TextInput, TouchableOpacity, View, StyleSheet} from 'react-native'
-import {modeRequested,webOptions,blocked,useIam,useFields,screen,roleNames} from './ui'
+import {modeRequested,webOptions,blocked,useIam,useFields,useDomainFields,screen,roleNames} from './ui'
 const styles=StyleSheet.create({
   root:{flex:1,backgroundColor:'#edf5f2'},wrap:{padding:22,paddingTop:38,paddingBottom:48,gap:12},
   brand:{color:'#196b60',fontSize:29,fontWeight:'700',textAlign:'right'},heading:{color:'#17362f',fontSize:19,fontWeight:'700',textAlign:'right'},
@@ -10,7 +10,7 @@ const styles=StyleSheet.create({
 })
 function Button({label,press,disabled}){return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={press} style={[styles.button,disabled&&{opacity:.5}]}><Text style={styles.buttonText}>{label}</Text></TouchableOpacity>}
 function NativeScreen({options}){
-  const [c,s]=useIam(options);const f=useFields()
+  const [c,s]=useIam(options);const f=useFields();const domainFields=useDomainFields(s.account&&s.selected?s.account.id+':'+s.selected.id:'')
   useEffect(()=>{if(options.kind!=='native')return;const sub=AppState.addEventListener('change',next=>{if(next==='active')void c.revalidate()});return()=>sub.remove()},[c,options.kind])
   useEffect(()=>{if(s.phase!=='connected'){f.setInviteToken('');f.setInviteId('');f.setName('');f.setOnboardingId('')}},[s.phase])
   return <ScrollView style={styles.root} contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
@@ -18,7 +18,7 @@ function NativeScreen({options}){
     {s.busy||s.phase==='boot'?<ActivityIndicator color="#196b60" accessibilityLabel="در حال بررسی نشست"/>:null}
     {s.error?<Text accessibilityRole="alert" style={styles.status}>{s.error}</Text>:null}
     {s.notice?<Text style={styles.text}>{s.notice}</Text>:null}
-    {screen(c,s,f,options).map(section=><View key={section.title} style={styles.panel}>
+    {screen(c,s,f,options,domainFields).map(section=><View key={section.title} style={styles.panel}>
       <Text style={styles.heading}>{section.title}</Text>{section.text?<Text selectable style={styles.text}>{section.text}</Text>:null}
       {section.empty?<Text style={styles.text}>{section.empty}</Text>:null}
       {section.choices?.map(choice=><TouchableOpacity key={choice.id} accessibilityRole="button" accessibilityState={{selected:choice.selected}} disabled={s.busy} style={[styles.choice,choice.selected&&{backgroundColor:'#dceee7',borderColor:'#196b60'}]} onPress={choice.press}><Text style={styles.text}>{choice.label}</Text></TouchableOpacity>)}

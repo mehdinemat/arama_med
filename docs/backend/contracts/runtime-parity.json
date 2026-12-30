@@ -659,6 +659,27 @@
       "status": "implemented-reconciled"
     },
     {
+      "method": "GET",
+      "path": "/records/{id}/cases",
+      "operationId": "recordCases",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/cases/{id}/drafts",
+      "operationId": "caseDrafts",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/me/booking-options",
+      "operationId": "patientBookingOptions",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
       "method": "POST",
       "path": "/records/{id}/cases",
       "operationId": "createCase",

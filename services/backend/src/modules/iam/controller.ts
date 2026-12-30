@@ -301,6 +301,9 @@ export class IamController {
   @Get('records/:id') record(@Req() req:FastifyRequest){return this.scoped(req,'record',{id:target(req)})}
   @Patch('records/:id') updateRecord(@Req() req:FastifyRequest){return this.scoped(req,'updateRecord',{id:target(req),...recordBody(req,false),...mutation(req,true)})}
   @Post('records/:id/sites') @HttpCode(200) linkSite(@Req() req:FastifyRequest){return this.scoped(req,'linkSite',{id:target(req),...body(req,{siteId:'uuid',reason:'text'}),...mutation(req)})}
+  @Get('records/:id/cases') recordCases(@Req() req:FastifyRequest){return this.scoped(req,'recordCases',{id:target(req),...page(req)})}
+  @Get('cases/:id/drafts') caseDrafts(@Req() req:FastifyRequest){return this.scoped(req,'caseDrafts',{id:target(req),...page(req)})}
+  @Get('me/booking-options') patientBookingOptions(@Req() req:FastifyRequest){return this.scoped(req,'patientBookingOptions',page(req))}
   @Post('records/:id/cases') @HttpCode(200) createCase(@Req() req:FastifyRequest){return this.scoped(req,'createCase',{id:target(req),...body(req,{category:'text'}),...mutation(req)})}
   @Get('exercises') exerciseList(@Req() req:FastifyRequest){return this.scoped(req,'careExerciseList',exerciseQuery(req))}
   @Post('exercises') @HttpCode(200) exerciseCreate(@Req() req:FastifyRequest){return this.scoped(req,'careExerciseCreate',{...body(req,{title:'careShort',instructions:'careLong',category:'careShort',dose:'dose'},{difficulty:'careShort',ageMinMonths:'age',ageMaxMonths:'age'}),...mutation(req)})}

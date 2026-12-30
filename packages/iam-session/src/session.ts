@@ -1,4 +1,5 @@
 import {AramaClient, ApiError, type Result} from '../../api-client/src/index'
+import {readDomain,prepareDomain,type DomainState,type ReadIntent,type Mutation} from './domain'
 export type Role = 'patient'|'therapist'|'clinic'
 type Context = Result<'contexts'>['items'][number]
 type Account = Result<'me'>
@@ -14,7 +15,7 @@ export type Options = {role:Role; deviceLabel:string} & (
   {kind:'web'; lock:<T>(fn:()=>Promise<T>)=>Promise<T>; newKey:()=>Promise<string>; logoutFence:{get:()=>boolean;set:(value:boolean)=>void}}
 )
 type Phase = 'boot'|'signedOut'|'challenge'|'connected'|'locked'
-export type State = {phase:Phase;busy:boolean;account?:Account;contexts:Context[];selected?:Context;challengeExpiresAt?:string;onboarding?:Onboarding;error?:string;notice?:string;pendingCommand?:boolean;logoutPending?:boolean}
+export type State = {phase:Phase;busy:boolean;account?:Account;contexts:Context[];selected?:Context;challengeExpiresAt?:string;onboarding?:Onboarding;error?:string;notice?:string;pendingCommand?:boolean;logoutPending?:boolean;domain?:DomainState}
 const allowed: Record<Role,readonly Context['role'][]> = {patient:['P','G'],therapist:['T'],clinic:['R','M','F']}
 const unauthorized = (e:unknown)=>e instanceof ApiError && e.status===401
 const unknown = (e:unknown)=>e instanceof ApiError && e.outcomeUnknown
@@ -31,7 +32,9 @@ const message = (e:unknown) => {
   }
   return 'عملیات انجام نشد. اتصال آزمایشی یا ذخیره امن را بررسی کنید.'
 }
-type Command = {accountId:string; key:string; run:(key:string)=>Promise<void>}
+type Scope = {accountId:string;context:Context}
+type Command = {accountId:string; key:string; scope?:Scope;run:(key:string)=>Promise<void|DomainState>}
+const sameScope=(a:Scope|undefined,b:Scope|undefined)=>!!a&&!!b&&a.accountId===b.accountId&&['id','role','workspaceId','siteId','recordId'].every(k=>a.context[k as keyof Context]===b.context[k as keyof Context])
 const empty=(phase:Phase):State=>({phase,busy:false,contexts:[]})
 export class SessionController {
   private access?:string
@@ -195,11 +198,30 @@ export class SessionController {
   })
   // Native operator can abandon an unconfirmed revocation only after explicitly acknowledging it.
   abandonLocal=()=>this.exclusive(async()=>{if(this.options.kind==='native'&&this.state.logoutPending){await this.drop();this.set({notice:'نشست پیشین در سرور تایید نشده است.'})}})
-  private command=async(run:(key:string)=>Promise<void>)=>{
+  private scope():Scope|undefined{const {phase,account,selected}=this.state;return phase==='connected'&&account&&selected?{accountId:account.id,context:selected}:undefined}
+  private stillScope(scope:Scope){return sameScope(scope,this.scope())&&!(this.options.kind==='web'&&this.options.logoutFence.get())}
+  domainRead=(intent:ReadIntent)=>this.exclusive(async()=>{
+    const scope=this.scope();if(!scope)return
+    const before=this.state,domain=before.domain??{}
+    this.set({domain:undefined})
+    let validated=false
+    try{
+      await this.identity(before);if(!this.stillScope(scope))return
+      validated=true
+      const result=await readDomain(this.client,scope.context,domain,intent)
+      if(this.stillScope(scope))this.set({domain:result})
+    }catch(e){if(!validated||unauthorized(e))this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()});else this.set({domain:undefined});throw e}
+  })
+  domainMutate=(intent:Mutation)=>this.exclusive(async()=>{
+    const scope=this.scope();if(!scope||this.pending)return
+    const run=prepareDomain({...scope.context},this.state.domain??{},JSON.parse(JSON.stringify(intent)) as Mutation)
+    await this.command(key=>run(this.client,key),scope)
+  })
+  private command=async(run:(key:string)=>Promise<void|DomainState>,scope?:Scope)=>{
     const account=this.state.account
     if(this.state.phase!=='connected'||!account||this.pending)return
     const key=await (this.options.kind==='native'?this.options.slot.newKey():this.options.newKey())
-    this.pending={accountId:account.id,key,run};await this.executePending()
+    this.pending={accountId:account.id,key,run,scope};await this.executePending()
   }
   private async executePending(){
     const cmd=this.pending
@@ -212,12 +234,15 @@ export class SessionController {
       if(this.state.account?.id!==cmd.accountId)return
       if(this.options.kind==='web')await this.webSession(false)
     }catch(e){this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()});throw e}
+    if(cmd.scope&&!this.stillScope(cmd.scope)){this.set({pendingCommand:true});throw new ApiError('http',403)}
+    let result:void|DomainState
     try{
-      await cmd.run(cmd.key);this.pending=undefined
+      result=await cmd.run(cmd.key);this.pending=undefined
     }catch(e){if(!unknown(e))this.pending=undefined;this.set({pendingCommand:!!this.pending});if(unauthorized(e))this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()});throw e}
     // An acknowledged command must not be repeated even if context reload fails.
     this.set({pendingCommand:false})
     try{await this.identity(this.state)}catch(e){this.reset('locked');throw e}
+    if(result&&cmd.scope&&this.stillScope(cmd.scope))this.set({domain:result})
     this.set({notice:'پاسخ عملیات از سرور دریافت شد.'})
   }
   retryCommand=()=>this.exclusive(()=>this.executePending())

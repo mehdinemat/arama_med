@@ -1,18 +1,18 @@
 import React,{useEffect} from 'react'
-import {modeRequested,webOptions,blocked,useIam,useFields,screen,roleNames} from './ui'
+import {modeRequested,webOptions,blocked,useIam,useFields,useDomainFields,screen,roleNames} from './ui'
 const palette={color:'#17362f',background:'#edf5f2',position:'fixed',inset:0,overflowY:'auto',overflowX:'hidden',width:'100%',height:'100%',padding:'32px 16px',fontFamily:'Vazirmatn, sans-serif',boxSizing:'border-box'}
 const card={padding:18,borderRadius:20,background:'white',display:'grid',gap:12}
 const button={padding:12,borderRadius:12,border:0,color:'white',background:'#196b60',font:'inherit',cursor:'pointer'}
 function WebScreen({options}){
-  const [c,s]=useIam(options);const f=useFields()
+  const [c,s]=useIam(options);const f=useFields();const domainFields=useDomainFields(s.account&&s.selected?s.account.id+':'+s.selected.id:'')
   useEffect(()=>{if(s.phase!=='connected'){f.setInviteToken('');f.setInviteId('');f.setName('');f.setOnboardingId('')}},[s.phase])
   return <main dir="rtl" style={palette}><div style={{maxWidth:540,margin:'auto',display:'grid',gap:12}}>
     <h1 style={{margin:0,color:'#196b60'}}>آراما · {roleNames[options.role]}</h1><p style={{margin:0}}>اتصال محلی آزمایشی · بدون داده واقعی</p>
     {s.busy||s.phase==='boot'?<p role="status">در حال بررسی نشست…</p>:null}
     {s.error?<p role="alert" style={{color:'#8a4c24'}}>{s.error}</p>:null}
     {s.notice?<p role="status">{s.notice}</p>:null}
-    {screen(c,s,f,options).map(section=><section key={section.title} style={card}>
-       <h2 style={{fontSize:19,margin:0}}>{section.title}</h2>{section.text?<p style={{margin:0,overflowWrap:'anywhere'}}>{section.text}</p>:null}
+    {screen(c,s,f,options,domainFields).map(section=><section key={section.title} style={card}>
+       <h2 style={{fontSize:19,margin:0}}>{section.title}</h2>{section.text?<p style={{margin:0,overflowWrap:'anywhere',whiteSpace:'pre-wrap'}}>{section.text}</p>:null}
        {section.empty?<p>{section.empty}</p>:null}
        {section.choices?.map(choice=><button type="button" aria-pressed={choice.selected} key={choice.id} disabled={s.busy} onClick={choice.press} style={{...button,color:'#196b60',border:'1px solid #bad4ca',background:choice.selected?'#dceee7':'white'}}>{choice.label}</button>)}
        {section.fields?.map(field=><label key={field.label} style={{display:'grid',gap:5}}>{field.label}<input style={{font:'inherit',padding:12,borderRadius:12,border:'1px solid #ccdcd6'}} type={field.secret?'password':'text'} inputMode={field.numeric?'numeric':undefined} autoComplete="off" disabled={s.busy} value={field.value} onChange={e=>field.change(e.target.value)}/></label>)}

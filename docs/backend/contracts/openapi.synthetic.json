@@ -12002,6 +12002,111 @@
       }
     },
     "/records/{id}/cases": {
+      "get": {
+        "operationId": "recordCases",
+        "summary": "record Cases",
+        "description": "Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.",
+        "security": [
+          {
+            "nativeBearer": []
+          },
+          {
+            "webCookie": []
+          }
+        ],
+        "x-transport-auth": "scoped",
+        "x-command-kind": "recordCases",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          },
+          {
+            "name": "X-Context-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful synthetic response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareCasePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "412": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "413": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "415": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "422": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "429": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "500": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/SafeError"
+          }
+        }
+      },
       "post": {
         "operationId": "createCase",
         "summary": "create Case",
@@ -12089,6 +12194,210 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CareCase"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "412": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "413": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "415": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "422": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "429": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "500": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/SafeError"
+          }
+        }
+      }
+    },
+    "/cases/{id}/drafts": {
+      "get": {
+        "operationId": "caseDrafts",
+        "summary": "case Drafts",
+        "description": "Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.",
+        "security": [
+          {
+            "nativeBearer": []
+          },
+          {
+            "webCookie": []
+          }
+        ],
+        "x-transport-auth": "scoped",
+        "x-command-kind": "caseDrafts",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          },
+          {
+            "name": "X-Context-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful synthetic response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDraftPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "412": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "413": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "415": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "422": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "429": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "500": {
+            "$ref": "#/components/responses/SafeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/SafeError"
+          }
+        }
+      }
+    },
+    "/me/booking-options": {
+      "get": {
+        "operationId": "patientBookingOptions",
+        "summary": "patient Booking Options",
+        "description": "Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.",
+        "security": [
+          {
+            "nativeBearer": []
+          },
+          {
+            "webCookie": []
+          }
+        ],
+        "x-transport-auth": "scoped",
+        "x-command-kind": "patientBookingOptions",
+        "parameters": [
+          {
+            "name": "X-Context-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful synthetic response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOptionPage"
                 }
               }
             }
@@ -20119,6 +20428,28 @@
         ],
         "additionalProperties": false
       },
+      "BookingOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          },
+          "site": {
+            "$ref": "#/components/schemas/Site"
+          },
+          "service": {
+            "$ref": "#/components/schemas/Service"
+          }
+        },
+        "required": [
+          "id",
+          "site",
+          "service"
+        ],
+        "additionalProperties": false
+      },
       "CaseProjection": {
         "type": "object",
         "properties": {
@@ -20670,6 +21001,11 @@
             "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
           },
           "resultAppointmentId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          },
+          "serviceId": {
             "type": "string",
             "format": "uuid",
             "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
@@ -21957,6 +22293,66 @@
         },
         "required": [
           "state"
+        ],
+        "additionalProperties": false
+      },
+      "CareCasePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CareCase"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "PlanDraftPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanDraft"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "BookingOptionPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingOption"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          }
+        },
+        "required": [
+          "items"
         ],
         "additionalProperties": false
       },

@@ -115,3 +115,6 @@ pnpm test
 | Domain rules and form behavior | [Business rules](docs/BUSINESS_RULES.md) · [Account](docs/ACCOUNT.md) · [Calendar](docs/CALENDAR.md) · [Patients](docs/PATIENTS.md) · [Plans](docs/PLANS.md) · [Follow-ups](docs/FOLLOWUPS.md) |
 | Data and services | [Models](docs/DATA_MODELS.md) · [Example DB](docs/sample-data.json) · [Proposed API](docs/API_SPEC.md) |
 | Implementation and verification | [Developer handoff](docs/DEVELOPER_HANDOFF.md) · [Test notes](docs/QA.md) · [Screenshots](screenshots/index.html) |
+
+
+**B07-02:** [اتصال آزمایشی نوبت‌دهی و درمان](docs/backend/B07-02-SCHEDULE-CARE-CLIENTS.md) برای پنج کلاینت؛ demo مستقل، انتشار واقعی ممنوع؛ ادامه و گیت‌ها در [HANDOFF](docs/backend/HANDOFF.md).

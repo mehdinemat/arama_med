@@ -1667,13 +1667,57 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * record Cases
+         * @description Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.
+         */
+        get: operations["recordCases"];
         put?: never;
         /**
          * create Case
          * @description Synthetic local API only. Server enforces current entitlement and domain constraints. B05 reference: post_records_recordId_cases.
          */
         post: operations["createCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cases/{id}/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * case Drafts
+         * @description Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.
+         */
+        get: operations["caseDrafts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/booking-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * patient Booking Options
+         * @description Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.
+         */
+        get: operations["patientBookingOptions"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2845,6 +2889,12 @@ export interface components {
             category: string;
             state: string;
         };
+        BookingOption: {
+            /** Format: uuid */
+            id: string;
+            site: components["schemas"]["Site"];
+            service: components["schemas"]["Service"];
+        };
         CaseProjection: {
             /** @enum {string} */
             kind: "clinical";
@@ -2998,6 +3048,8 @@ export interface components {
             appointmentId?: string;
             /** Format: uuid */
             resultAppointmentId?: string;
+            /** Format: uuid */
+            serviceId?: string;
         };
         ExpiredCount: {
             expiredCount: number;
@@ -3328,6 +3380,21 @@ export interface components {
         OpsHealth: {
             /** @enum {string} */
             state: "ok" | "degraded";
+        };
+        CareCasePage: {
+            items: components["schemas"]["CareCase"][];
+            /** Format: uuid */
+            nextCursor?: string;
+        };
+        PlanDraftPage: {
+            items: components["schemas"]["PlanDraft"][];
+            /** Format: uuid */
+            nextCursor?: string;
+        };
+        BookingOptionPage: {
+            items: components["schemas"]["BookingOption"][];
+            /** Format: uuid */
+            nextCursor?: string;
         };
         ContextPage: {
             items: components["schemas"]["Context"][];
@@ -7728,6 +7795,45 @@ export interface operations {
             503: components["responses"]["SafeError"];
         };
     };
+    recordCases: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header: {
+                "X-Context-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful synthetic response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareCasePage"];
+                };
+            };
+            400: components["responses"]["SafeError"];
+            401: components["responses"]["SafeError"];
+            403: components["responses"]["SafeError"];
+            404: components["responses"]["SafeError"];
+            409: components["responses"]["SafeError"];
+            412: components["responses"]["SafeError"];
+            413: components["responses"]["SafeError"];
+            415: components["responses"]["SafeError"];
+            422: components["responses"]["SafeError"];
+            429: components["responses"]["SafeError"];
+            500: components["responses"]["SafeError"];
+            503: components["responses"]["SafeError"];
+        };
+    };
     createCase: {
         parameters: {
             query?: never;
@@ -7757,6 +7863,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CareCase"];
+                };
+            };
+            400: components["responses"]["SafeError"];
+            401: components["responses"]["SafeError"];
+            403: components["responses"]["SafeError"];
+            404: components["responses"]["SafeError"];
+            409: components["responses"]["SafeError"];
+            412: components["responses"]["SafeError"];
+            413: components["responses"]["SafeError"];
+            415: components["responses"]["SafeError"];
+            422: components["responses"]["SafeError"];
+            429: components["responses"]["SafeError"];
+            500: components["responses"]["SafeError"];
+            503: components["responses"]["SafeError"];
+        };
+    };
+    caseDrafts: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header: {
+                "X-Context-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful synthetic response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDraftPage"];
+                };
+            };
+            400: components["responses"]["SafeError"];
+            401: components["responses"]["SafeError"];
+            403: components["responses"]["SafeError"];
+            404: components["responses"]["SafeError"];
+            409: components["responses"]["SafeError"];
+            412: components["responses"]["SafeError"];
+            413: components["responses"]["SafeError"];
+            415: components["responses"]["SafeError"];
+            422: components["responses"]["SafeError"];
+            429: components["responses"]["SafeError"];
+            500: components["responses"]["SafeError"];
+            503: components["responses"]["SafeError"];
+        };
+    };
+    patientBookingOptions: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header: {
+                "X-Context-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful synthetic response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOptionPage"];
                 };
             };
             400: components["responses"]["SafeError"];

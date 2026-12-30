@@ -1,4 +1,4 @@
-# Arama backend — B06-06b
+# Arama backend — B07-02
 
 Local development scaffold for the common backend. Node.js 24, pnpm 10.32.1 (repository pin), TypeScript, NestJS/Fastify, Kysely and node-postgres. **Not a clinical system, not a production deployment.** At this stage the schema plus local opt-in IAM/ORG/PAT core exists. Domain routes register only with all IAM configuration set; OTP and invite delivery are synthetic only. Local scheduling, encounter lifecycle CARE core and COM core are synthetic; no real onboarding, real clinical processing, job/outbox consumer or real provider. Other domain routes remain fail-closed.
 
@@ -108,4 +108,7 @@ Run M021. On a fresh local volume optionally set a distinct `ARAMA_POSTGRES_WORK
 Worker role can execute exactly three narrow RPCs, no raw tables or tenant dispatcher. Lease fencing, retries/backoff/dead, deadline expiry, in-app delivery, task derivation and finance re-fetch settlement; no SMS/push/real processing. GET /v1/sync and operation by-key/by-id are authorized bounded recovery/refresh hints (allowlist), not CDC. O-only /v1/operations/health is sanitized. [Routes, scope, evidence and limitations](../../docs/backend/B06-06b-OPS-CORE.md). B06-07 full contract/client parity next.
 
 ### B06-07 contract/client
-مرجع جاری [OpenAPI synthetic](../../docs/backend/contracts/openapi.synthetic.json) (۱۵۰ operation) و [parity](../../docs/backend/contracts/runtime-parity.json). از ریشه `pnpm api:check` و `pnpm api:test`؛ `pnpm backend:test` ابتدا دو پکیج client/contract را build می‌کند. هنگام تغییر route/validator، `pnpm api:generate` و رفع هر اختلاف DTO لازم است. تست PG disposable اکنون پاسخ‌های موفق همه ۱۵۰ operation را validate می‌کند. برای browser E2E مقدار `ARAMA_TEST_BROWSER_BINARY` مسیر Chrome/Chromium واقعی قابل اجرا باشد. [شواهد و گیت‌های B07](../../docs/backend/B06-07-CONTRACT-CLIENT.md). هیچ اپی در B06 متصل نشده و داده واقعی مجاز نیست.
+مرجع جاری [OpenAPI synthetic](../../docs/backend/contracts/openapi.synthetic.json) (۱۵۳ operation از B07-02) و [parity](../../docs/backend/contracts/runtime-parity.json). از ریشه `pnpm api:check` و `pnpm api:test`؛ `pnpm backend:test` ابتدا دو پکیج client/contract را build می‌کند. هنگام تغییر route/validator، `pnpm api:generate` و رفع هر اختلاف DTO لازم است. تست PG disposable اکنون پاسخ‌های موفق همه عملیات قرارداد جاری را validate می‌کند. برای browser E2E مقدار `ARAMA_TEST_BROWSER_BINARY` مسیر Chrome/Chromium واقعی قابل اجرا باشد. [شواهد و گیت‌های B07](../../docs/backend/B06-07-CONTRACT-CLIENT.md). هیچ اپی در B06 متصل نشده و داده واقعی مجاز نیست.
+
+### B07-02 client discovery
+Migration M022 marks IAM readiness at B07-02; apply with the existing migration runner before using connected panels. Adds three scoped read-only discovery operations and booking request serviceId. No new domain grants. [Client scope, commands, tests and gates](../../docs/backend/B07-02-SCHEDULE-CARE-CLIENTS.md).

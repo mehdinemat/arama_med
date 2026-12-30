@@ -33,7 +33,7 @@ export function createDatabaseProbe(config: Readonly<Config>): DatabaseProbe {
     async check() {
       if (closing) return 'unavailable'
       try {
-        const marker = await sql`SELECT stage FROM arama_meta.schema_health WHERE stage = ${config.iam ? 'B06-06b' : 'B06-02'}`.execute(db)
+        const marker = await sql`SELECT stage FROM arama_meta.schema_health WHERE stage = ${config.iam ? 'B07-02' : 'B06-02'}`.execute(db)
         return marker.rows.length === 1 ? 'available' : 'unavailable'
       } catch {
         return 'unavailable'

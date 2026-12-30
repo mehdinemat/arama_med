@@ -1,5 +1,7 @@
 import React, {useEffect,useState,useSyncExternalStore} from 'react'
 import {SessionController} from './session'
+import {domainScreen} from './domain-ui'
+export {useDomainFields} from './domain-ui'
 export const modeRequested=()=>typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('arama')==='synthetic'
 export function webOptions(role){
   if(typeof window==='undefined'||location.protocol!=='https:'||!['localhost','127.0.0.1','[::1]'].includes(location.hostname)||!navigator.locks||!crypto.randomUUID) return null
@@ -38,7 +40,7 @@ export function useFields(){
   return {recipient,setRecipient,otp,setOtp,name,setName,timezone,setTimezone,onboardingId,setOnboardingId,inviteId,setInviteId,inviteToken,setInviteToken}
 }
 // Shared, presentation-only action model. Never expose raw access/refresh tokens to the UI.
-export function screen(c,s,f,options){
+export function screen(c,s,f,options,domainFields){
   const sections=[]
   const field=(label,value,change,secret=false,numeric=false)=>({label,value,change,secret,numeric})
   const action=(label,press)=>({label,press})
@@ -48,8 +50,9 @@ export function screen(c,s,f,options){
   }
   if(s.phase==='connected'){
     sections.push({title:s.account.displayName,text:'نشست تأییدشده سرور. انتخاب نقش و محیط کاری از مجوزهای سرور انجام می‌شود.',choices:s.contexts.map(context=>({id:context.id,label:context.label+' — '+names[context.role],selected:context.id===s.selected?.id,press:()=>void c.select(context.id)})),empty:s.contexts.length===0?'هنوز دسترسی فعال برای این اپ وجود ندارد.':undefined,actions:[action('بررسی دوباره دسترسی‌ها',()=>void c.revalidate()),action('تازه‌سازی نشست',()=>void c.restore()),action('خروج',()=>void c.logout())]})
-    if(s.selected)sections.push({title:'محیط انتخاب‌شده',text:s.selected.label+' — '+names[s.selected.role]+'؛ اتصال صفحات نوبت‌دهی و پرونده در مرحله بعد انجام می‌شود.'})
-    if(s.pendingCommand)sections.push({title:'نتیجه نامشخص عملیات',text:'فقط همان درخواست با همان کلید قابل پیگیری است. درخواست جدید نسازید.',actions:[action('پیگیری همان درخواست',()=>void c.retryCommand())]})
+    if(s.selected)sections.push({title:'محیط انتخاب‌شده',text:s.selected.label+' — '+names[s.selected.role]+'؛ داده‌های این بخش فقط از سرور آزمایشی دریافت می‌شوند.'})
+    if(s.selected&&domainFields)sections.push(...domainScreen(c,s,domainFields))
+    if(s.pendingCommand)sections.push({title:'نتیجه نامشخص عملیات',text:'فقط همان درخواست با همان کلید در محیط اولیه قابل پیگیری است. درخواست جدید نسازید.',actions:[action('پیگیری همان درخواست',()=>void c.retryCommand())]})
     if(!s.pendingCommand){
       if(options.role!=='patient'){
         sections.push({title:'درخواست ثبت‌نام '+roleNames[options.role],text:'درخواست به سرور ارسال می‌شود؛ نیازمند بررسی و تایید.',fields:[field('نام آزمایشی',f.name,f.setName),field('منطقه زمانی IANA',f.timezone,f.setTimezone)],actions:[action('ارسال درخواست بررسی',()=>void c.onboarding(f.name.trim(),f.timezone.trim())),...(options.role==='therapist'?[action('ایجاد مطب مستقل (درمانگر تاییدشده)',()=>void c.privatePractice(f.name.trim(),f.timezone.trim()))]:[])]})

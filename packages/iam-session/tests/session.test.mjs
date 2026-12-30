@@ -108,3 +108,54 @@ test('native mode refuses non-loopback origins',()=>{
   const {options,fetcher}=mock()
   assert.throws(()=>new SessionController({...options,origin:'https://remote.example'},fetcher))
 })
+
+const fixtureSite={id:uuid(80),revision:'1',name:'Fixture site',timezone:'Asia/Tehran',locationType:'physical'}
+const fixtureService={id:uuid(81),name:'Fixture service',modality:'in_person',durationsMinutes:[45]}
+const fixtureAppt={id:uuid(82),revision:'7',site:fixtureSite,service:fixtureService,practitioner:{id:uuid(83),displayName:'Fixture practitioner',profession:'occupational_therapy',specialties:[],revision:'1'},recordId:uuid(84),startsAt:'2027-01-03T09:00:00+03:30',endsAt:'2027-01-03T09:45:00+03:30',timezone:'Asia/Tehran',localDate:'2027-01-03',state:'scheduled'}
+const range={from:'2027-01-03',to:'2027-01-05'}
+test('B07-02 patient only requests changes, scoping and original revision are enforced',async()=>{
+ const {c,data,history,login}=mock('patient')
+ data.contexts=[{id:uuid(2),role:'P',label:'Fixture P',workspaceId:uuid(70),recordId:fixtureAppt.recordId}]
+ await c.restore();await login();await c.select(uuid(2))
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/agenda')){assert.equal(init.headers['X-Context-Id'],uuid(2));return json({items:[fixtureAppt]})}
+  if(p.endsWith('/booking-requests')){assert.equal(body.kind,'cancel');assert.equal(body.baseRevision,'7');assert.equal(body.appointmentId,fixtureAppt.id);return json({id:uuid(85),revision:'1',recordId:fixtureAppt.recordId,siteId:fixtureSite.id,state:'pending',kind:'cancel',desiredWindows:[],reason:'patient_request',expiresAt:'2027-01-03T12:00:00Z',isDue:false,appointmentId:fixtureAppt.id})}
+ }
+ await c.domainRead({kind:'agenda',range});assert.equal(c.snapshot().domain.agenda.length,1)
+ const count=history.length;await c.domainMutate({kind:'confirm',id:fixtureAppt.id})
+ assert.equal(history.length,count);assert(c.snapshot().error)
+ await c.domainMutate({kind:'changeRequest',id:fixtureAppt.id,change:'cancel'});assert(c.snapshot().domain.receipt.includes('درخواست'))
+ assert.equal(history.filter(x=>x.p.endsWith('/booking-requests')).length,1)
+ await c.revalidate();assert.equal(c.snapshot().domain,undefined)
+})
+test('B07-02 unknown mutation cannot replay under another context; original key and revision retained',async()=>{
+ const {c,data,history,login}=mock('therapist')
+ data.contexts=[{id:uuid(4),role:'T',label:'Practice A',workspaceId:uuid(70)},{id:uuid(5),role:'T',label:'Practice B',workspaceId:uuid(71)}]
+ await c.restore();await login();await c.select(uuid(4))
+ let lost=true
+ data.fail=(p,init)=>{
+  if(p.endsWith('/agenda'))return json({items:[fixtureAppt]})
+  if(p.endsWith('/confirm')){assert.equal(init.headers['X-Context-Id'],uuid(4));assert.equal(init.headers['If-Match'],'"7"');if(lost){lost=false;throw Error('unknown')}return json({...fixtureAppt,revision:'8',state:'confirmed'})}
+ }
+ await c.domainRead({kind:'agenda',range});await c.domainMutate({kind:'confirm',id:fixtureAppt.id});assert(c.snapshot().pendingCommand)
+ await c.select(uuid(5));assert.equal(c.snapshot().domain,undefined)
+ await c.retryCommand();assert(c.snapshot().pendingCommand)
+ assert.equal(history.filter(x=>x.p.endsWith('/confirm')).length,1)
+ await c.select(uuid(4));await c.retryCommand()
+ assert.equal(c.snapshot().pendingCommand,false)
+ const commands=history.filter(x=>x.p.endsWith('/confirm'));assert.equal(commands.length,2)
+ assert.equal(commands[0].init.headers['Idempotency-Key'],commands[1].init.headers['Idempotency-Key'])
+ assert.equal(commands[0].init.headers['If-Match'],commands[1].init.headers['If-Match'])
+})
+test('B07-02 clinic cannot fetch clinical projections or use clinical mutations; revoke purges scope',async()=>{
+ const {c,data,history,login}=mock('clinic')
+ data.contexts=[{id:uuid(5),role:'R',label:'Reception',workspaceId:uuid(70),siteId:fixtureSite.id}]
+ await c.restore();await login();await c.select(uuid(5))
+ data.fail=p=>p.endsWith('/agenda')?json({items:[{...fixtureAppt,patientDisplayName:'Fixture patient'}]}):undefined
+ await c.domainRead({kind:'agenda',range});assert(c.snapshot().domain.agenda)
+ await c.domainRead({kind:'notes'});assert.equal(c.snapshot().domain,undefined)
+ assert(!history.some(x=>x.p.endsWith('/notes')))
+ const count=history.length;await c.domainMutate({kind:'clinicalStart',id:fixtureAppt.id});assert.equal(history.length,count)
+ await c.domainRead({kind:'agenda',range});data.contexts=[];await c.domainRead({kind:'agenda',range})
+ assert.equal(c.snapshot().selected,undefined);assert.equal(c.snapshot().domain,undefined)
+})

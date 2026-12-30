@@ -6263,6 +6263,152 @@ var routes = {
     binaryOut: !1,
     response: "IdRevision"
   },
+  recordCases: {
+    method: "GET",
+    path: "/records/{id}/cases",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "limit",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "CareCasePage"
+  },
+  caseDrafts: {
+    method: "GET",
+    path: "/cases/{id}/drafts",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "limit",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "PlanDraftPage"
+  },
+  patientBookingOptions: {
+    method: "GET",
+    path: "/me/booking-options",
+    auth: "scoped",
+    params: [
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "limit",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "BookingOptionPage"
+  },
   createCase: {
     method: "POST",
     path: "/records/{id}/cases",
@@ -10891,6 +11037,28 @@ var routes = {
     ],
     additionalProperties: !1
   },
+  BookingOption: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      site: {
+        $ref: "#/components/schemas/Site"
+      },
+      service: {
+        $ref: "#/components/schemas/Service"
+      }
+    },
+    required: [
+      "id",
+      "site",
+      "service"
+    ],
+    additionalProperties: !1
+  },
   CaseProjection: {
     type: "object",
     properties: {
@@ -11442,6 +11610,11 @@ var routes = {
         pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
       },
       resultAppointmentId: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      serviceId: {
         type: "string",
         format: "uuid",
         pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
@@ -12732,6 +12905,66 @@ var routes = {
     ],
     additionalProperties: !1
   },
+  CareCasePage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/CareCase"
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
+    ],
+    additionalProperties: !1
+  },
+  PlanDraftPage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/PlanDraft"
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
+    ],
+    additionalProperties: !1
+  },
+  BookingOptionPage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/BookingOption"
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
+    ],
+    additionalProperties: !1
+  },
   ContextPage: {
     type: "object",
     properties: {
@@ -13510,6 +13743,280 @@ var acceptedErrorCodes = /* @__PURE__ */ new Set(["invalid_request", "unauthenti
   }
 };
 
+// packages/iam-session/src/domain.ts
+var patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T";
+function need(value) {
+  if (value == null) throw new ApiError("invalid_input");
+  return value;
+}
+function permit(ok) {
+  if (!ok) throw new ApiError("http", 403);
+}
+function checked(items, id) {
+  return need(items?.find((x) => x.id === id));
+}
+function days(range) {
+  let a = Date.parse(range.from), b = Date.parse(range.to);
+  if (!/^\d{4}-\d\d-\d\d$/.test(range.from) || !/^\d{4}-\d\d-\d\d$/.test(range.to) || !Number.isFinite(a) || !Number.isFinite(b) || new Date(a).toISOString().slice(0, 10) !== range.from || new Date(b).toISOString().slice(0, 10) !== range.to || b < a || b - a > 30 * 864e5) throw new ApiError("invalid_input");
+  return { ...range };
+}
+async function pages(next) {
+  let items = [], cursor, seen = /* @__PURE__ */ new Set();
+  for (let i = 0; i < 10; i++) {
+    let data = await next({ limit: 50, ...cursor ? { cursor } : {} });
+    if (items.push(...data.items), !data.nextCursor) return items;
+    if (seen.has(data.nextCursor)) throw new ApiError("invalid_response");
+    seen.add(data.nextCursor), cursor = data.nextCursor;
+  }
+  throw new ApiError("http", 422, "limit_exceeded");
+}
+function recordId(c, d) {
+  return patient(c) ? need(c.recordId) : need(d.record).id;
+}
+function siteId(d) {
+  return need(d.site).id;
+}
+function caseId(d) {
+  return need(d.careCase).id;
+}
+function cleanRecord(d, record) {
+  return { ...d, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, preview: void 0, receipt: void 0 };
+}
+function cleanCase(d, careCase) {
+  return { ...d, careCase, goals: void 0, drafts: void 0, draft: void 0, notes: void 0, receipt: void 0 };
+}
+function slotFrom(window, preview) {
+  let start = new Date(window.startsAt);
+  if (!Number.isFinite(start.valueOf()) || Date.parse(window.endsAt) - start.valueOf() !== preview.duration * 6e4) throw new ApiError("invalid_response");
+  let parts;
+  try {
+    parts = new Intl.DateTimeFormat("en-GB", { timeZone: preview.site.timezone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(start);
+  } catch {
+    throw new ApiError("invalid_input");
+  }
+  let get = (type) => need(parts.find((p) => p.type === type)).value;
+  return { localDate: get("year") + "-" + get("month") + "-" + get("day"), localTime: get("hour") + ":" + get("minute"), timezone: preview.site.timezone, startsAt: window.startsAt, durationMinutes: preview.duration };
+}
+async function readDomain(api, c, d, i) {
+  let contextId = c.id;
+  switch (permit(patient(c) || staff(c)), i.kind) {
+    case "agenda": {
+      let range = days(i.range);
+      return { ...d, range, agenda: await pages((q) => api.call("agenda", { contextId, query: { ...range, ...q } })), preview: void 0 };
+    }
+    case "requests":
+      return { ...d, requests: await pages((q) => api.call("bookingRequests", { contextId, query: q })), preview: void 0 };
+    case "sites":
+      return permit(staff(c)), { ...d, sites: await pages((q) => api.call("sites", { contextId, id: need(c.workspaceId), query: q })) };
+    case "site": {
+      permit(staff(c));
+      let site = checked(d.sites, i.id);
+      return { range: d.range, sites: d.sites, site, agenda: d.agenda, requests: d.requests };
+    }
+    case "records":
+      return permit(staff(c)), { ...d, records: await pages((q) => api.call("records", { contextId, id: siteId(d), query: { ...q, ...i.q ? { q: i.q } : {} } })) };
+    case "record":
+      return permit(staff(c)), checked(d.records, i.id), cleanRecord(d, await api.call("record", { contextId, id: i.id }));
+    case "ownRecord":
+      return permit(patient(c)), cleanRecord(d, await api.call("record", { contextId, id: need(c.recordId) }));
+    case "services":
+      return permit(staff(c)), { ...d, services: await pages((q) => api.call("services", { contextId, id: siteId(d), query: q })), service: void 0, providers: void 0, preview: void 0 };
+    case "service":
+      return permit(staff(c)), { ...d, service: checked(d.services, i.id), providers: void 0, preview: void 0 };
+    case "providers":
+      return permit(staff(c)), { ...d, providers: await pages((q) => api.call("providers", { contextId, id: need(d.service).id, query: q })), preview: void 0 };
+    case "bookingOptions":
+      return permit(patient(c)), { ...d, bookingOptions: await pages((q) => api.call("patientBookingOptions", { contextId, query: q })) };
+    case "shifts":
+      return permit(staff(c)), { ...d, shifts: await pages((q) => api.call("scheduleShifts", { contextId, id: siteId(d), query: q })) };
+    case "blocks":
+      return permit(therapist(c)), { ...d, blocks: await pages((q) => api.call("scheduleBlocks", { contextId, query: q })) };
+    case "preview": {
+      permit(staff(c));
+      let range = days(i.range), duration = i.duration, site, recordId2, serviceId, practitionerId, targetId, targetRevision;
+      if (i.purpose === "book") {
+        site = need(d.site), recordId2 = need(d.record).id;
+        let svc = need(d.service);
+        serviceId = svc.id, practitionerId = need(d.providers?.find((p) => p.practitionerId === i.practitionerId && p.serviceId === serviceId && p.siteId === site.id && !p.revokedAt)).practitionerId, permit(svc.durationsMinutes.includes(duration));
+      } else if (i.purpose === "reschedule") {
+        let a = checked(d.agenda, need(i.targetId));
+        site = a.site, recordId2 = a.recordId, serviceId = a.service.id, practitionerId = a.practitioner.id, targetId = a.id, targetRevision = a.revision, permit((Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 6e4 === duration);
+      } else {
+        let r = checked(d.requests, need(i.targetId));
+        if (permit(r.state === "pending" && !r.isDue && r.kind !== "cancel"), site = checked(d.sites, r.siteId), recordId2 = r.recordId, serviceId = need(r.serviceId), targetId = r.id, targetRevision = r.revision, r.kind === "reschedule") {
+          let a = checked(d.agenda, need(r.appointmentId));
+          practitionerId = a.practitioner.id, permit((Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 6e4 === duration);
+        } else
+          practitionerId = need(d.providers?.find((p) => p.practitionerId === i.practitionerId && p.serviceId === serviceId && p.siteId === site.id && !p.revokedAt)).practitionerId, permit(need(d.service).id === serviceId && need(d.service).durationsMinutes.includes(duration));
+      }
+      let v = await api.call("schedulePreview", { contextId, body: { siteId: site.id, recordId: recordId2, serviceId, practitionerId, durationMinutes: duration, ...range } }), windows = i.purpose === "approve" ? v.windows.filter((w) => checked(d.requests, need(targetId)).desiredWindows.some((r) => Date.parse(w.startsAt) >= Date.parse(r.startsAt) && Date.parse(w.endsAt) <= Date.parse(r.endsAt))) : v.windows;
+      return { ...d, preview: { site, recordId: recordId2, serviceId, practitionerId, duration, windows, purpose: i.purpose, targetId, targetRevision } };
+    }
+    case "cases":
+      return permit(therapist(c)), { ...d, cases: await pages((q) => api.call("recordCases", { contextId, id: recordId(c, d), query: q })), careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, notes: void 0 };
+    case "case":
+      return permit(therapist(c)), checked(d.cases, i.id), cleanCase(d, (await api.call("readCase", { contextId, id: i.id })).case);
+    case "goals":
+      return permit(therapist(c)), { ...d, goals: await pages((q) => api.call("goals", { contextId, id: caseId(d), query: q })) };
+    case "exercises":
+      return permit(therapist(c)), { ...d, exercises: await pages((q) => api.call("exerciseList", { contextId, query: q })) };
+    case "drafts":
+      return permit(therapist(c)), { ...d, drafts: await pages((q) => api.call("caseDrafts", { contextId, id: caseId(d), query: q })), draft: void 0 };
+    case "draft":
+      return permit(therapist(c)), checked(d.drafts, i.id), { ...d, draft: await api.call("planDraft", { contextId, id: i.id }) };
+    case "plans":
+      return permit(patient(c) || therapist(c)), { ...d, plans: await pages((q) => api.call("plans", { contextId, id: recordId(c, d), query: q })), plan: void 0, occurrences: void 0 };
+    case "plan":
+      return permit(patient(c) || therapist(c)), checked(d.plans, i.id), { ...d, plan: await api.call("planPublished", { contextId, id: i.id }), occurrences: void 0 };
+    case "occurrences": {
+      permit(patient(c) || therapist(c));
+      let range = days(i.range);
+      return { ...d, range, occurrences: await pages((q) => api.call("planOccurrences", { contextId, id: need(d.plan).id, query: { ...range, ...q } })) };
+    }
+    case "progress": {
+      permit(patient(c) || therapist(c));
+      let range = days(i.range);
+      return { ...d, range, progress: await api.call("progress", { contextId, id: recordId(c, d), query: range }) };
+    }
+    case "notes":
+      return permit(therapist(c)), { ...d, notes: await pages((q) => api.call("notes", { contextId, id: caseId(d), query: q })) };
+    default:
+      throw new ApiError("invalid_input");
+  }
+}
+function prepareDomain(c, d, i) {
+  let contextId = c.id, done = (patch, receipt) => ({ ...d, preview: void 0, ...patch, receipt });
+  switch (permit(patient(c) || staff(c)), i.kind) {
+    case "createRecord": {
+      permit(staff(c));
+      let id = siteId(d), body = { displayName: i.name, ...i.ageMonths !== void 0 ? { reportedAgeMonths: i.ageMonths, ageAsOf: need(i.ageAsOf) } : {} };
+      return async (api, key) => ({ ...cleanRecord(d, await api.call("createRecord", { contextId, id, idempotencyKey: key, body })), records: void 0, receipt: "پرونده از سرور ایجاد شد." });
+    }
+    case "updateRecord": {
+      permit(staff(c));
+      let r = need(d.record), body = { displayName: i.name };
+      return async (api, key) => ({ ...cleanRecord(d, await api.call("updateRecord", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body })), records: void 0, receipt: "پرونده به‌روزرسانی شد." });
+    }
+    case "createCase": {
+      permit(therapist(c));
+      let id = recordId(c, d), body = { category: i.category };
+      return async (api, key) => {
+        let result = await api.call("createCase", { contextId, id, idempotencyKey: key, body });
+        return done({ cases: void 0, careCase: result.state === "active" ? result : void 0, goals: void 0, drafts: void 0, draft: void 0, notes: void 0 }, "پرونده درمانی: " + result.state + " — " + result.id);
+      };
+    }
+    case "book":
+    case "reschedule":
+    case "approveSlot": {
+      permit(staff(c));
+      let p = need(d.preview), purpose = i.kind === "approveSlot" ? "approve" : i.kind;
+      permit(p.purpose === purpose);
+      let slot = slotFrom(need(p.windows.find((w) => w.startsAt === i.startsAt)), p);
+      return async (api, key) => {
+        if (i.kind === "book") await api.call("scheduleBook", { contextId, idempotencyKey: key, body: { siteId: p.site.id, recordId: p.recordId, serviceId: p.serviceId, practitionerId: p.practitionerId, slot } });
+        else if (i.kind === "reschedule") await api.call("scheduleReschedule", { contextId, id: need(p.targetId), revision: need(p.targetRevision), idempotencyKey: key, body: { slot, scope: "one" } });
+        else {
+          let r = checked(d.requests, need(p.targetId));
+          await api.call("decideBooking", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: { decision: "approve", slot, ...r.kind === "new" ? { practitionerId: p.practitionerId } : {} } });
+        }
+        return done({ agenda: void 0, requests: void 0 }, "تغییر نوبت توسط سرور تأیید شد؛ تقویم را دوباره دریافت کنید.");
+      };
+    }
+    case "confirm":
+    case "cancel":
+    case "arrival":
+    case "clinicalStart":
+    case "clinicalComplete": {
+      permit(i.kind === "clinicalStart" || i.kind === "clinicalComplete" ? therapist(c) : staff(c));
+      let a = checked(d.agenda, i.id), base = { contextId, id: a.id, revision: a.revision }, cid = i.kind === "clinicalStart" ? need(d.careCase) : void 0;
+      return cid && permit(cid.recordId === a.recordId && cid.state === "active"), async (api, key) => {
+        let opt = { ...base, idempotencyKey: key };
+        return i.kind === "confirm" ? await api.call("scheduleConfirm", { ...opt, body: {} }) : i.kind === "cancel" ? await api.call("scheduleCancel", { ...opt, body: { scope: "one", reason: "other" } }) : i.kind === "arrival" ? await api.call("scheduleArrival", { ...opt, body: {} }) : i.kind === "clinicalComplete" ? await api.call("scheduleClinicalComplete", { ...opt, body: {} }) : await api.call("scheduleClinicalStart", { ...opt, body: { caseId: need(cid).id } }), done({ agenda: void 0, requests: void 0 }, "وضعیت نوبت در سرور تغییر کرد؛ تقویم را دوباره دریافت کنید.");
+      };
+    }
+    case "newRequest": {
+      permit(patient(c));
+      let option = checked(d.bookingOptions, i.optionId), body = { kind: "new", siteId: option.site.id, recordId: need(c.recordId), serviceId: option.service.id, reason: "patient_request", desiredWindows: [{ ...i.window }] };
+      return async (api, key) => (await api.call("requestBooking", { contextId, idempotencyKey: key, body }), done({ requests: void 0 }, "درخواست ارسال شد؛ نوبت قطعی نیست."));
+    }
+    case "changeRequest": {
+      permit(patient(c));
+      let a = checked(d.agenda, i.id);
+      permit(a.recordId === c.recordId);
+      let body = { kind: i.change, siteId: a.site.id, recordId: a.recordId, appointmentId: a.id, baseRevision: a.revision, reason: "patient_request", ...i.change === "reschedule" ? { desiredWindows: [{ ...need(i.window) }] } : {} };
+      return async (api, key) => (await api.call("requestBooking", { contextId, idempotencyKey: key, body }), done({ requests: void 0 }, "درخواست ارسال شد؛ اصل نوبت تا تصمیم سرور ثابت است."));
+    }
+    case "withdraw":
+    case "reject":
+    case "approveCancel": {
+      permit(i.kind === "withdraw" ? patient(c) : staff(c));
+      let r = checked(d.requests, i.id);
+      return permit(r.state === "pending" && !r.isDue), i.kind === "approveCancel" && permit(r.kind === "cancel"), async (api, key) => {
+        let opt = { contextId, id: r.id, revision: r.revision, idempotencyKey: key };
+        return i.kind === "withdraw" ? await api.call("withdrawBooking", { ...opt, body: {} }) : await api.call("decideBooking", { ...opt, body: i.kind === "reject" ? { decision: "reject", reason: "other" } : { decision: "approve" } }), done({ requests: void 0, agenda: void 0 }, "تصمیم درخواست در سرور ثبت شد.");
+      };
+    }
+    case "exercise": {
+      permit(therapist(c));
+      let body = { title: i.title, instructions: i.instructions, category: i.category, dose: { repetitions: i.repetitions } };
+      return async (api, key) => (await api.call("exerciseCreate", { contextId, idempotencyKey: key, body }), done({ exercises: void 0 }, "تمرین ایجاد شد؛ بانک تمرین را تازه کنید."));
+    }
+    case "goal": {
+      permit(therapist(c));
+      let id = caseId(d), body = { title: i.title, target: i.target };
+      return async (api, key) => (await api.call("goalCreate", { contextId, id, idempotencyKey: key, body }), done({ goals: void 0 }, "هدف ثبت شد."));
+    }
+    case "goalChange": {
+      permit(therapist(c));
+      let goal = checked(d.goals, i.id), body = { state: i.state };
+      return async (api, key) => (await api.call("goalChange", { contextId, id: goal.id, revision: goal.revision, idempotencyKey: key, body }), done({ goals: void 0 }, "وضعیت هدف ثبت شد."));
+    }
+    case "draftCreate":
+    case "draftPatch": {
+      permit(therapist(c));
+      let cc = need(d.careCase), exercise = need(d.exercises?.find((e) => e.versionId === i.exerciseVersionId)), prior = i.kind === "draftPatch" ? need(d.draft) : void 0;
+      prior && permit(prior.caseId === cc.id);
+      let body = { title: prior?.title ?? i.title, effectiveFrom: prior?.effectiveFrom ?? i.effectiveFrom, effectiveTo: prior?.effectiveTo ?? i.effectiveTo, timezone: prior?.timezone ?? need(d.site).timezone, items: [...(prior?.items ?? []).map((old) => ({ exerciseVersionId: old.exerciseVersionId, weekdays: old.weekdays, dose: old.dose, ...old.instructions ? { instructions: old.instructions } : {} })), { exerciseVersionId: exercise.versionId, weekdays: [...i.weekdays], dose: { repetitions: i.repetitions } }] };
+      return async (api, key) => {
+        let draft = prior ? await api.call("planPatch", { contextId, id: prior.id, revision: prior.revision, idempotencyKey: key, body }) : await api.call("planCreate", { contextId, id: cc.id, idempotencyKey: key, body });
+        return done({ draft, drafts: void 0 }, "پیش‌نویس ذخیره شد؛ منتشر نشده است.");
+      };
+    }
+    case "publish":
+    case "discard": {
+      permit(therapist(c));
+      let draft = need(d.draft);
+      return async (api, key) => {
+        let opt = { contextId, id: draft.id, revision: draft.revision, idempotencyKey: key };
+        return i.kind === "publish" ? await api.call("planPublish", { ...opt, body: { effectiveFrom: i.effectiveFrom } }) : await api.call("planDiscard", { ...opt, body: {} }), done({ draft: void 0, drafts: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0 }, i.kind === "publish" ? "برنامه از سرور منتشر شد." : "پیش‌نویس حذف شد.");
+      };
+    }
+    case "report":
+    case "amend": {
+      permit(patient(c) || therapist(c));
+      let o = checked(d.occurrences, i.id);
+      permit(o.eligible && (i.kind === "report" ? !o.outcome : !!o.outcome));
+      let body = { result: i.result, ...i.feedback ? { feedback: i.feedback } : {} };
+      return async (api, key) => {
+        let opt = { contextId, id: o.id, revision: o.revision, idempotencyKey: key };
+        return i.kind === "report" ? await api.call("outcomeReport", { ...opt, body }) : await api.call("outcomeAmend", { ...opt, body: { ...body, reason: need(i.reason) } }), done({ occurrences: void 0, progress: void 0 }, "نتیجه تمرین از سرور ثبت شد.");
+      };
+    }
+    case "note": {
+      permit(therapist(c));
+      let id = caseId(d), body = { body: i.body };
+      return async (api, key) => (await api.call("noteCreate", { contextId, id, idempotencyKey: key, body }), done({ notes: void 0 }, "یادداشت خصوصی ثبت شد."));
+    }
+    case "reviseNote": {
+      permit(therapist(c));
+      let note = d.notes?.find((n) => n.kind === "clinical" && n.id === i.id);
+      if (!note || note.kind !== "clinical") throw new ApiError("invalid_input");
+      let body = { body: i.body, reason: i.reason };
+      return async (api, key) => (await api.call("noteRevise", { contextId, id: note.id, revision: note.revision, idempotencyKey: key, body }), done({ notes: void 0 }, "نسخه جدید یادداشت ثبت شد."));
+    }
+  }
+}
+
 // packages/iam-session/src/session.ts
 var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] }, unauthorized = (e) => e instanceof ApiError && e.status === 401, unknown = (e) => e instanceof ApiError && e.outcomeUnknown, message = (e) => {
   if (e instanceof ApiError) {
@@ -13523,7 +14030,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     if (e.kind === "invalid_response") return "پاسخ سرور با قرارداد سازگار نیست.";
   }
   return "عملیات انجام نشد. اتصال آزمایشی یا ذخیره امن را بررسی کنید.";
-}, empty = (phase) => ({ phase, busy: !1, contexts: [] }), SessionController = class {
+}, sameScope = (a, b) => !!a && !!b && a.accountId === b.accountId && ["id", "role", "workspaceId", "siteId", "recordId"].every((k) => a.context[k] === b.context[k]), empty = (phase) => ({ phase, busy: !1, contexts: [] }), SessionController = class {
   constructor(options, fetcher) {
     __publicField(this, "options", options);
     __publicField(this, "access");
@@ -13643,11 +14150,32 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     __publicField(this, "abandonLocal", () => this.exclusive(async () => {
       this.options.kind === "native" && this.state.logoutPending && (await this.drop(), this.set({ notice: "نشست پیشین در سرور تایید نشده است." }));
     }));
-    __publicField(this, "command", async (run) => {
+    __publicField(this, "domainRead", (intent) => this.exclusive(async () => {
+      let scope = this.scope();
+      if (!scope) return;
+      let before = this.state, domain = before.domain ?? {};
+      this.set({ domain: void 0 });
+      let validated = !1;
+      try {
+        if (await this.identity(before), !this.stillScope(scope)) return;
+        validated = !0;
+        let result = await readDomain(this.client, scope.context, domain, intent);
+        this.stillScope(scope) && this.set({ domain: result });
+      } catch (e) {
+        throw !validated || unauthorized(e) ? this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }) : this.set({ domain: void 0 }), e;
+      }
+    }));
+    __publicField(this, "domainMutate", (intent) => this.exclusive(async () => {
+      let scope = this.scope();
+      if (!scope || this.pending) return;
+      let run = prepareDomain({ ...scope.context }, this.state.domain ?? {}, JSON.parse(JSON.stringify(intent)));
+      await this.command((key) => run(this.client, key), scope);
+    }));
+    __publicField(this, "command", async (run, scope) => {
       let account = this.state.account;
       if (this.state.phase !== "connected" || !account || this.pending) return;
       let key = await (this.options.kind === "native" ? this.options.slot.newKey() : this.options.newKey());
-      this.pending = { accountId: account.id, key, run }, await this.executePending();
+      this.pending = { accountId: account.id, key, run, scope }, await this.executePending();
     });
     __publicField(this, "retryCommand", () => this.exclusive(() => this.executePending()));
     __publicField(this, "privatePractice", (name, timezone) => this.exclusive(async () => {
@@ -13746,6 +14274,13 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     }
     throw Error("current session unavailable");
   }
+  scope() {
+    let { phase, account, selected } = this.state;
+    return phase === "connected" && account && selected ? { accountId: account.id, context: selected } : void 0;
+  }
+  stillScope(scope) {
+    return sameScope(scope, this.scope()) && !(this.options.kind === "web" && this.options.logoutFence.get());
+  }
   async executePending() {
     let cmd = this.pending;
     if (!cmd || this.state.account?.id !== cmd.accountId || this.state.phase !== "connected") return;
@@ -13756,8 +14291,11 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     } catch (e) {
       throw this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }), e;
     }
+    if (cmd.scope && !this.stillScope(cmd.scope))
+      throw this.set({ pendingCommand: !0 }), new ApiError("http", 403);
+    let result;
     try {
-      await cmd.run(cmd.key), this.pending = void 0;
+      result = await cmd.run(cmd.key), this.pending = void 0;
     } catch (e) {
       throw unknown(e) || (this.pending = void 0), this.set({ pendingCommand: !!this.pending }), unauthorized(e) && this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }), e;
     }
@@ -13767,7 +14305,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     } catch (e) {
       throw this.reset("locked"), e;
     }
-    this.set({ notice: "پاسخ عملیات از سرور دریافت شد." });
+    result && cmd.scope && this.stillScope(cmd.scope) && this.set({ domain: result }), this.set({ notice: "پاسخ عملیات از سرور دریافت شد." });
   }
 };
 export {

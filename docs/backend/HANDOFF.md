@@ -1,6 +1,6 @@
 # Arama — نقطه شروع و تحویل کار به مدل بعدی
 
-**وضعیت: ۲۹ دسامبر ۲۰۲۶ · B01–B05 تاییدشده؛ B06-01/02 و B06-03a/b/c تکمیل synthetic و push تاییدشده؛ B06-04a/b/c ظرفیت، درخواست/تغییر/حضور و encounter و مدیریت تقویم/کاتالوگ آزمون شده‌اند؛ SCH در حدود synthetic تحویل شد؛ B06-05a هسته CARE (M018) شامل هدف، بانک تمرین نسخه‌دار، برنامه/رخداد، outcome، پیشرفت و note/share اجرا شد. B06-05b هسته COM (M019) شامل گفت‌وگو، فایل آزمایشی، پیگیری، اعلان/یادآور و outbox آزمون شد. B06-06a FIN core (M020) تعرفه/quote/charge/ledger/refund/correction/cash close synthetic آزمون شد. B06-06b OPS core (M021) worker/lease/expiry/refresh و بازیابی محدود آزمون شد. B06-07 قرارداد اجرایی ۱۵۰ operation و typed client، ۷۰ تست backend/PG/browser و ۷ تست client پاس؛ browser E2E محلی تکمیل. مالک B07-01 را تایید کرد؛ IAM پنج کلاینت پیاده‌سازی شد؛ ۸ آزمون مستقل، ۷۱/۷۱ HTTP/PG/browser، ۳ smoke وب، Metro دو Android و Expo web build پاس؛ گیت device و launcher محلی/CI remote باز است. policy تولید باز.**
+**وضعیت: ۲۹ دسامبر ۲۰۲۶ · B01–B05 تاییدشده؛ B06-01/02 و B06-03a/b/c تکمیل synthetic و push تاییدشده؛ B06-04a/b/c ظرفیت، درخواست/تغییر/حضور و encounter و مدیریت تقویم/کاتالوگ آزمون شده‌اند؛ SCH در حدود synthetic تحویل شد؛ B06-05a هسته CARE (M018) شامل هدف، بانک تمرین نسخه‌دار، برنامه/رخداد، outcome، پیشرفت و note/share اجرا شد. B06-05b هسته COM (M019) شامل گفت‌وگو، فایل آزمایشی، پیگیری، اعلان/یادآور و outbox آزمون شد. B06-06a FIN core (M020) تعرفه/quote/charge/ledger/refund/correction/cash close synthetic آزمون شد. B06-06b OPS core (M021) worker/lease/expiry/refresh و بازیابی محدود آزمون شد. B06-07 قرارداد اجرایی ۱۵۰ operation و typed client، ۷۰ تست backend/PG/browser و ۷ تست client پاس؛ browser E2E محلی تکمیل. مالک B07-01 را تایید کرد؛ IAM پنج کلاینت پیاده‌سازی شد؛ ۸ آزمون مستقل، ۷۱/۷۱ HTTP/PG/browser، ۳ smoke وب، Metro دو Android و Expo web build پاس؛ گیت device و launcher محلی/CI remote باز است. policy تولید باز. B07-02 با تایید مالک: پنل core SCH/CARE پنج کلاینت، M022 و ۱۵۳ operation؛ ۷۱/۷۱ PG/HTTP، ۱۱/۱۱ unit و ۳ smoke وب؛ شواهد و گیت‌های باقی‌مانده در سند B07-02.**
 
 این سند منبع جاری وضعیت پروژه است. مدل جدید با خواندن آن و لینک‌های زیر، بدون تاریخچه چت می‌تواند ادامه بدهد. مبنای تغییرات شاخه main همین مخزن است؛ قبل از تغییر، وضعیت واقعی Git و مسیرهای سورس را بررسی کنید. B06-01/02/03a/03b/03c در GitHub شاخه main تا `f9a02dc` تایید و همگام شدند. B06-04a در main@104ca9a تایید شد؛ B06-04b در main@81d3e26 تایید شد؛ B06-04c در main@8c611b5 تایید شد؛ B06-05a در main@313e10b تایید شد؛ B06-05b در main@984f52b تایید شد؛ B06-06a در commit محلی 8f4b4e1 اجرا شد؛ Push آن در زمان شروع B06-06b به دلیل نشست منقضی GitHub هنوز تایید نشده بود. B06-06b در main@d3baf7d اجرا شد و Push هر دو مرحله FIN/OPS در شروع B06-07 تایید شد؛ B06-07 بر همین مبنا اجرا شد. وضعیت remote را قبل از ادامه با `git status` و `git ls-remote` تطبیق دهید.
 
@@ -29,6 +29,7 @@
 | ۱۹ | [B06-06b OPS core](B06-06b-OPS-CORE.md) | M021؛ ۶۸ پاس/۰ fail/۱ skip؛ worker lease و expiry، notification/followup/finance-sync، operation lookup و refresh محدود؛ parity و policy واقعی باز | (تاریخی)
 | ۲۰ | [B06-07 قرارداد و کلاینت](B06-07-CONTRACT-CLIENT.md) | ۱۵۰ عملیات executable؛ ۷۰/۷۰ تست backend/browser و ۷/۷ client؛ ۱۱ مسیر B05 expose نشده، ۲ جایگزین |
 | ۲۱ | [B07-01 IAM مشترک](B07-01-IAM-CLIENTS.md) | سورس پنج کلاینت، راه‌اندازی آزمایشی، تست‌های اجراشده و گیت خروج باز |
+| ۲۲ | [B07-02 نوبت‌دهی و درمان](B07-02-SCHEDULE-CARE-CLIENTS.md) | پنل synthetic پنج کلاینت، M022، scope و جریان‌های core؛ حدود و شواهد |
 
 در صورت نیاز به جزئیات تجربه کاربری، از مستندات لینک‌شده در README ریشه و [قرارداد قدیمی پیشنهادی API](../API_SPEC.md) و سورس واقعی استفاده کنید. در تعارض، نیازمندی/تصمیم تاییدشده و طراحی جدید مقدم بر mock یا پیشنهاد تاریخی است. هر تعارض حل‌نشده را ثبت کنید؛ حدس را به تصمیم تاییدشده تبدیل نکنید.
 
@@ -42,7 +43,7 @@
 | بیمار وب | apps/patient |
 | درمانگر وب | apps/therapist |
 
-مدل و خدمات فعلی در packages/types و packages/services هستند؛ نمونه داده و storage محلی منبع حقیقت سرور نیستند. کلینیک Expo با npm مستقل و خارج از pnpm workspace است. اسکلت بک‌اند در services/backend ایجاد شده، API/worker محلی و health قابل اجرا هستند. اپ‌ها هنوز به آن متصل نیستند؛ schema محلی و migration اجرایی موجود است، و IAM/ORG/PAT محلی با OTP/دعوت آزمایشی، onboarding/review fixture، مطب/پرونده و کاتالوگ خدمت فعال است؛ پردازش بالینی واقعی وجود ندارد. امنیت تماس fixture/HTTPS و لغو عضویت در B06-03c محلی اضافه شده است؛ B06-04a هسته نوبت‌دهی مشترک و B06-04b گردش درخواست/تغییر و حضور و encounter را با داده مصنوعی فعال کردند؛ B06-04c مدیریت ظرفیت، کاتالوگ، grants و expiry محدود را اضافه کرد. B06-05a برنامه درمان، نسخه تمرین و گزارش و یادداشت/share را synthetic اضافه کرد. B06-05b ارتباطات دونفره، پیوست fixture خصوصی، پیگیری، اعلان درون‌اپ، یادآور وابسته به منبع و outbox را اضافه کرد؛ B06-06a تعرفه/quote، charge snapshot، ledger و روز صندوق آزمایشی را با scope و policy صریح اضافه کرد؛ B06-06b job-worker با credential opt-in جدا، lease/retry، expiry، delivery درون‌اپ و follow-up و refresh/recovery محدود را آزمود؛ بدون credential Worker فقط probe است.
+مدل و خدمات فعلی در packages/types و packages/services هستند؛ نمونه داده و storage محلی منبع حقیقت سرور نیستند. کلینیک Expo با npm مستقل و خارج از pnpm workspace است. اسکلت بک‌اند در services/backend ایجاد شده، API/worker محلی و health قابل اجرا هستند. اتصال آزمایشی IAM و core SCH/CARE در B07-01/02 اضافه شد؛ demo مستقل است؛ schema محلی و migration اجرایی موجود است، و IAM/ORG/PAT محلی با OTP/دعوت آزمایشی، onboarding/review fixture، مطب/پرونده و کاتالوگ خدمت فعال است؛ پردازش بالینی واقعی وجود ندارد. امنیت تماس fixture/HTTPS و لغو عضویت در B06-03c محلی اضافه شده است؛ B06-04a هسته نوبت‌دهی مشترک و B06-04b گردش درخواست/تغییر و حضور و encounter را با داده مصنوعی فعال کردند؛ B06-04c مدیریت ظرفیت، کاتالوگ، grants و expiry محدود را اضافه کرد. B06-05a برنامه درمان، نسخه تمرین و گزارش و یادداشت/share را synthetic اضافه کرد. B06-05b ارتباطات دونفره، پیوست fixture خصوصی، پیگیری، اعلان درون‌اپ، یادآور وابسته به منبع و outbox را اضافه کرد؛ B06-06a تعرفه/quote، charge snapshot، ledger و روز صندوق آزمایشی را با scope و policy صریح اضافه کرد؛ B06-06b job-worker با credential opt-in جدا، lease/retry، expiry، delivery درون‌اپ و follow-up و refresh/recovery محدود را آزمود؛ بدون credential Worker فقط probe است.
 
 ## ۳. تاریخچه و تاییدها
 
@@ -68,7 +69,8 @@
 | B06-06b | مالک ادامه را تایید کرد؛ M021، ۶۸ پاس/۰ fail/۱ skip؛ [شواهد و حدود](B06-06b-OPS-CORE.md) |
 | B06-07 | مالک ادامه را تایید کرد؛ ۱۵۰ operation، generated typed client، Redocly lint، ۷۰ پاس/۰ fail/۰ skip و ۷ پاس client؛ [شواهد](B06-07-CONTRACT-CLIENT.md) |
 | B07-01 | مالک شروع را تایید کرد؛ IAM پنج کلاینت؛ ۸/۸ unit، ۷۱/۷۱ PG/browser و ۳ smoke وب؛ tsc/Metro دو Android و Expo web build پاس؛ گیت device/launcher/CI remote هنوز باز؛ [شواهد](B07-01-IAM-CLIENTS.md) |
-| B07-02–B08 | شروع نشده؛ پس از گیت B07-01 و تایید مالک |
+| B07-02 | مالک شروع را تایید کرد؛ core SCH/CARE متصل synthetic؛ [شواهد و حدود](B07-02-SCHEDULE-CARE-CLIENTS.md) |
+| B07-03–B08 | شروع نشده؛ پس از بازبینی شواهد و تایید مالک |
 
 ## ۴. تصمیم‌های ضروری برای حفظ
 
@@ -80,7 +82,7 @@
 - مالی کلینیک در P0 دفتر عملیاتی قابل حسابرسی، دریافت/بازپرداخت و صندوق است؛ نه پردازش بانکی واقعی. سیاست‌های قیمت/مالیات/درصد و اصلاح هنوز به تایید دقیق نیاز دارند.
 - مبنای معماری B04: modular monolith TypeScript/NestJS/Fastify، PostgreSQL 17 و Kysely/pg، REST /v1 و OpenAPI، worker و outbox در DB، storage خصوصی و authorization server-side + RLS. Redis/Kafka/Kubernetes/microservices اولیه جزء طرح نیستند. این انتخاب با تایید ادامه مرحله مبنای طراحی B05 است؛ نسخه دقیق dependencies، policy gates و runtime tests در B06.
 
-## ۵. کار بعدی: تکمیل گیت B07-01 — validation IAM/context پنج کلاینت
+## ۵. کار بعدی: بازبینی B07-02 و تکمیل گیت دستی B07
 
 **گیت ورود:** B05 برای ورود به B06 تایید شد؛ B06-01 و B06-02 تحویل داده شده و مالک شروع B06-03 را تایید کرد؛ هسته و گردش‌های محدود B06-03a/b/c آزمون شده‌اند؛ رمز تماس synthetic و web HTTPS/CSRF سمت سرور و revoke آزمون شده؛ D03 واقعی و امنیت تولید گیت بازند؛ browser E2E پایه در B06-07 پاس شد. مالک شروع B06-04 را تایید کرد؛ B06-04a هسته نوبت‌دهی synthetic تحویل شد. مالک ادامه B06-04b را تایید کرد؛ بخش چرخه نوبت و encounter تحویل شد. مالک B06-04c را هم تایید کرد؛ مدیریت تقویم/کاتالوگ، تفویض SCH و expiry در M017 آزمون شده‌اند. D04 واقعی بسته است؛ expiry خودکار synthetic در M021 تکمیل شد. مالک شروع B06-05 را تایید کرد و بخش CARE core در [B06-05a](B06-05a-CARE-CORE.md) اجرا شد؛ مالک ادامه COM را تایید کرد و [B06-05b](B06-05b-COM-CORE.md) هسته COM را در M019 آزمود؛ مالک ادامه FIN را تایید کرد و [B06-06a](B06-06a-FIN-CORE.md) در M020 اجرا و آزمون شد؛ مالک ادامه OPS را تایید کرد و [B06-06b](B06-06b-OPS-CORE.md) در M021 اجرا و آزمون شد؛ مالک ادامه B06-07 را تایید کرد؛ قرارداد executable و typed client تکمیل شد. browser E2E synthetic در B06-07 پاس شد. بازیابی همه commandها، audit/read/support policy و routeهای غیرفعال B05 باز. D08–D11 فقط fixture policy، نه تولید. D07 conservative synthetic، window واقعی باز است؛ D12/D14/D15 و delivery/storage/scan تولید بازند. B05 شامل چهار سند، DDL مرجع، OpenAPI JSON، نگاشت ۷۲ مفهوم دامنه به ۷۹ جدول، ۸۳ action، ۵۵ معیار پذیرش و ۵۸۱ حالت پایه نقش است. تست ایستا ۹ مثال DTO پاس شد؛ این نتیجه جای اجرای SQL، full OpenAPI lint، unit/integration/security یا race tests نیست. فایل [contracts/README](contracts/README.md) دستور اعتبارسنجی را دارد. تمام test matrixها planned هستند.
 
@@ -101,14 +103,16 @@
 - [x] B06-07 OpenAPI lint، generated typed client packages/api-contracts/api-client، DTO runtime validation و parity executable ۱۵۰/۱۵۰؛ ۷۰/۷۰ backend/browser و ۷/۷ client؛ [شواهد و حدود](B06-07-CONTRACT-CLIENT.md).
 - [x] به‌روزرسانی مستندات، ADR T20، traceable test evidence و handoff.
 - [x] تایید مالک و پیاده‌سازی B07-01؛ shared IAM/context/session برای پنج کلاینت، حفظ demo و Expo npm مستقل؛ [شواهد](B07-01-IAM-CLIENTS.md).
-- [ ] تکمیل گیت دستی B07-01: دستگاه/Expo native و launcher dev، بررسی CI remote؛ سپس تایید مالک برای B07-02 schedule/CARE.
+- [ ] تکمیل گیت دستی B07-01: دستگاه/Expo native و launcher dev، بررسی CI remote؛ این گیت همچنان باز است؛ مالک اجرای محلی B07-02 را تایید کرد.
+- [x] B07-02: اتصال core SCH/CARE در پنل synthetic، M022 و ۱۵۳ عملیات؛ [شواهد و حدود](B07-02-SCHEDULE-CARE-CLIENTS.md).
+- [ ] بازبینی نتایج B07-02 و گیت‌های دستی؛ تایید مالک برای B07-03 COM/FIN/OPS.
 
 **شرط خروج B06:** API و worker local عملیاتی با داده مصنوعی، migrations executable از صفر و upgrade، authorization default deny + race/rollback/ledger constraints و coverage مستند P0، OpenAPI/client تولیدشده، no real data/provider/deployment؛ موارد P1 و policyهای باز منع، ثبت نتیجه واقعی تست‌ها. اگر محیط PG واقعی یا dependency access موجود نیست، blocker مشخص و از ادعای اجرای موفق پرهیز شود.
 
 ## ۶. مراحل پس از آن
 
 B06: تمام مراحل core تا 07 در حدود synthetic اجرایی و آزمون شدند. ابتدا [B06-07 قرارداد و کلاینت](B06-07-CONTRACT-CLIENT.md) و [runtime-parity](contracts/runtime-parity.json)، سپس اسناد دامنه و policy مرتبط با هر slice.
-B07: پیاده‌سازی B07-01 در [IAM مشترک](B07-01-IAM-CLIENTS.md)؛ ۸ آزمون مستقل، ۷۱ PG/backend/browser و ۳ web smoke پاس، Metro دو Android و Expo web export موفق. device native و launcher dev/CI remote هنوز گیت باز. پس از تکمیل گیت و تایید مالک اتصال تدریجی schedule/CARE، COM/FIN/OPS، regression و حفظ طراحی. هیچ اتصال production یا عملیات واقعی.
+B07: پیاده‌سازی B07-01 در [IAM مشترک](B07-01-IAM-CLIENTS.md)؛ ۸ آزمون مستقل، ۷۱ PG/backend/browser و ۳ web smoke پاس، Metro دو Android و Expo web export موفق. device native و launcher dev/CI remote هنوز گیت باز. B07-02 با تایید مالک core schedule/CARE را در پنل مجزا اجرا کرد؛ [سند جاری](B07-02-SCHEDULE-CARE-CLIENTS.md). پس از بازبینی و تایید مالک B07-03 COM/FIN/OPS؛ تکمیل parity صفحات و regression پیش از انتشار. هیچ اتصال production یا عملیات واقعی.
 B08: آزمون یکپارچه، امنیت، عملیات، بازیابی، پایلوت کنترل‌شده پس از رفع گیت‌های انتشار.
 
 ## ۷. موارد باز و توقف‌گاه

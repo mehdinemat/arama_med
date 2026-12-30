@@ -1,0 +1,190 @@
+// B07-02: bounded, context-scoped synthetic projections. No demo storage or optimistic writes.
+import {ApiError, type AramaClient, type Result, type CallOptions} from '../../api-client/src/index'
+export type Context=Result<'contexts'>['items'][number]
+type Item<K extends 'sites'|'records'|'agenda'|'bookingRequests'|'services'|'providers'|'recordCases'|'caseDrafts'|'plans'|'planOccurrences'|'exerciseList'|'goals'|'notes'|'patientBookingOptions'|'scheduleShifts'|'scheduleBlocks'>=Result<K>['items'][number]
+type DateRange={from:string;to:string}
+type Duration=30|45|60|90
+type Outcome=CallOptions<'outcomeReport'>['body']['result']
+type Slot=CallOptions<'scheduleBook'>['body']['slot']
+type Window={startsAt:string;endsAt:string}
+type Preview={site:Item<'sites'>;recordId:string;serviceId:string;practitionerId:string;duration:Duration;windows:Window[];purpose:'book'|'reschedule'|'approve';targetId?:string;targetRevision?:string}
+export type DomainState={
+  range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
+  agenda?:Item<'agenda'>[];requests?:Item<'bookingRequests'>[];services?:Item<'services'>[];service?:Item<'services'>;providers?:Item<'providers'>[];
+  bookingOptions?:Item<'patientBookingOptions'>[];preview?:Preview;shifts?:Item<'scheduleShifts'>[];blocks?:Item<'scheduleBlocks'>[];
+  cases?:Item<'recordCases'>[];careCase?:Item<'recordCases'>;exercises?:Item<'exerciseList'>[];goals?:Item<'goals'>[];
+  drafts?:Item<'caseDrafts'>[];draft?:Result<'planDraft'>;plans?:Item<'plans'>[];plan?:Result<'planPublished'>;occurrences?:Item<'planOccurrences'>[];
+  progress?:Result<'progress'>;notes?:Item<'notes'>[];receipt?:string;
+}
+export type ReadIntent=
+ |{kind:'agenda'|'occurrences'|'progress';range:DateRange}
+ |{kind:'requests'|'sites'|'services'|'providers'|'bookingOptions'|'cases'|'goals'|'exercises'|'drafts'|'plans'|'notes'|'shifts'|'blocks'}
+ |{kind:'records';q?:string}
+ |{kind:'site'|'record'|'service'|'case'|'draft'|'plan';id:string}
+ |{kind:'ownRecord'}
+ |{kind:'preview';purpose:'book'|'reschedule'|'approve';practitionerId?:string;targetId?:string;range:DateRange;duration:Duration}
+export type Mutation=
+ |{kind:'createRecord';name:string;ageMonths?:number;ageAsOf?:string}
+ |{kind:'updateRecord';name:string}
+ |{kind:'createCase';category:string}
+ |{kind:'book'|'reschedule'|'approveSlot';startsAt:string}
+ |{kind:'confirm'|'cancel'|'arrival'|'clinicalStart'|'clinicalComplete';id:string}
+ |{kind:'newRequest';optionId:string;window:Window}
+ |{kind:'changeRequest';id:string;change:'reschedule'|'cancel';window?:Window}
+ |{kind:'withdraw'|'reject'|'approveCancel';id:string}
+ |{kind:'exercise';title:string;instructions:string;category:string;repetitions:number}
+ |{kind:'goal';title:string;target:string}
+ |{kind:'goalChange';id:string;state:'active'|'achieved'|'ended'}
+ |{kind:'draftCreate'|'draftPatch';title:string;effectiveFrom:string;effectiveTo:string;exerciseVersionId:string;weekdays:number[];repetitions:number}
+ |{kind:'publish';effectiveFrom:string}
+ |{kind:'discard'}
+ |{kind:'report'|'amend';id:string;result:Outcome;feedback?:string;reason?:string}
+ |{kind:'note';body:string}
+ |{kind:'reviseNote';id:string;body:string;reason:string}
+const patient=(c:Context)=>c.role==='P'||c.role==='G'
+const staff=(c:Context)=>c.role==='T'||c.role==='R'||c.role==='M'
+const therapist=(c:Context)=>c.role==='T'
+function need<T>(value:T|undefined|null):T{if(value===undefined||value===null)throw new ApiError('invalid_input');return value}
+function permit(ok:boolean){if(!ok)throw new ApiError('http',403)}
+function checked<T extends {id:string}>(items:T[]|undefined,id:string):T{return need(items?.find(x=>x.id===id))}
+function days(range:DateRange){
+ const a=Date.parse(range.from),b=Date.parse(range.to)
+ if(!/^\d{4}-\d\d-\d\d$/.test(range.from)||!/^\d{4}-\d\d-\d\d$/.test(range.to)||!Number.isFinite(a)||!Number.isFinite(b)||new Date(a).toISOString().slice(0,10)!==range.from||new Date(b).toISOString().slice(0,10)!==range.to||b<a||b-a>30*86400000)throw new ApiError('invalid_input')
+ return {...range}
+}
+async function pages<T>(next:(q:{limit:number;cursor?:string})=>Promise<{items:T[];nextCursor?:string}>):Promise<T[]>{
+ const items:T[]=[];let cursor:string|undefined;const seen=new Set<string>()
+ for(let i=0;i<10;i++){
+  const data=await next({limit:50,...(cursor?{cursor}:{})});items.push(...data.items)
+  if(!data.nextCursor)return items
+  if(seen.has(data.nextCursor))throw new ApiError('invalid_response')
+  seen.add(data.nextCursor);cursor=data.nextCursor
+ }
+ throw new ApiError('http',422,'limit_exceeded')
+}
+function recordId(c:Context,d:DomainState){return patient(c)?need(c.recordId):need(d.record).id}
+function siteId(d:DomainState){return need(d.site).id}
+function caseId(d:DomainState){return need(d.careCase).id}
+function cleanRecord(d:DomainState,record:Result<'record'>):DomainState{
+ return {...d,record,cases:undefined,careCase:undefined,goals:undefined,drafts:undefined,draft:undefined,plans:undefined,plan:undefined,occurrences:undefined,progress:undefined,notes:undefined,preview:undefined,receipt:undefined}
+}
+function cleanCase(d:DomainState,careCase:Item<'recordCases'>):DomainState{
+ return {...d,careCase,goals:undefined,drafts:undefined,draft:undefined,notes:undefined,receipt:undefined}
+}
+function slotFrom(window:Window,preview:Preview):Slot{
+ // Never assume the browser/device timezone; use the server site timezone and exact offered instant.
+ const start=new Date(window.startsAt)
+ if(!Number.isFinite(start.valueOf())||Date.parse(window.endsAt)-start.valueOf()!==preview.duration*60000)throw new ApiError('invalid_response')
+ let parts:Intl.DateTimeFormatPart[]
+ try{parts=new Intl.DateTimeFormat('en-GB',{timeZone:preview.site.timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(start)}catch{throw new ApiError('invalid_input')}
+ const get=(type:string)=>need(parts.find(p=>p.type===type)).value
+ return {localDate:get('year')+'-'+get('month')+'-'+get('day'),localTime:get('hour')+':'+get('minute'),timezone:preview.site.timezone,startsAt:window.startsAt,durationMinutes:preview.duration}
+}
+export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadIntent):Promise<DomainState>{
+ const contextId=c.id
+ permit(patient(c)||staff(c))
+ switch(i.kind){
+  case 'agenda':{const range=days(i.range);return {...d,range,agenda:await pages(q=>api.call('agenda',{contextId,query:{...range,...q}})),preview:undefined}}
+  case 'requests':return {...d,requests:await pages(q=>api.call('bookingRequests',{contextId,query:q})),preview:undefined}
+  case 'sites':permit(staff(c));return {...d,sites:await pages(q=>api.call('sites',{contextId,id:need(c.workspaceId),query:q}))}
+  case 'site':{permit(staff(c));const site=checked(d.sites,i.id);return {range:d.range,sites:d.sites,site,agenda:d.agenda,requests:d.requests}}
+  case 'records':permit(staff(c));return {...d,records:await pages(q=>api.call('records',{contextId,id:siteId(d),query:{...q,...(i.q?{q:i.q}:{})}}))}
+  case 'record':permit(staff(c));checked(d.records,i.id);return cleanRecord(d,await api.call('record',{contextId,id:i.id}))
+  case 'ownRecord':permit(patient(c));return cleanRecord(d,await api.call('record',{contextId,id:need(c.recordId)}))
+  case 'services':permit(staff(c));return {...d,services:await pages(q=>api.call('services',{contextId,id:siteId(d),query:q})),service:undefined,providers:undefined,preview:undefined}
+  case 'service':permit(staff(c));return {...d,service:checked(d.services,i.id),providers:undefined,preview:undefined}
+  case 'providers':permit(staff(c));return {...d,providers:await pages(q=>api.call('providers',{contextId,id:need(d.service).id,query:q})),preview:undefined}
+  case 'bookingOptions':permit(patient(c));return {...d,bookingOptions:await pages(q=>api.call('patientBookingOptions',{contextId,query:q}))}
+  case 'shifts':permit(staff(c));return {...d,shifts:await pages(q=>api.call('scheduleShifts',{contextId,id:siteId(d),query:q}))}
+  case 'blocks':permit(therapist(c));return {...d,blocks:await pages(q=>api.call('scheduleBlocks',{contextId,query:q}))}
+  case 'preview':{
+    permit(staff(c));const range=days(i.range),duration=i.duration
+    let site:Item<'sites'>,recordId:string,serviceId:string,practitionerId:string,targetId:string|undefined,targetRevision:string|undefined
+    if(i.purpose==='book'){
+      site=need(d.site);recordId=need(d.record).id;const svc=need(d.service);serviceId=svc.id
+      const provider=need(d.providers?.find(p=>p.practitionerId===i.practitionerId&&p.serviceId===serviceId&&p.siteId===site.id&&!p.revokedAt));practitionerId=provider.practitionerId
+      permit(svc.durationsMinutes.includes(duration))
+    }else if(i.purpose==='reschedule'){
+      const a=checked(d.agenda,need(i.targetId));site=a.site;recordId=a.recordId;serviceId=a.service.id;practitionerId=a.practitioner.id;targetId=a.id;targetRevision=a.revision
+      permit((Date.parse(a.endsAt)-Date.parse(a.startsAt))/60000===duration)
+    }else{
+      const r=checked(d.requests,need(i.targetId));permit(r.state==='pending'&&!r.isDue&&r.kind!=='cancel')
+      site=checked(d.sites,r.siteId);recordId=r.recordId;serviceId=need(r.serviceId);targetId=r.id;targetRevision=r.revision
+      if(r.kind==='reschedule'){const a=checked(d.agenda,need(r.appointmentId));practitionerId=a.practitioner.id;permit((Date.parse(a.endsAt)-Date.parse(a.startsAt))/60000===duration)}
+      else {const provider=need(d.providers?.find(p=>p.practitionerId===i.practitionerId&&p.serviceId===serviceId&&p.siteId===site.id&&!p.revokedAt));practitionerId=provider.practitionerId;permit(need(d.service).id===serviceId&&need(d.service).durationsMinutes.includes(duration))}
+    }
+    const v=await api.call('schedulePreview',{contextId,body:{siteId:site.id,recordId,serviceId,practitionerId,durationMinutes:duration,...range}})
+    const windows=i.purpose==='approve'?v.windows.filter(w=>checked(d.requests,need(targetId)).desiredWindows.some(r=>Date.parse(w.startsAt)>=Date.parse(r.startsAt)&&Date.parse(w.endsAt)<=Date.parse(r.endsAt))):v.windows
+    return {...d,preview:{site,recordId,serviceId,practitionerId,duration,windows,purpose:i.purpose,targetId,targetRevision}}
+  }
+  case 'cases':permit(therapist(c));return {...d,cases:await pages(q=>api.call('recordCases',{contextId,id:recordId(c,d),query:q})),careCase:undefined,goals:undefined,drafts:undefined,draft:undefined,notes:undefined}
+  case 'case':permit(therapist(c));checked(d.cases,i.id);return cleanCase(d,(await api.call('readCase',{contextId,id:i.id})).case)
+  case 'goals':permit(therapist(c));return {...d,goals:await pages(q=>api.call('goals',{contextId,id:caseId(d),query:q}))}
+  case 'exercises':permit(therapist(c));return {...d,exercises:await pages(q=>api.call('exerciseList',{contextId,query:q}))}
+  case 'drafts':permit(therapist(c));return {...d,drafts:await pages(q=>api.call('caseDrafts',{contextId,id:caseId(d),query:q})),draft:undefined}
+  case 'draft':permit(therapist(c));checked(d.drafts,i.id);return {...d,draft:await api.call('planDraft',{contextId,id:i.id})}
+  case 'plans':permit(patient(c)||therapist(c));return {...d,plans:await pages(q=>api.call('plans',{contextId,id:recordId(c,d),query:q})),plan:undefined,occurrences:undefined}
+  case 'plan':permit(patient(c)||therapist(c));checked(d.plans,i.id);return {...d,plan:await api.call('planPublished',{contextId,id:i.id}),occurrences:undefined}
+  case 'occurrences':{permit(patient(c)||therapist(c));const range=days(i.range);return {...d,range,occurrences:await pages(q=>api.call('planOccurrences',{contextId,id:need(d.plan).id,query:{...range,...q}}))}}
+  case 'progress':{permit(patient(c)||therapist(c));const range=days(i.range);return {...d,range,progress:await api.call('progress',{contextId,id:recordId(c,d),query:range})}}
+  case 'notes':permit(therapist(c));return {...d,notes:await pages(q=>api.call('notes',{contextId,id:caseId(d),query:q}))}
+  default:throw new ApiError('invalid_input')
+ }
+}
+// Prepare synchronously from server-returned selections/revisions; freeze exact intent in the
+// session's pending command closure. No new key on retry, no optimistic projection changes.
+export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClient,key:string)=>Promise<DomainState>{
+ const contextId=c.id
+ const done=(patch:Partial<DomainState>,receipt:string):DomainState=>({...d,preview:undefined,...patch,receipt})
+ permit(patient(c)||staff(c))
+ switch(i.kind){
+  case 'createRecord':{permit(staff(c));const id=siteId(d),body={displayName:i.name,...(i.ageMonths!==undefined?{reportedAgeMonths:i.ageMonths,ageAsOf:need(i.ageAsOf)}:{})};return async(api,key)=>({...cleanRecord(d,await api.call('createRecord',{contextId,id,idempotencyKey:key,body})),records:undefined,receipt:'پرونده از سرور ایجاد شد.'})}
+  case 'updateRecord':{permit(staff(c));const r=need(d.record),body={displayName:i.name};return async(api,key)=>({...cleanRecord(d,await api.call('updateRecord',{contextId,id:r.id,revision:r.revision,idempotencyKey:key,body})),records:undefined,receipt:'پرونده به‌روزرسانی شد.'})}
+  case 'createCase':{permit(therapist(c));const id=recordId(c,d),body={category:i.category};return async(api,key)=>{const result=await api.call('createCase',{contextId,id,idempotencyKey:key,body});return done({cases:undefined,careCase:result.state==='active'?result:undefined,goals:undefined,drafts:undefined,draft:undefined,notes:undefined},'پرونده درمانی: '+result.state+' — '+result.id)}}
+  case 'book':case 'reschedule':case 'approveSlot':{
+    permit(staff(c));const p=need(d.preview),purpose=i.kind==='approveSlot'?'approve':i.kind;permit(p.purpose===purpose)
+    const slot=slotFrom(need(p.windows.find(w=>w.startsAt===i.startsAt)),p)
+    return async(api,key)=>{
+      if(i.kind==='book')await api.call('scheduleBook',{contextId,idempotencyKey:key,body:{siteId:p.site.id,recordId:p.recordId,serviceId:p.serviceId,practitionerId:p.practitionerId,slot}})
+      else if(i.kind==='reschedule')await api.call('scheduleReschedule',{contextId,id:need(p.targetId),revision:need(p.targetRevision),idempotencyKey:key,body:{slot,scope:'one'}})
+      else {const r=checked(d.requests,need(p.targetId));await api.call('decideBooking',{contextId,id:r.id,revision:r.revision,idempotencyKey:key,body:{decision:'approve',slot,...(r.kind==='new'?{practitionerId:p.practitionerId}:{})}})}
+      return done({agenda:undefined,requests:undefined},'تغییر نوبت توسط سرور تأیید شد؛ تقویم را دوباره دریافت کنید.')
+    }
+  }
+  case 'confirm':case 'cancel':case 'arrival':case 'clinicalStart':case 'clinicalComplete':{
+    permit(i.kind==='clinicalStart'||i.kind==='clinicalComplete'?therapist(c):staff(c))
+    const a=checked(d.agenda,i.id),base={contextId,id:a.id,revision:a.revision}
+    const cid=i.kind==='clinicalStart'?need(d.careCase):undefined
+    if(cid)permit(cid.recordId===a.recordId&&cid.state==='active')
+    return async(api,key)=>{
+      const opt={...base,idempotencyKey:key}
+      if(i.kind==='confirm')await api.call('scheduleConfirm',{...opt,body:{}})
+      else if(i.kind==='cancel')await api.call('scheduleCancel',{...opt,body:{scope:'one',reason:'other'}})
+      else if(i.kind==='arrival')await api.call('scheduleArrival',{...opt,body:{}})
+      else if(i.kind==='clinicalComplete')await api.call('scheduleClinicalComplete',{...opt,body:{}})
+      else await api.call('scheduleClinicalStart',{...opt,body:{caseId:need(cid).id}})
+      return done({agenda:undefined,requests:undefined},'وضعیت نوبت در سرور تغییر کرد؛ تقویم را دوباره دریافت کنید.')
+    }
+  }
+  case 'newRequest':{permit(patient(c));const option=checked(d.bookingOptions,i.optionId),body={kind:'new' as const,siteId:option.site.id,recordId:need(c.recordId),serviceId:option.service.id,reason:'patient_request' as const,desiredWindows:[{...i.window}]};return async(api,key)=>{await api.call('requestBooking',{contextId,idempotencyKey:key,body});return done({requests:undefined},'درخواست ارسال شد؛ نوبت قطعی نیست.')}}
+  case 'changeRequest':{permit(patient(c));const a=checked(d.agenda,i.id);permit(a.recordId===c.recordId);const body={kind:i.change,siteId:a.site.id,recordId:a.recordId,appointmentId:a.id,baseRevision:a.revision,reason:'patient_request' as const,...(i.change==='reschedule'?{desiredWindows:[{...need(i.window)}]}:{})};return async(api,key)=>{await api.call('requestBooking',{contextId,idempotencyKey:key,body});return done({requests:undefined},'درخواست ارسال شد؛ اصل نوبت تا تصمیم سرور ثابت است.')}}
+  case 'withdraw':case 'reject':case 'approveCancel':{
+    permit(i.kind==='withdraw'?patient(c):staff(c));const r=checked(d.requests,i.id);permit(r.state==='pending'&&!r.isDue)
+    if(i.kind==='approveCancel')permit(r.kind==='cancel')
+    return async(api,key)=>{const opt={contextId,id:r.id,revision:r.revision,idempotencyKey:key};if(i.kind==='withdraw')await api.call('withdrawBooking',{...opt,body:{}});else await api.call('decideBooking',{...opt,body:i.kind==='reject'?{decision:'reject',reason:'other'}:{decision:'approve'}});return done({requests:undefined,agenda:undefined},'تصمیم درخواست در سرور ثبت شد.')}
+  }
+  case 'exercise':{permit(therapist(c));const body={title:i.title,instructions:i.instructions,category:i.category,dose:{repetitions:i.repetitions}};return async(api,key)=>{await api.call('exerciseCreate',{contextId,idempotencyKey:key,body});return done({exercises:undefined},'تمرین ایجاد شد؛ بانک تمرین را تازه کنید.')}}
+  case 'goal':{permit(therapist(c));const id=caseId(d),body={title:i.title,target:i.target};return async(api,key)=>{await api.call('goalCreate',{contextId,id,idempotencyKey:key,body});return done({goals:undefined},'هدف ثبت شد.')}}
+  case 'goalChange':{permit(therapist(c));const goal=checked(d.goals,i.id),body={state:i.state};return async(api,key)=>{await api.call('goalChange',{contextId,id:goal.id,revision:goal.revision,idempotencyKey:key,body});return done({goals:undefined},'وضعیت هدف ثبت شد.')}}
+  case 'draftCreate':case 'draftPatch':{
+    permit(therapist(c));const cc=need(d.careCase),exercise=need(d.exercises?.find(e=>e.versionId===i.exerciseVersionId))
+    const prior=i.kind==='draftPatch'?need(d.draft):undefined;if(prior)permit(prior.caseId===cc.id)
+    const body={title:prior?.title??i.title,effectiveFrom:prior?.effectiveFrom??i.effectiveFrom,effectiveTo:prior?.effectiveTo??i.effectiveTo,timezone:prior?.timezone??need(d.site).timezone,items:[...(prior?.items??[]).map(old=>({exerciseVersionId:old.exerciseVersionId,weekdays:old.weekdays,dose:old.dose,...(old.instructions?{instructions:old.instructions}:{})})),{exerciseVersionId:exercise.versionId,weekdays:[...i.weekdays],dose:{repetitions:i.repetitions}}]}
+    return async(api,key)=>{const draft=prior?await api.call('planPatch',{contextId,id:prior.id,revision:prior.revision,idempotencyKey:key,body}):await api.call('planCreate',{contextId,id:cc.id,idempotencyKey:key,body});return done({draft,drafts:undefined},'پیش‌نویس ذخیره شد؛ منتشر نشده است.')}
+  }
+  case 'publish':case 'discard':{permit(therapist(c));const draft=need(d.draft);return async(api,key)=>{const opt={contextId,id:draft.id,revision:draft.revision,idempotencyKey:key};if(i.kind==='publish')await api.call('planPublish',{...opt,body:{effectiveFrom:i.effectiveFrom}});else await api.call('planDiscard',{...opt,body:{}});return done({draft:undefined,drafts:undefined,plans:undefined,plan:undefined,occurrences:undefined,progress:undefined},i.kind==='publish'?'برنامه از سرور منتشر شد.':'پیش‌نویس حذف شد.')}}
+  case 'report':case 'amend':{permit(patient(c)||therapist(c));const o=checked(d.occurrences,i.id);permit(o.eligible&&(i.kind==='report'?!o.outcome:!!o.outcome));const body={result:i.result,...(i.feedback?{feedback:i.feedback}:{})};return async(api,key)=>{const opt={contextId,id:o.id,revision:o.revision,idempotencyKey:key};if(i.kind==='report')await api.call('outcomeReport',{...opt,body});else await api.call('outcomeAmend',{...opt,body:{...body,reason:need(i.reason)}});return done({occurrences:undefined,progress:undefined},'نتیجه تمرین از سرور ثبت شد.')}}
+  case 'note':{permit(therapist(c));const id=caseId(d),body={body:i.body};return async(api,key)=>{await api.call('noteCreate',{contextId,id,idempotencyKey:key,body});return done({notes:undefined},'یادداشت خصوصی ثبت شد.')}}
+  case 'reviseNote':{permit(therapist(c));const note=d.notes?.find(n=>n.kind==='clinical'&&n.id===i.id);if(!note||note.kind!=='clinical')throw new ApiError('invalid_input');const body={body:i.body,reason:i.reason};return async(api,key)=>{await api.call('noteRevise',{contextId,id:note.id,revision:note.revision,idempotencyKey:key,body});return done({notes:undefined},'نسخه جدید یادداشت ثبت شد.')}}
+ }
+}
