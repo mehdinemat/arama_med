@@ -10,7 +10,7 @@ try{
     const clinic=app==='clinic'
     const html=await readFile(clinic?resolve(clinicDir,'index.html'):new URL('../../../apps/'+app+'/dist/Arama'+(app==='patient'?'-Patient':'')+'.html',import.meta.url),'utf8')
     const ctx=await browser.newContext({serviceWorkers:'block'})
-    const page=await ctx.newPage();let logged=false,requests=0,mutations=0,checkoutMutations=0,comMutations=0
+    const page=await ctx.newPage();let logged=false,requests=0,mutations=0,checkoutMutations=0,comMutations=0,showSecond=false
     const site={id:id(5),revision:'1',name:'Synthetic site',timezone:'Asia/Tehran',locationType:'physical'}
     const service={id:id(6),name:'Synthetic service',modality:'in_person',durationsMinutes:[45]}
     const practitioner={id:id(7),displayName:'Synthetic practitioner',profession:'occupational_therapy',specialties:[],revision:'1'}
@@ -38,8 +38,13 @@ try{
       else if(path.endsWith('/contexts'))value={items:[{id:id(3),role,label:'Fixture allowed',workspaceId:id(10),...(role==='P'?{recordId:id(9)}:{siteId:id(5)})},{id:id(4),role:other,label:'Fixture forbidden'}]}
       else if(path==='/v1/agenda'){
         assert.equal(r.request().headers()['x-context-id'],id(3))
-        value={items:[appointment]}
+        value={items:[appointment,...(showSecond?[{...appointment,id:id(81),service:{...service,name:'Other fixture service'}}]:[])]}
       }
+      else if(path==='/v1/booking-requests'&&r.request().method()==='GET')value={items:[]}
+      else if(path.endsWith('/plans')){assert.equal(role,'P');value={items:[]}}
+      else if(path.endsWith('/followups')){assert.equal(role,'T');value={items:[]}}
+      else if(path.endsWith('/sites')){assert.notEqual(role,'P');value={items:[site]}}
+      else if(path.endsWith('/records/'+id(9))){assert.notEqual(role,'P');value={id:id(9),revision:'1',displayName:'Synthetic linked record',state:'active'}}
       else if(path==='/v1/booking-requests'&&r.request().method()==='POST'){
         assert.equal(role,'P');assert.equal(r.request().headers()['x-context-id'],id(3));assert(r.request().headers()['idempotency-key'])
         const body=r.request().postDataJSON();assert.equal(body.kind,'cancel');assert.equal(body.baseRevision,'2');assert.equal(body.recordId,id(9))
@@ -88,9 +93,34 @@ try{
     const allowed=page.getByRole('button',{name:/Fixture allowed/})
     await allowed.click();await (clinic?page.getByText('محیط انتخاب‌شده',{exact:true}):page.getByRole('heading',{name:'محیط انتخاب‌شده'})).waitFor()
     assert.equal(await page.getByText('Fixture forbidden',{exact:false}).count(),0)
+    await page.getByRole('button',{name:'دریافت خلاصه امروز'}).click()
+    await page.getByText(/خلاصه سرور · نوبت‌ها در بازه/).waitFor()
+    assert.equal(await page.getByText('نوبت‌های بازه',{exact:true}).count(),1)
+    assert.equal(await page.getByText('برنامه‌های قابل مشاهده',{exact:true}).count(),role==='P'?1:0)
+    assert.equal(await page.getByText('پیگیری‌های باز',{exact:true}).count(),role==='T'?1:0)
     await page.getByRole('button',{name:'دریافت تقویم'}).click()
     await page.getByText(/نوبت Synthetic service/).waitFor()
     assert.equal(await page.getByText('Fixture patient record label',{exact:false}).count(),role==='P'?0:1)
+    if(role!=='P'){
+      await page.getByRole('button',{name:'پرونده مراجع',exact:true}).click()
+      await page.getByText('پرونده: Synthetic linked record',{exact:true}).waitFor()
+      if(clinic)assert.equal(await page.getByRole('button',{name:'پرونده‌های درمانی مجاز'}).count(),0)
+      await page.getByRole('button',{name:'نوبت‌ها',exact:true}).click()
+      await page.getByText(/نوبت Synthetic service/).waitFor()
+    }else assert.equal(await page.getByRole('button',{name:'پرونده مراجع'}).count(),0)
+    if(role==='P'){
+      showSecond=true
+      await page.getByRole('button',{name:'دریافت تقویم'}).click()
+      const first=page.getByText(/نوبت Synthetic service/).locator('..')
+      const second=page.getByText(/نوبت Other fixture service/).locator('..')
+      await second.waitFor()
+      await first.getByLabel('شروع زمان پیشنهادی ISO با منطقه زمانی').fill('2027-01-04T09:00:00+03:30')
+      assert.equal(await second.getByLabel('شروع زمان پیشنهادی ISO با منطقه زمانی').inputValue(),'')
+      showSecond=false
+      await page.getByRole('button',{name:'دریافت تقویم'}).click()
+      await first.waitFor()
+      await second.waitFor({state:'detached'})
+    }
     // The real browser offline/online events must hide all scoped data and not dispatch writes.
     const beforeOffline=requests
     await ctx.setOffline(true)

@@ -182,9 +182,9 @@ try{
   const browser=await chromium.launch({executablePath:process.env.ARAMA_TEST_BROWSER_BINARY||undefined,headless:true,args:['--disable-background-networking']})
   try{
    for(const [app,recipient,label,expected,forbidden] of [
-    ['patient','fixture-dev-clinic-patient','Synthetic clinic patient','Synthetic clinic session','Synthetic private session'],
-    ['patient','fixture-dev-private-patient','Synthetic private patient','Synthetic private session','Synthetic clinic session'],
     ['therapist','fixture-dev-therapist','Synthetic therapist','Synthetic private session','Synthetic clinic session'],
+    ['patient','fixture-dev-private-patient','Synthetic private patient','Synthetic private session','Synthetic clinic session'],
+    ['patient','fixture-dev-clinic-patient','Synthetic clinic patient','Synthetic clinic session','Synthetic private session'],
     ['clinic','fixture-dev-clinic','Synthetic clinic manager','Synthetic clinic session','Synthetic private session']
    ]){
     const ctx=await browser.newContext({ignoreHTTPSErrors:true,serviceWorkers:'block'})
@@ -200,6 +200,10 @@ try{
     // Patient contexts are labeled by their record; staff contexts by workspace.
     const select=page.getByRole('button',{name:selector}).first()
     await select.click()
+    await page.getByRole('button',{name:'دریافت خلاصه امروز'}).click()
+    await page.getByText(/خلاصه سرور · نوبت‌ها در بازه/).waitFor()
+    const metric=page.getByText('نوبت‌های بازه',{exact:true}).locator('..')
+    await metric.getByText('1',{exact:true}).waitFor()
     await page.getByRole('button',{name:'دریافت تقویم'}).click()
     await page.getByText(new RegExp('نوبت '+expected)).waitFor()
     assert.equal(await page.getByText(new RegExp('نوبت '+forbidden)).count(),0)
@@ -248,10 +252,51 @@ try{
      await page.getByRole('button',{name:'رسیدهای آنلاین آزمایشی'}).click()
      await page.getByText(/رسید آنلاین نمونه/).waitFor()
      assert.equal(await page.getByText(/رسید آنلاین نمونه/).count(),1)
+     await page.getByRole('button',{name:'برنامه و تمرین',exact:true}).click()
+     await page.getByRole('button',{name:'برنامه‌های منتشرشده',exact:true}).click()
+     if(recipient==='fixture-dev-private-patient'){
+      await page.getByRole('button',{name:/Synthetic connected plan/}).click()
+      await page.getByText('برنامه: Synthetic connected plan',{exact:true}).waitFor()
+      const localToday=new Date(Date.now()+3.5*3600000).toISOString().slice(0,10)
+      await page.getByLabel('از تاریخ YYYY-MM-DD').fill(localToday)
+      await page.getByRole('button',{name:'دریافت تمرین‌های این بازه'}).click()
+      await page.getByText(/Synthetic connected exercise ·/).first().waitFor()
+      // Only the local current-day occurrence has write controls.
+      await page.getByRole('button',{name:'ثبت: مستقل',exact:true}).click()
+      await page.getByText('نتیجه تمرین از سرور ثبت شد.',{exact:true}).waitFor()
+      await page.getByRole('button',{name:'دریافت تمرین‌های این بازه'}).click()
+      await page.getByText(/نتیجه: مستقل/).waitFor()
+      await page.getByRole('button',{name:'روند پیشرفت',exact:true}).click()
+      await page.getByRole('button',{name:'خلاصه پیشرفت'}).click()
+      await page.getByText(/گزارش‌شده: 1/).waitFor()
+     }else await page.getByText('برنامه منتشرشده‌ای وجود ندارد.',{exact:true}).waitFor()
+
     }else if(app==='therapist'){
      await page.getByRole('button',{name:'تأیید نوبت',exact:true}).click()
      await recoverAfterReload()
      await page.getByText(/تأیید شده/).first().waitFor()
+     await page.getByRole('button',{name:'پرونده مراجع',exact:true}).click()
+     await page.getByText('پرونده: Synthetic private patient',{exact:true}).waitFor()
+     await page.getByRole('button',{name:'پرونده‌های درمانی مجاز',exact:true}).click()
+     await page.getByRole('button',{name:/Synthetic OT ·/}).click()
+     await page.getByRole('button',{name:'بانک تمرین',exact:true}).click()
+     await page.getByLabel('عنوان تمرین').fill('Synthetic connected exercise')
+     await page.getByLabel('دسته تمرین').fill('OT')
+     await page.getByLabel('دستور تمرین آزمایشی').fill('Synthetic placeholder instruction')
+     await page.getByRole('button',{name:'ثبت تمرین',exact:true}).click()
+     await page.getByText('تمرین ایجاد شد؛ بانک تمرین را تازه کنید.',{exact:true}).waitFor()
+     await page.getByRole('button',{name:'بانک تمرین',exact:true}).click()
+     const localToday=new Date(Date.now()+3.5*3600000).toISOString().slice(0,10)
+     const end=new Date(Date.parse(localToday+'T00:00:00Z')+2*86400000).toISOString().slice(0,10)
+     await page.getByLabel('عنوان برنامه').fill('Synthetic connected plan')
+     await page.getByLabel('شروع برنامه YYYY-MM-DD').fill(localToday)
+     await page.getByLabel('پایان برنامه YYYY-MM-DD').fill(end)
+     await page.getByLabel('روزها ISO: 1 دوشنبه تا 7 یکشنبه، با کاما').fill('1,2,3,4,5,6,7')
+     await page.getByRole('button',{name:'ساخت برنامه با Synthetic connected exercise',exact:true}).click()
+     await page.getByText('پیش‌نویس ذخیره شد؛ منتشر نشده است.',{exact:true}).waitFor()
+     await page.getByLabel('تاریخ موثر انتشار YYYY-MM-DD').fill(localToday)
+     await page.getByRole('button',{name:'انتشار برنامه در سرور',exact:true}).click()
+     await page.getByText('برنامه از سرور منتشر شد.',{exact:true}).waitFor()
      await page.getByRole('button',{name:/Synthetic clinic —/}).click()
      await page.getByRole('button',{name:'دریافت تقویم'}).click()
      await page.getByText(/نوبت Synthetic clinic session/).waitFor()
@@ -260,6 +305,15 @@ try{
      await page.getByRole('button',{name:'تأیید نوبت',exact:true}).click()
      await recoverAfterReload()
      await page.getByText(/تأیید شده/).first().waitFor()
+     await page.getByRole('button',{name:'پرونده مراجع',exact:true}).click()
+     await page.getByText('پرونده: Synthetic clinic patient',{exact:true}).waitFor()
+     assert.equal(await page.getByRole('button',{name:'پرونده‌های درمانی مجاز'}).count(),0)
+     await page.getByRole('button',{name:'مراجعان این شعبه',exact:true}).click()
+     await page.getByRole('button',{name:'Synthetic clinic patient',exact:true}).waitFor()
+     assert.equal(await page.getByRole('button',{name:'Synthetic private patient',exact:true}).count(),0)
+     await page.getByRole('button',{name:'صندوق و پرداخت',exact:true}).click()
+     await page.getByRole('button',{name:'خلاصه دریافتی',exact:true}).click()
+     await page.getByText('جمع دریافتی و بازپرداخت نمونه',{exact:true}).waitFor()
     }
     await page.getByRole('button',{name:'خروج',exact:true}).click()
     await page.getByLabel('شناسه آزمایشی').waitFor()

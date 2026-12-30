@@ -274,13 +274,13 @@ export class SessionController {
   private stillScope(scope:Scope){return !this.offline&&sameScope(scope,this.scope())&&!(this.options.kind==='web'&&this.options.logoutFence.get())}
   domainRead=(intent:ReadIntent)=>this.exclusive(async()=>{
     const scope=this.scope();if(!scope)return
-    const before=this.state,domain=before.domain??{}
+    const before=this.state,domain=before.domain??{},generation=this.generation
     this.set({domain:undefined})
     let validated=false
     try{
       await this.identity(before);if(!this.stillScope(scope))return
       validated=true
-      const result=await readDomain(this.client,scope.context,domain,intent)
+      const result=await readDomain(this.client,scope.context,domain,intent,()=>{this.assertConnection(generation);if(!this.stillScope(scope))throw new ApiError('transport')})
       if(this.stillScope(scope))this.set({domain:result})
     }catch(e){if(!validated||unauthorized(e))this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()});else this.set({domain:undefined});throw e}
   })

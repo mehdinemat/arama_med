@@ -43,23 +43,29 @@ export function useFields(){
   const [inviteToken,setInviteToken]=useState('')
   return {recipient,setRecipient,otp,setOtp,name,setName,timezone,setTimezone,onboardingId,setOnboardingId,inviteId,setInviteId,inviteToken,setInviteToken}
 }
+// Same tuple used by the controller; no persisted route or form state.
+export const scopeKey=s=>s.phase==='connected'&&s.account&&s.selected?JSON.stringify([s.account.id,s.selected.id,s.selected.role,s.selected.workspaceId,s.selected.siteId,s.selected.recordId]):''
+export function workflowChoices(role){
+ if(!role)return []
+ const patient=['P','G'].includes(role),therapist=role==='T',clinic=['R','M','F'].includes(role),financial=role==='F'
+ return [
+  {id:'home',label:'امروز'},
+  ...(!financial?[{id:'schedule',label:'نوبت‌ها'},{id:'requests',label:'درخواست‌های نوبت'}]:[]),
+  ...(!patient?[{id:'workspace',label:financial?'شعبه و خدمات':'مراجعان و شعبه'}]:[]),
+  ...(patient||therapist?[{id:'care',label:patient?'برنامه و تمرین':'درمان و تمرین'},{id:'training',label:'تمرین‌ها'},{id:'progress',label:'روند پیشرفت'}]:[]),
+  ...(!financial?[{id:'messages',label:'پیام و اعلان'}]:[]),
+  ...(role!=='G'?[{id:'finance',label:clinic?'صندوق و پرداخت':'پرداخت‌ها'}]:[]),
+  {id:'account',label:patient?'حساب من':'حساب و دعوت'}
+ ]
+}
 export function useWorkflow(s){
-  const scope=s.account&&s.selected?[s.account.id,s.selected.id,s.selected.role,s.selected.workspaceId,s.selected.siteId,s.selected.recordId].join(':'):''
-  const initial=s.selected?.role==='F'?'finance':'schedule'
-  const [entry,setEntry]=useState({scope:'',page:'schedule'})
-  useEffect(()=>{if(scope)setEntry(old=>old.scope===scope?old:{scope,page:initial});else if(!s.busy)setEntry({scope:'',page:'schedule'})},[scope,initial,s.busy])
-  const role=s.selected?.role
-  const choices=role?[
-    ...(role!=='F'?[{id:'schedule',label:'نوبت‌ها'}]:[]),
-    ...(!['P','G'].includes(role)?[{id:'workspace',label:role==='F'?'شعبه و خدمات':'مراجعان و شعبه'}]:[]),
-    ...(['P','G','T'].includes(role)?[{id:'care',label:'درمان و تمرین'}]:[]),
-    ...(role!=='F'?[{id:'messages',label:'پیام و اعلان'}]:[]),
-    ...(role!=='G'?[{id:'finance',label:'پرداخت‌ها'}]:[]),
-    {id:'account',label:'حساب و دعوت'}
-  ]:[]
-  const page=entry.scope===scope&&choices.some(x=>x.id===entry.page)?entry.page:initial
+  const scope=scopeKey(s)
+  const [entry,setEntry]=useState({scope:'',page:'home'})
+  useEffect(()=>{if(scope)setEntry(old=>old.scope===scope?old:{scope,page:'home'});else if(!s.busy)setEntry({scope:'',page:'home'})},[scope,s.busy])
+  const choices=workflowChoices(s.selected?.role)
+  const page=entry.scope===scope&&choices.some(x=>x.id===entry.page)?entry.page:'home'
   const select=id=>{if(scope&&choices.some(x=>x.id===id))setEntry({scope,page:id})}
-  return {choices,page,select}
+  return {choices,page,select,title:choices.find(x=>x.id===page)?.label}
 }
 // Shared, presentation-only action model. Never expose raw access/refresh tokens to the UI.
 export function screen(c,s,f,options,domainFields){

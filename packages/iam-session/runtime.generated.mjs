@@ -14811,7 +14811,7 @@ function caseId(d) {
   return need(d.careCase).id;
 }
 function cleanRecord(d, record) {
-  return { ...d, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, preview: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0, checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
+  return { ...d, home: void 0, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, preview: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0, checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
 }
 function cleanCase(d, careCase) {
   return { ...d, careCase, goals: void 0, drafts: void 0, draft: void 0, notes: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0 };
@@ -14828,9 +14828,42 @@ function slotFrom(window, preview) {
   let get = (type) => need(parts.find((p) => p.type === type)).value;
   return { localDate: get("year") + "-" + get("month") + "-" + get("day"), localTime: get("hour") + ":" + get("minute"), timezone: preview.site.timezone, startsAt: window.startsAt, durationMinutes: preview.duration };
 }
-async function readDomain(api, c, d, i) {
+async function readDomain(api, c, d, i, guard = () => {
+}) {
   let contextId = c.id;
   switch (permit(patient(c) || finance(c)), i.kind) {
+    case "home": {
+      let range = days(i.range), home = { range }, optional = async (get, assign) => {
+        try {
+          guard(), assign(await get()), guard();
+        } catch (e) {
+          if (!(e instanceof ApiError) || ![403, 404].includes(e.status ?? 0)) throw e;
+        }
+      };
+      return c.role === "F" ? await optional(() => pages((q) => (guard(), api.call("sites", { contextId, id: need(c.workspaceId), query: q }))), (xs) => {
+        home.sites = xs.length;
+      }) : (await optional(() => pages((q) => (guard(), api.call("agenda", { contextId, query: { ...range, ...q } }))), (xs) => {
+        home.appointments = xs.length;
+      }), await optional(() => pages((q) => (guard(), api.call("bookingRequests", { contextId, query: q }))), (xs) => {
+        home.pendingRequests = xs.filter((x) => x.state === "pending" && !x.isDue).length;
+      }), await optional(() => pages((q) => (guard(), api.call("notifications", { contextId, query: q }))), (xs) => {
+        home.unread = xs.filter((x) => !x.readAt).length;
+      }), patient(c) && await optional(() => pages((q) => (guard(), api.call("plans", { contextId, id: need(c.recordId), query: q }))), (xs) => {
+        home.plans = xs.length;
+      }), therapist(c) && await optional(() => pages((q) => (guard(), api.call("followups", { contextId, query: q }))), (xs) => {
+        home.followups = xs.filter((x) => x.state === "pending" || x.state === "reviewed").length;
+      }), staff(c) && await optional(() => pages((q) => (guard(), api.call("sites", { contextId, id: need(c.workspaceId), query: q }))), (xs) => {
+        home.sites = xs.length;
+      })), { home };
+    }
+    case "recordFromAgenda": {
+      permit(staff(c));
+      let a = checked(d.agenda, i.id), sites = await pages((q) => (guard(), api.call("sites", { contextId, id: need(c.workspaceId), query: q })));
+      guard();
+      let site = checked(sites, a.site.id), record = await api.call("record", { contextId, id: a.recordId });
+      if (guard(), record.id !== a.recordId) throw new ApiError("invalid_response");
+      return { site, sites, agenda: d.agenda, requests: d.requests, range: d.range, workspaceKind: d.workspaceKind, record };
+    }
     case "agenda": {
       permit(patient(c) || staff(c));
       let range = days(i.range);
@@ -14980,7 +15013,7 @@ async function readDomain(api, c, d, i) {
   }
 }
 function prepareDomain(c, d, i) {
-  let contextId = c.id, done = (patch, receipt) => ({ ...d, preview: void 0, ...patch, receipt });
+  let contextId = c.id, done = (patch, receipt) => ({ ...d, home: void 0, preview: void 0, ...patch, receipt });
   switch (permit(patient(c) || finance(c)), i.kind) {
     case "createRecord": {
       permit(staff(c));
@@ -15444,13 +15477,15 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     __publicField(this, "domainRead", (intent) => this.exclusive(async () => {
       let scope = this.scope();
       if (!scope) return;
-      let before = this.state, domain = before.domain ?? {};
+      let before = this.state, domain = before.domain ?? {}, generation = this.generation;
       this.set({ domain: void 0 });
       let validated = !1;
       try {
         if (await this.identity(before), !this.stillScope(scope)) return;
         validated = !0;
-        let result = await readDomain(this.client, scope.context, domain, intent);
+        let result = await readDomain(this.client, scope.context, domain, intent, () => {
+          if (this.assertConnection(generation), !this.stillScope(scope)) throw new ApiError("transport");
+        });
         this.stillScope(scope) && this.set({ domain: result });
       } catch (e) {
         throw !validated || unauthorized(e) ? this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }) : this.set({ domain: void 0 }), e;

@@ -4,13 +4,14 @@ export type Context=Result<'contexts'>['items'][number]
 type Item<K extends 'sites'|'records'|'agenda'|'bookingRequests'|'services'|'providers'|'recordCases'|'caseDrafts'|'plans'|'planOccurrences'|'exerciseList'|'goals'|'notes'|'patientBookingOptions'|'scheduleShifts'|'scheduleBlocks'|'conversationCases'|'conversations'|'conversationPeers'|'messages'|'notifications'|'notificationPreferences'|'reminders'|'followups'|'checkoutReceipts'|'finChargeReceipts'|'finCashList'|'checkoutList'>=Result<K>['items'][number]
 type CheckoutMode=CallOptions<'checkoutTermsSet'>['body']['mode']
 type DateRange={from:string;to:string}
+type HomeSnapshot={range:DateRange;appointments?:number;pendingRequests?:number;plans?:number;unread?:number;followups?:number;sites?:number}
 type Duration=30|45|60|90
 type Outcome=CallOptions<'outcomeReport'>['body']['result']
 type Slot=CallOptions<'scheduleBook'>['body']['slot']
 type Window={startsAt:string;endsAt:string}
 type Preview={site:Item<'sites'>;recordId:string;serviceId:string;practitionerId:string;duration:Duration;windows:Window[];purpose:'book'|'reschedule'|'approve';targetId?:string;targetRevision?:string}
 export type DomainState={
-  range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
+  home?:HomeSnapshot;range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
   agenda?:Item<'agenda'>[];requests?:Item<'bookingRequests'>[];services?:Item<'services'>[];service?:Item<'services'>;providers?:Item<'providers'>[];
   bookingOptions?:Item<'patientBookingOptions'>[];preview?:Preview;shifts?:Item<'scheduleShifts'>[];blocks?:Item<'scheduleBlocks'>[];
   cases?:Item<'recordCases'>[];careCase?:Item<'recordCases'>;exercises?:Item<'exerciseList'>[];goals?:Item<'goals'>[];
@@ -23,10 +24,10 @@ export type DomainState={
   progress?:Result<'progress'>;notes?:Item<'notes'>[];receipt?:string;
 }
 export type ReadIntent=
- |{kind:'agenda'|'occurrences'|'progress'|'checkoutList'|'checkoutSummary';range:DateRange}
+ |{kind:'home'|'agenda'|'occurrences'|'progress'|'checkoutList'|'checkoutSummary';range:DateRange}
  |{kind:'requests'|'sites'|'services'|'providers'|'bookingOptions'|'cases'|'goals'|'exercises'|'drafts'|'plans'|'notes'|'shifts'|'blocks'}
  |{kind:'records';q?:string}
- |{kind:'site'|'record'|'service'|'case'|'draft'|'plan';id:string}
+ |{kind:'recordFromAgenda'|'site'|'record'|'service'|'case'|'draft'|'plan';id:string}
  |{kind:'ownRecord'}
  |{kind:'financeWorkspace'|'talkCases'|'notifications'|'preferences'|'reminders'|'followups'|'checkoutTerms'}
  |{kind:'talkCase'|'conversation'|'checkout';id:string}
@@ -96,7 +97,7 @@ function recordId(c:Context,d:DomainState){return patient(c)?need(c.recordId):ne
 function siteId(d:DomainState){return need(d.site).id}
 function caseId(d:DomainState){return need(d.careCase).id}
 function cleanRecord(d:DomainState,record:Result<'record'>):DomainState{
- return {...d,record,cases:undefined,careCase:undefined,goals:undefined,drafts:undefined,draft:undefined,plans:undefined,plan:undefined,occurrences:undefined,progress:undefined,notes:undefined,preview:undefined,receipt:undefined,talkCaseId:undefined,conversation:undefined,conversations:undefined,peers:undefined,messages:undefined,checkout:undefined,checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}
+ return {...d,home:undefined,record,cases:undefined,careCase:undefined,goals:undefined,drafts:undefined,draft:undefined,plans:undefined,plan:undefined,occurrences:undefined,progress:undefined,notes:undefined,preview:undefined,receipt:undefined,talkCaseId:undefined,conversation:undefined,conversations:undefined,peers:undefined,messages:undefined,checkout:undefined,checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}
 }
 function cleanCase(d:DomainState,careCase:Item<'recordCases'>):DomainState{
  return {...d,careCase,goals:undefined,drafts:undefined,draft:undefined,notes:undefined,receipt:undefined,talkCaseId:undefined,conversation:undefined,conversations:undefined,peers:undefined,messages:undefined}
@@ -110,10 +111,40 @@ function slotFrom(window:Window,preview:Preview):Slot{
  const get=(type:string)=>need(parts.find(p=>p.type===type)).value
  return {localDate:get('year')+'-'+get('month')+'-'+get('day'),localTime:get('hour')+':'+get('minute'),timezone:preview.site.timezone,startsAt:window.startsAt,durationMinutes:preview.duration}
 }
-export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadIntent):Promise<DomainState>{
+export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadIntent,guard:()=>void=()=>{}):Promise<DomainState>{
  const contextId=c.id
  permit(patient(c)||finance(c))
  switch(i.kind){
+  case 'home':{
+    const range=days(i.range),home:HomeSnapshot={range}
+    // Counts are derived only from complete, authorized bounded server lists.
+    // A missing grant is unavailable, not zero. Transport/contract errors abort the whole read.
+    const optional=async<T>(get:()=>Promise<T>,assign:(x:T)=>void)=>{
+      try{guard();assign(await get());guard()}catch(e){if(!(e instanceof ApiError)||![403,404].includes(e.status??0))throw e}
+    }
+    if(c.role==='F'){
+      await optional(()=>pages(q=>{guard();return api.call('sites',{contextId,id:need(c.workspaceId),query:q})}),xs=>{home.sites=xs.length})
+    }else{
+      await optional(()=>pages(q=>{guard();return api.call('agenda',{contextId,query:{...range,...q}})}),xs=>{home.appointments=xs.length})
+      await optional(()=>pages(q=>{guard();return api.call('bookingRequests',{contextId,query:q})}),xs=>{home.pendingRequests=xs.filter(x=>x.state==='pending'&&!x.isDue).length})
+      await optional(()=>pages(q=>{guard();return api.call('notifications',{contextId,query:q})}),xs=>{home.unread=xs.filter(x=>!x.readAt).length})
+      if(patient(c))await optional(()=>pages(q=>{guard();return api.call('plans',{contextId,id:need(c.recordId),query:q})}),xs=>{home.plans=xs.length})
+      if(therapist(c))await optional(()=>pages(q=>{guard();return api.call('followups',{contextId,query:q})}),xs=>{home.followups=xs.filter(x=>x.state==='pending'||x.state==='reviewed').length})
+      if(staff(c))await optional(()=>pages(q=>{guard();return api.call('sites',{contextId,id:need(c.workspaceId),query:q})}),xs=>{home.sites=xs.length})
+    }
+    return {home}
+  }
+  case 'recordFromAgenda':{
+    permit(staff(c));const a=checked(d.agenda,i.id)
+    // The appointment supplies only a candidate; the current server grant still
+    // authorizes site and record separately. Never reuse the previous record's data.
+    const sites=await pages(q=>{guard();return api.call('sites',{contextId,id:need(c.workspaceId),query:q})})
+    guard()
+    const site=checked(sites,a.site.id)
+    const record=await api.call('record',{contextId,id:a.recordId});guard()
+    if(record.id!==a.recordId)throw new ApiError('invalid_response')
+    return {site,sites,agenda:d.agenda,requests:d.requests,range:d.range,workspaceKind:d.workspaceKind,record}
+  }
   case 'agenda':{permit(patient(c)||staff(c));const range=days(i.range);return {...d,range,agenda:await pages(q=>api.call('agenda',{contextId,query:{...range,...q}})),preview:undefined}}
   case 'requests':permit(patient(c)||staff(c));return {...d,requests:await pages(q=>api.call('bookingRequests',{contextId,query:q})),preview:undefined}
   case 'sites':permit(finance(c));return {...d,sites:await pages(q=>api.call('sites',{contextId,id:need(c.workspaceId),query:q}))}
@@ -186,7 +217,7 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
 // session's pending command closure. No new key on retry, no optimistic projection changes.
 export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClient,key:string)=>Promise<DomainState>{
  const contextId=c.id
- const done=(patch:Partial<DomainState>,receipt:string):DomainState=>({...d,preview:undefined,...patch,receipt})
+ const done=(patch:Partial<DomainState>,receipt:string):DomainState=>({...d,home:undefined,preview:undefined,...patch,receipt})
  permit(patient(c)||finance(c))
  switch(i.kind){
   case 'createRecord':{permit(staff(c));const id=siteId(d),body={displayName:i.name,...(i.ageMonths!==undefined?{reportedAgeMonths:i.ageMonths,ageAsOf:need(i.ageAsOf)}:{})};return async(api,key)=>({...cleanRecord(d,await api.call('createRecord',{contextId,id,idempotencyKey:key,body})),records:undefined,receipt:'پرونده از سرور ایجاد شد.'})}

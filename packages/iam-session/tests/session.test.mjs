@@ -386,3 +386,72 @@ test('B08-04 stale web tab sees durable marker before sending and acknowledged w
  options.journal.clear=clear;await c.reconcileCommand()
  assert(!c.snapshot().pendingCommand);assert.equal(records.size,0)
 })
+
+test('B08-05 today projection reads only role-appropriate bounded lists; denied is not zero',async()=>{
+ for(const [role,actor] of [['patient','P'],['patient','G'],['therapist','T'],['clinic','R'],['clinic','F']]){
+  const {c,data,history,login}=mock(role)
+  const ctx={id:uuid(90),role:actor,label:'Fixture today',workspaceId:uuid(70),...(['P','G'].includes(actor)?{recordId:fixtureAppt.recordId}:{})}
+  data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+  data.fail=(p,init)=>{
+   if(p.endsWith('/agenda')){assert.notEqual(actor,'F');assert.equal(init.headers['X-Context-Id'],ctx.id);return json({items:[fixtureAppt]})}
+   if(p.endsWith('/booking-requests'))return json({items:[]})
+   if(p.endsWith('/notifications'))return json({code:'forbidden',message:'fixture',correlationId:uuid(9)},403)
+   if(p.endsWith('/plans')){assert(['P','G'].includes(actor));return json({items:[]})}
+   if(p.endsWith('/followups')){assert.equal(actor,'T');return json({items:[]})}
+   if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  }
+  const before=history.length
+  await c.domainRead({kind:'home',range})
+  const d=c.snapshot().domain
+  assert(d?.home,actor+': '+c.snapshot().error)
+  assert.equal(d.agenda,undefined);assert.equal(d.home.unread,undefined)
+  assert.equal(d.home.appointments,actor==='F'?undefined:1)
+  assert.equal(d.home.pendingRequests,actor==='F'?undefined:0)
+  assert.equal(d.home.plans,['P','G'].includes(actor)?0:undefined)
+  assert.equal(d.home.followups,actor==='T'?0:undefined)
+  assert.equal(d.home.sites,['T','R','F'].includes(actor)?1:undefined)
+  assert(history.slice(before).every(x=>x.init.method==='GET'))
+  if(actor==='F')assert(!history.slice(before).some(x=>/agenda|notifications|plans|followups|booking-requests/.test(x.p)))
+  data.contexts=[];await c.domainRead({kind:'home',range});assert.equal(c.snapshot().domain,undefined)
+ }
+})
+
+test('B08-05 agenda detail opens only authorized record and site; patient cannot pivot',async()=>{
+ for(const [role,actor] of [['therapist','T'],['clinic','R'],['patient','P']]){
+  const {c,data,history,login}=mock(role)
+  const ctx={id:uuid(90),role:actor,label:'Fixture detail',workspaceId:uuid(70),...(actor==='P'?{recordId:fixtureAppt.recordId}:{})}
+  data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+  const record={id:fixtureAppt.recordId,revision:'1',displayName:'Synthetic linked record',state:'active'}
+  data.fail=(p,init)=>{
+   if(p.endsWith('/agenda'))return json({items:[fixtureAppt]})
+   if(p.endsWith('/sites')){assert.notEqual(actor,'P');return json({items:[fixtureSite]})}
+   if(p.endsWith('/records/'+record.id)){assert.notEqual(actor,'P');assert.equal(init.headers['X-Context-Id'],ctx.id);return json(record)}
+  }
+  await c.domainRead({kind:'agenda',range})
+  const before=history.length
+  await c.domainRead({kind:'recordFromAgenda',id:uuid(999)})
+  assert.equal(c.snapshot().domain,undefined);assert(!history.slice(before).some(x=>x.p.includes('/records/')))
+  await c.domainRead({kind:'agenda',range})
+  await c.domainRead({kind:'recordFromAgenda',id:fixtureAppt.id})
+  if(actor==='P')assert.equal(c.snapshot().domain,undefined)
+  else {assert.deepEqual(c.snapshot().domain?.record,record);assert.equal(c.snapshot().domain?.site.id,fixtureSite.id);assert.equal(c.snapshot().domain?.notes,undefined)}
+ }
+})
+
+test('B08-05 disconnect during a multi-read home snapshot stops further domain calls and publishes nothing',async()=>{
+ const {c,data,history,login}=mock('patient','web')
+ data.contexts=[{id:uuid(90),role:'P',label:'Fixture today',workspaceId:uuid(70),recordId:fixtureAppt.recordId}]
+ await c.restore();await login();await c.select(uuid(90))
+ let entered,release
+ const started=new Promise(r=>{entered=r}),wait=new Promise(r=>{release=r})
+ data.fail=async p=>{if(p.endsWith('/agenda')){entered();await wait;return json({items:[fixtureAppt]})}throw Error('unexpected followup '+p)}
+ // Identity routes must still use the default fixtures.
+ const paused=data.fail;data.fail=(p,...rest)=>p.endsWith('/agenda')?paused(p,...rest):undefined
+ const reading=c.domainRead({kind:'home',range});await started
+ c.networkChanged(false);const count=history.length
+ release();await reading
+ assert.equal(history.length,count)
+ assert.equal(c.snapshot().domain,undefined)
+ assert.equal(c.snapshot().phase,'locked')
+ assert.equal(c.snapshot().offline,true)
+})

@@ -141,3 +141,7 @@ See [B08-02 setup and evidence](../../docs/backend/B08-02-CLIENT-RESILIENCE-FIXT
 ### B08-04: durable command recovery (synthetic only)
 
 Apply forward migration 024 before using the latest clients. IAM readiness requires the B08-04 marker. The two recovery POST routes return only `committed` or `sealed` to the authenticated account and authorized context; sealing a missing original key is serialized with the actual domain claim. A 404/409/transport failure must not be interpreted as non-commit. No raw request payload or auto-replay after restart. See [B08-04](../../docs/backend/B08-04-COMMAND-RECOVERY.md) for precise limitations and the full local fixture restart smoke.
+
+### B08-05: connected screen core and inventory (synthetic only)
+
+No schema or contract changes. The fixture launcher smoke now publishes a private practice plan from the therapist web client, reads and reports it from the private patient client, checks that the clinic patient sees no plan, and exercises the clinic record and scoped finance summary. The main connected route model and per-screen gaps are documented in [B08-05](../../docs/backend/B08-05-CONNECTED-SCREENS.md). The original mock screens remain separate; device/production gates are still open.
