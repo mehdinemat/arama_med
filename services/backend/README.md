@@ -130,3 +130,10 @@ See [B08-01 evidence and open release gates](../../docs/backend/B08-01-LOCAL-VAL
 ### B08-02: manual synthetic three-client launcher
 
 See [B08-02 setup and evidence](../../docs/backend/B08-02-CLIENT-RESILIENCE-FIXTURE.md). After building backend and all three web bundles, set ARAMA_PG_BIN and ARAMA_TEST_CLINIC_WEB_DIR; run `pnpm backend:fixture`. Creates a fresh synthetic cluster with four fixture identities and local TLS + native HTTP; never uses an existing database, external gateway or actual SMS. The `--smoke` argument to the direct Node script runs on ephemeral ports and executes real PostgreSQL/HTTPS browser tests. The terminal-only synthetic OTP is not enabled in the ordinary backend. Physical native devices and remote CI remain unverified.
+
+### B08-03: synthetic local monitoring and bounded admission
+
+- `ARAMA_HTTP_MAX_ACTIVE=64` (1–256): per API process; simultaneous controller handlers, not a network connection limiter. When full, readiness and domain calls receive 503 and `Retry-After: 1`; liveness bypasses admission. A disconnected requester does not release ongoing work until the handler settles. Existing auth rate limits still apply.
+- `ARAMA_TELEMETRY_INTERVAL_MS=5000` (1,000–60,000): optional; omit the variable to disable reports. API and configured synthetic job worker emit periodic aggregate JSON to local stdout and a final report on normal shutdown. Probe-only worker retains its existing status logs. No public metrics endpoint or external exporter. Metrics contain no raw request or job identifiers, body, header, URL, or exception text.
+- Fastify request receive timeout 15s is not a controller deadline; keep bounded database connection/query settings. POST after an ambiguous response requires approved same-key/reconciliation flow, not blind retry.
+- Run `node --test services/backend/tests/observability.test.mjs` from the root after building the backend; the complete PostgreSQL/Chromium suite and isolated recovery rehearsal are in B08-01 above. See [B08-03 evidence and runbook](../../docs/backend/B08-03-LOCAL-SECURITY-OPERATIONS.md). No staging, live provider, production load capacity, or release approval.

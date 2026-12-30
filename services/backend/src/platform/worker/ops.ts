@@ -1,3 +1,4 @@
+import { performance } from 'node:perf_hooks'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import pg from 'pg'
@@ -43,29 +44,41 @@ export function createOpsRepository(config:Readonly<Config>):OpsRepository {
   }
 }
 export type OpsStatus='idle'|'processed'|'degraded'
-export async function runOpsCycle(repo:OpsRepository,worker:string,signal:AbortSignal):Promise<OpsStatus>{
+export interface OpsCycleReport {
+  status:OpsStatus;durationMs:number;expired:number;claimed:number;done:number;retry:number;dead:number;stale:number;
+  unknown:number;unprocessed:number;expireErrors:number;claimErrors:number
+}
+export async function runOpsCycle(repo:OpsRepository,worker:string,signal:AbortSignal,onCycle?:(report:OpsCycleReport)=>void):Promise<OpsStatus>{
   if(signal.aborted)return 'idle'
-  let worked=false,degraded=false
-  try{worked=(await repo.expire(20))>0}catch{degraded=true}
-  if(signal.aborted)return degraded?'degraded':worked?'processed':'idle'
+  const started=performance.now()
+  const report:OpsCycleReport={status:'idle',durationMs:0,expired:0,claimed:0,done:0,retry:0,dead:0,stale:0,unknown:0,unprocessed:0,expireErrors:0,claimErrors:0}
+  const finish=()=>{
+    report.unprocessed=report.claimed-report.done-report.retry-report.dead-report.stale-report.unknown
+    report.status=(report.expireErrors||report.claimErrors||report.retry||report.dead||report.stale||report.unknown||report.unprocessed)
+      ?'degraded':(report.expired||report.done)?'processed':'idle'
+    report.durationMs=performance.now()-started
+    onCycle?.(report)
+    return report.status
+  }
+  try{report.expired=await repo.expire(20)}catch{report.expireErrors++}
+  if(signal.aborted)return finish()
   let leases:JobLease[]
-  try{leases=await repo.claim(worker,5)}catch{return 'degraded'}
+  try{leases=await repo.claim(worker,5);report.claimed=leases.length}catch{report.claimErrors++;return finish()}
   for(const lease of leases){
     if(signal.aborted)break // Any unused leases expire; no unaudited "done".
     try {
       const result=await repo.execute(worker,lease)
-      if(result==='done')worked=true
-      else degraded=true
-    }catch{degraded=true} // An unknown commit outcome is recovered via lease, never a blind second mutation.
+      report[result]++
+    }catch{report.unknown++} // Unknown commit outcome: recover via lease, never blind mutation.
   }
-  return degraded?'degraded':worked?'processed':'idle'
+  return finish()
 }
-export async function runOpsWorker(repo:OpsRepository,intervalMs:number,signal:AbortSignal,onStatus:(s:OpsStatus)=>void,once=false){
+export async function runOpsWorker(repo:OpsRepository,intervalMs:number,signal:AbortSignal,onStatus:(s:OpsStatus)=>void,once=false,onCycle?:(report:OpsCycleReport)=>void){
   const worker=randomUUID()
   let previous:OpsStatus|undefined
   try{
     while(!signal.aborted){
-      const current=await runOpsCycle(repo,worker,signal)
+      const current=await runOpsCycle(repo,worker,signal,onCycle)
       if(current!==previous)onStatus(current)
       previous=current
       if(once||signal.aborted)break

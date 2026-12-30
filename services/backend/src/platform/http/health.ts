@@ -15,7 +15,7 @@ export class HealthController {
 
   @Get('ready')
   async ready(@Res({ passthrough: true }) reply: FastifyReply) {
-    // Only infrastructure readiness; domain endpoints, migrations and jobs aren't implemented.
+    // Infrastructure probe only; not proof that all domain operations or jobs are healthy.
     const available = (await this.database.check()) === 'available'
     reply.code(available ? 200 : 503)
     return { status: available ? 'ok' : 'unavailable' }

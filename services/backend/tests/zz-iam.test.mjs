@@ -1656,6 +1656,31 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
         const sorted=results.sort((a,b)=>a-b)
         t.diagnostic('24 loopback HTTP reads, 12 allowed/12 denied; p95 '+sorted[Math.ceil(sorted.length*.95)-1].toFixed(1)+' ms; max '+sorted.at(-1).toFixed(1)+' ms (not an SLA)')
       })
+      await t.test('B08-03 repeated mixed-context loopback load: 240 reads with stable checkout state',async t=>{
+        const origin='http://127.0.0.1:'+handle.app.getHttpServer().address().port
+        const baseline=await Promise.all(fixtures.map(async f=>({checkout:ok(await get(f.base+'/checkout',f.who)),receipts:ok(await get(f.base+'/checkout-receipts',f.who))})))
+        handle.telemetry.drain()
+        const latencies=[],started=performance.now()
+        for(let round=0;round<10;round++){
+          await Promise.all(Array.from({length:24},async(_,i)=>{
+            const index=i%2,target=fixtures[index],allowed=i%4<2,actor=allowed?target.who:fixtures[1-index].who
+            const start=performance.now()
+            const response=await fetch(origin+'/v1'+target.base+'/checkout',{headers:{authorization:'Bearer '+actor.token,'x-context-id':actor.context},signal:AbortSignal.timeout(10000)})
+            const body=await response.json()
+            assert.equal(response.status,allowed?200:404)
+            if(allowed){assert(validateResponse('checkoutGet',body));assert.deepEqual(body,baseline[index].checkout)}
+            else assert(validate(schemas.Error,body))
+            latencies.push(performance.now()-start)
+          }))
+        }
+        const elapsed=performance.now()-started
+        const report=handle.telemetry.drain(),domain=report.groups.domain
+        assert.equal(domain.completed,240);assert.equal(domain.success,120);assert.equal(domain.clientError,120);assert.equal(domain.serverError,0);assert.equal(domain.aborted,0)
+        assert.equal(report.shed,0);assert.equal(report.activeHandlers,0);assert(report.peakHandlers<=report.maxHandlers)
+        assert.deepEqual(await Promise.all(fixtures.map(async f=>({checkout:ok(await get(f.base+'/checkout',f.who)),receipts:ok(await get(f.base+'/checkout-receipts',f.who))}))),baseline)
+        latencies.sort((a,b)=>a-b)
+        t.diagnostic('240 reads; 120 allowed/120 denied; '+(240000/elapsed).toFixed(1)+' requests/s; p50 '+latencies[119].toFixed(1)+' ms; p95 '+latencies[227].toFixed(1)+' ms; max '+latencies.at(-1).toFixed(1)+' ms; peak handlers '+report.peakHandlers+'; zero server errors or shedding (local, not SLA)')
+      })
       await q('UPDATE patient_access_grant SET revoked_at=now() WHERE id=$1',[fixtures[0].grantId])
       assert.equal((await get(fixtures[0].base+'/checkout',fixtures[0].who)).status,404)
       for(const client of [identity,tenant])for(const table of ['synthetic_checkout_receipt','synthetic_checkout_intent','synthetic_checkout_terms'])await assert.rejects(()=>client.query('SELECT * FROM arama.'+table),e=>e.code==='42501')

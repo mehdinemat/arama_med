@@ -4,6 +4,8 @@ export interface Config {
   environment: AppEnvironment
   httpHost: '127.0.0.1' | '::1'
   httpPort: number
+  httpMaxActive: number
+  telemetryIntervalMs?: number
   databaseUrl?: string
   iam?: Readonly<IamConfig>
   dbPoolMax: number
@@ -45,6 +47,7 @@ function databaseUrl(raw: string | undefined, environment: AppEnvironment): stri
     url.search ||
     url.hash
   ) return fail()
+  try { decodeURIComponent(url.password) } catch { return fail() }
   return raw
 }
 
@@ -56,6 +59,7 @@ function workerUrl(env: NodeJS.ProcessEnv, environment: AppEnvironment, iam?: Re
   try{u=new URL(raw)}catch{return fail()}
   if(!['postgres:','postgresql:'].includes(u.protocol)||!['127.0.0.1','localhost','[::1]'].includes(u.hostname)
     ||u.pathname!==(environment==='test'?'/arama_test':'/arama_dev')||u.username!=='arama_worker_runtime'||!u.password||u.search||u.hash)return fail()
+  try{decodeURIComponent(u.password)}catch{return fail()}
   for(const other of [env.ARAMA_DATABASE_URL,env.ARAMA_MIGRATION_URL,iam?.identityUrl,iam?.tenantUrl]){
     if(other){try{if(decodeURIComponent(new URL(other).password)===decodeURIComponent(u.password))return fail()}catch{return fail()}}
   }
@@ -76,6 +80,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Readonly<Confi
     environment,
     httpHost,
     httpPort: integer(env, 'ARAMA_HTTP_PORT', 3100, environment === 'test' ? 0 : 1024, 65535),
+    httpMaxActive: integer(env,'ARAMA_HTTP_MAX_ACTIVE',64,1,256),
+    ...(env.ARAMA_TELEMETRY_INTERVAL_MS===undefined?{}:{telemetryIntervalMs:integer(env,'ARAMA_TELEMETRY_INTERVAL_MS',5000,1000,60000)}),
     databaseUrl: databaseUrl(env.ARAMA_DATABASE_URL, environment),
     ...(iam ? { iam } : {}),
     workerUrl: workerUrl(env,environment,iam),
