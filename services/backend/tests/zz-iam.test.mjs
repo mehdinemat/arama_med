@@ -1552,7 +1552,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert.deepEqual(ok(await get('/sync?projectionKey=finance.cash')),{contextId:ownerContext,refreshRequired:true})
       assert.equal((await get('/sync?projectionKey=finance.cash',clinician)).status,404)
     })
-    await t.test('B07-03 checkout: separate clinic and private payees, self-patient, snapshot, idempotency and refund',async()=>{
+    await t.test('B07-03 checkout: separate clinic and private payees, self-patient, snapshot, idempotency and refund',async t=>{
       const managerActor={token:clinicOwnerToken,context:ownerContext},privateActor={token:therapist.accessToken,context:privateContext}
       const ok=r=>{assert.equal(r.status,200,JSON.stringify(r.body));return r.body}
       const get=(path,who)=>req('GET',path,who)
@@ -1598,10 +1598,17 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
         const key=randomUUID(),intent=ok(await post(base+'/checkout-intents',who,{},view.charge.revision,key))
         assert.deepEqual(ok(await post(base+'/checkout-intents',who,{},view.charge.revision,key)),intent)
         const overlap=ok(await post(base+'/checkout-intents',who,{},view.charge.revision))
-        const confirmKey=randomUUID(),confirmed=ok(await post('/checkout-intents/'+intent.id+'/simulate',who,{success:true},undefined,confirmKey))
+        // Two independent in-flight authorizations of the same charge must settle only once.
+        const contenders=[intent,overlap].map(item=>({item,key:randomUUID()}))
+        const simulatePath=item=>'/checkout-intents/'+item.id+'/simulate'
+        assert.equal((await post(simulatePath(intent),kind==='clinic'?privateActor:managerActor,{success:true})).status,404)
+        const results=await Promise.all(contenders.map(({item,key})=>post(simulatePath(item),who,{success:true},undefined,key)))
+        assert.deepEqual(results.map(r=>r.status).sort(),[200,409])
+        const index=results.findIndex(r=>r.status===200),confirmed=ok(results[index])
         assert.equal(confirmed.state,'succeeded')
-        assert.deepEqual(ok(await post('/checkout-intents/'+intent.id+'/simulate',who,{success:true},undefined,confirmKey)),confirmed)
-        assert.equal((await post('/checkout-intents/'+overlap.id+'/simulate',who,{success:true})).status,409)
+        const winner=contenders[index]
+        assert.deepEqual(ok(await post(simulatePath(winner.item),who,{success:true},undefined,winner.key)),confirmed)
+        assert.equal(ok(await get(base+'/checkout-receipts',who)).items.length,1)
         const receipt=ok(await get(base+'/checkout-receipts',who)).items[0];assert.equal(receipt.kind,'payment');assert.equal(receipt.signedAmountMinor,intent.amountMinor)
         const current=ok(await get(base+'/checkout',who));assert.equal(current.charge.netReceivedMinor,intent.amountMinor)
         assert.equal(ok(await get(base+'/charge',owner)).balanceMinor,current.charge.balanceMinor)
@@ -1629,6 +1636,26 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert.equal((await get(fixtures[1].summaryPath,fActor)).status,404)
       assert.equal((await get(fixtures[0].base+'/checkout',fixtures[1].who)).status,404)
       assert.equal((await get(fixtures[1].base+'/checkout-receipts',fixtures[0].who)).status,404)
+      await t.test('B08-01 bounded mixed-context HTTP burst: 24 requests, no cross-workspace reads',async t=>{
+        const origin='http://127.0.0.1:'+handle.app.getHttpServer().address().port
+        const requests=Array.from({length:24},(_,i)=>{
+          const target=fixtures[i%2], allowed=i%4<2
+          return {target,actor:allowed?target.who:fixtures[1-i%2].who,expected:allowed?200:404}
+        })
+        const results=await Promise.all(requests.map(async ({target,actor,expected})=>{
+          const start=performance.now()
+          const response=await fetch(origin+'/v1'+target.base+'/checkout',{headers:{authorization:'Bearer '+actor.token,'x-context-id':actor.context},signal:AbortSignal.timeout(10000)})
+          const body=await response.json()
+          assert.equal(response.status,expected)
+          if(expected===200){
+            assert(validateResponse('checkoutGet',body))
+            assert.equal(body.ownerKind,target===fixtures[0]?'clinic':'private_practice')
+          }else assert(validate(schemas.Error,body))
+          return performance.now()-start
+        }))
+        const sorted=results.sort((a,b)=>a-b)
+        t.diagnostic('24 loopback HTTP reads, 12 allowed/12 denied; p95 '+sorted[Math.ceil(sorted.length*.95)-1].toFixed(1)+' ms; max '+sorted.at(-1).toFixed(1)+' ms (not an SLA)')
+      })
       await q('UPDATE patient_access_grant SET revoked_at=now() WHERE id=$1',[fixtures[0].grantId])
       assert.equal((await get(fixtures[0].base+'/checkout',fixtures[0].who)).status,404)
       for(const client of [identity,tenant])for(const table of ['synthetic_checkout_receipt','synthetic_checkout_intent','synthetic_checkout_terms'])await assert.rejects(()=>client.query('SELECT * FROM arama.'+table),e=>e.code==='42501')

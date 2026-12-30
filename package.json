@@ -36,7 +36,8 @@
     "iam:build": "pnpm api:build && node scripts/iam-bundle.mjs",
     "iam:check": "pnpm api:build && tsc -p packages/iam-session/tsconfig.json && node scripts/iam-bundle.mjs --check",
     "iam:test": "node --test packages/iam-session/tests/*.test.mjs",
-    "iam:browser": "node packages/iam-session/tests/browser-smoke.mjs"
+    "iam:browser": "node packages/iam-session/tests/browser-smoke.mjs",
+    "backend:rehearse": "node services/backend/scripts/rehearse-recovery.mjs"
   },
   "devDependencies": {
     "react": "19.3.1",

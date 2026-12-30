@@ -115,3 +115,14 @@ Migration M022 marks IAM readiness at B07-02; apply with the existing migration 
 
 ### B07-03 checkout / COM / FIN / OPS
 M023 adds scoped synthetic checkout for P/self and independent practice owners, isolated online receipts/refunds and site reports, plus conversation case discovery. M023 is required for readiness. Provision only disposable synthetic finance policy; no real gateway, payout or callback. Mode is snapshotted at booking, no automatic hold/cancel. See [handoff](../../docs/backend/B07-03-COM-FIN-OPS-CLIENTS.md).
+
+### B08-01: disposable cold recovery rehearsal
+
+Only synthetic data, PostgreSQL 17 local binaries and Chromium; the runner creates its own loopback cluster with random credentials, executes the full backend suite, cold-copies a stopped cluster, restores to a separate directory/port, verifies row fingerprints, migration digests, role/RLS settings and restricted access, then deletes the temporary cluster and backup. Never supply real data or use this as a production recovery runbook.
+
+```sh
+# from repo root, after locked dependency installation
+ARAMA_PG_BIN=/path/to/postgresql/17/bin ARAMA_TEST_BROWSER_BINARY=/path/to/chromium pnpm backend:rehearse
+```
+
+See [B08-01 evidence and open release gates](../../docs/backend/B08-01-LOCAL-VALIDATION-RECOVERY.md). Payment gateway integration is deferred, not approved for live usage.
