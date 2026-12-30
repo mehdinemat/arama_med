@@ -338,6 +338,543 @@ export const routes = {
     "binaryOut": false,
     "response": "Operation"
   },
+  "checkoutList": {
+    "method": "GET",
+    "path": "/sites/{id}/checkout-list",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "from",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Valid calendar date no later than 2100-01-01"
+        }
+      },
+      {
+        "name": "to",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Valid calendar date no later than 2100-01-01"
+        }
+      },
+      {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    ],
+    "body": null,
+    "bodyRequired": false,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "CheckoutListItemPage"
+  },
+  "checkoutSummary": {
+    "method": "GET",
+    "path": "/sites/{id}/checkout-summary",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "from",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Valid calendar date no later than 2100-01-01"
+        }
+      },
+      {
+        "name": "to",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Valid calendar date no later than 2100-01-01"
+        }
+      }
+    ],
+    "body": null,
+    "bodyRequired": false,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "CheckoutSummary"
+  },
+  "checkoutTerms": {
+    "method": "GET",
+    "path": "/services/{id}/checkout-terms",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      }
+    ],
+    "body": null,
+    "bodyRequired": false,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "CheckoutTerms"
+  },
+  "checkoutTermsSet": {
+    "method": "POST",
+    "path": "/sites/{id}/checkout-terms",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "description": "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "serviceId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "mode": {
+          "enum": [
+            "in_person",
+            "optional",
+            "full",
+            "deposit"
+          ],
+          "type": "string"
+        },
+        "depositMinor": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,11}|1000000000000)$"
+        }
+      },
+      "required": [
+        "serviceId",
+        "mode"
+      ],
+      "additionalProperties": false
+    },
+    "bodyRequired": true,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "Ack"
+  },
+  "checkoutGet": {
+    "method": "GET",
+    "path": "/appointments/{id}/checkout",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      }
+    ],
+    "body": null,
+    "bodyRequired": false,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "Checkout"
+  },
+  "checkoutReceipts": {
+    "method": "GET",
+    "path": "/appointments/{id}/checkout-receipts",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    ],
+    "body": null,
+    "bodyRequired": false,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "CheckoutReceiptPage"
+  },
+  "checkoutIntent": {
+    "method": "POST",
+    "path": "/appointments/{id}/checkout-intents",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^\"[1-9][0-9]{0,18}\"$"
+        }
+      },
+      {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "description": "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "amountMinor": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,11}|1000000000000)$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "bodyRequired": false,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "CheckoutIntent"
+  },
+  "checkoutSimulate": {
+    "method": "POST",
+    "path": "/checkout-intents/{id}/simulate",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "description": "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "bodyRequired": true,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "CheckoutIntent"
+  },
+  "checkoutRefund": {
+    "method": "POST",
+    "path": "/checkout-receipts/{id}/refund",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^\"[1-9][0-9]{0,18}\"$"
+        }
+      },
+      {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "description": "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "amountMinor": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,11}|1000000000000)$"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "amountMinor",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "bodyRequired": true,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "CheckoutReceipt"
+  },
   "finQuote": {
     "method": "POST",
     "path": "/price-quotes",
@@ -8581,6 +9118,48 @@ export const routes = {
     "binaryOut": false,
     "response": "ShareAck"
   },
+  "conversationCases": {
+    "method": "GET",
+    "path": "/me/conversation-cases",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    ],
+    "body": null,
+    "bodyRequired": false,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "ConversationCasePage"
+  },
   "conversations": {
     "method": "GET",
     "path": "/cases/{id}/conversations",
@@ -12227,6 +12806,20 @@ export const schemas = {
     ],
     "additionalProperties": false
   },
+  "ConversationCase": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "additionalProperties": false
+  },
   "Conversation": {
     "type": "object",
     "properties": {
@@ -12658,6 +13251,274 @@ export const schemas = {
     ],
     "additionalProperties": false
   },
+  "CheckoutListItem": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "serviceName": {
+        "type": "string"
+      },
+      "localDate": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "startsAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "charge": {
+        "$ref": "#/components/schemas/Charge"
+      }
+    },
+    "required": [
+      "id",
+      "serviceName",
+      "localDate",
+      "startsAt",
+      "charge"
+    ],
+    "additionalProperties": false
+  },
+  "CheckoutSummary": {
+    "type": "object",
+    "properties": {
+      "currencyCode": {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$"
+      },
+      "from": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "to": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "onlineReceivedMinor": {
+        "type": "string",
+        "pattern": "^-?(?:0|[1-9][0-9]*)$"
+      },
+      "onlineRefundedMinor": {
+        "type": "string",
+        "pattern": "^-?(?:0|[1-9][0-9]*)$"
+      },
+      "onlineNetMinor": {
+        "type": "string",
+        "pattern": "^-?(?:0|[1-9][0-9]*)$"
+      },
+      "cashNetMinor": {
+        "type": "string",
+        "pattern": "^-?(?:0|[1-9][0-9]*)$"
+      },
+      "cardNetMinor": {
+        "type": "string",
+        "pattern": "^-?(?:0|[1-9][0-9]*)$"
+      },
+      "synthetic": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "currencyCode",
+      "from",
+      "to",
+      "onlineReceivedMinor",
+      "onlineRefundedMinor",
+      "onlineNetMinor",
+      "cashNetMinor",
+      "cardNetMinor",
+      "synthetic"
+    ],
+    "additionalProperties": false
+  },
+  "CheckoutTerms": {
+    "type": "object",
+    "properties": {
+      "serviceId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "mode": {
+        "enum": [
+          "in_person",
+          "optional",
+          "full",
+          "deposit"
+        ],
+        "type": "string"
+      },
+      "depositMinor": {
+        "type": "string",
+        "pattern": "^-?(?:0|[1-9][0-9]*)$"
+      }
+    },
+    "required": [
+      "serviceId",
+      "mode",
+      "depositMinor"
+    ],
+    "additionalProperties": false
+  },
+  "Checkout": {
+    "type": "object",
+    "properties": {
+      "charge": {
+        "$ref": "#/components/schemas/Charge"
+      },
+      "ownerKind": {
+        "enum": [
+          "clinic",
+          "private_practice"
+        ],
+        "type": "string"
+      },
+      "payeeName": {
+        "type": "string"
+      },
+      "mode": {
+        "enum": [
+          "in_person",
+          "optional",
+          "full",
+          "deposit"
+        ],
+        "type": "string"
+      },
+      "depositMinor": {
+        "type": "string",
+        "pattern": "^-?(?:0|[1-9][0-9]*)$"
+      },
+      "onlineDueMinor": {
+        "type": "string",
+        "pattern": "^-?(?:0|[1-9][0-9]*)$"
+      },
+      "onlineEnabled": {
+        "type": "boolean"
+      },
+      "synthetic": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "charge",
+      "ownerKind",
+      "payeeName",
+      "mode",
+      "depositMinor",
+      "onlineDueMinor",
+      "onlineEnabled",
+      "synthetic"
+    ],
+    "additionalProperties": false
+  },
+  "CheckoutIntent": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "chargeId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "amountMinor": {
+        "type": "string",
+        "pattern": "^-?(?:0|[1-9][0-9]*)$"
+      },
+      "currencyCode": {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$"
+      },
+      "expiresAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "state": {
+        "enum": [
+          "pending",
+          "expired",
+          "succeeded",
+          "failed"
+        ],
+        "type": "string"
+      },
+      "synthetic": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "chargeId",
+      "amountMinor",
+      "currencyCode",
+      "expiresAt",
+      "state",
+      "synthetic"
+    ],
+    "additionalProperties": false
+  },
+  "CheckoutReceipt": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "kind": {
+        "enum": [
+          "payment",
+          "refund"
+        ],
+        "type": "string"
+      },
+      "chargeId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "currencyCode": {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$"
+      },
+      "signedAmountMinor": {
+        "type": "string",
+        "pattern": "^-?(?:0|[1-9][0-9]*)$"
+      },
+      "recordedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "payeeName": {
+        "type": "string"
+      },
+      "synthetic": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "kind",
+      "chargeId",
+      "currencyCode",
+      "signedAmountMinor",
+      "recordedAt",
+      "payeeName",
+      "synthetic"
+    ],
+    "additionalProperties": false
+  },
   "Charge": {
     "type": "object",
     "properties": {
@@ -12898,6 +13759,66 @@ export const schemas = {
     },
     "required": [
       "state"
+    ],
+    "additionalProperties": false
+  },
+  "CheckoutListItemPage": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CheckoutListItem"
+        }
+      },
+      "nextCursor": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "additionalProperties": false
+  },
+  "ConversationCasePage": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ConversationCase"
+        }
+      },
+      "nextCursor": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "additionalProperties": false
+  },
+  "CheckoutReceiptPage": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CheckoutReceipt"
+        }
+      },
+      "nextCursor": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    "required": [
+      "items"
     ],
     "additionalProperties": false
   },

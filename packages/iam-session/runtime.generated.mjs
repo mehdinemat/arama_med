@@ -343,6 +343,543 @@ var routes = {
     binaryOut: !1,
     response: "Operation"
   },
+  checkoutList: {
+    method: "GET",
+    path: "/sites/{id}/checkout-list",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "from",
+        in: "query",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "date",
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$",
+          description: "Valid calendar date no later than 2100-01-01"
+        }
+      },
+      {
+        name: "to",
+        in: "query",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "date",
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$",
+          description: "Valid calendar date no later than 2100-01-01"
+        }
+      },
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "limit",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "CheckoutListItemPage"
+  },
+  checkoutSummary: {
+    method: "GET",
+    path: "/sites/{id}/checkout-summary",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "from",
+        in: "query",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "date",
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$",
+          description: "Valid calendar date no later than 2100-01-01"
+        }
+      },
+      {
+        name: "to",
+        in: "query",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "date",
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$",
+          description: "Valid calendar date no later than 2100-01-01"
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "CheckoutSummary"
+  },
+  checkoutTerms: {
+    method: "GET",
+    path: "/services/{id}/checkout-terms",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "CheckoutTerms"
+  },
+  checkoutTermsSet: {
+    method: "POST",
+    path: "/sites/{id}/checkout-terms",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "Idempotency-Key",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-CSRF-Token",
+        in: "header",
+        required: !1,
+        schema: {
+          type: "string",
+          pattern: "^[a-f0-9]{64}$"
+        },
+        description: "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    body: {
+      type: "object",
+      properties: {
+        serviceId: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        mode: {
+          enum: [
+            "in_person",
+            "optional",
+            "full",
+            "deposit"
+          ],
+          type: "string"
+        },
+        depositMinor: {
+          type: "string",
+          pattern: "^(0|[1-9][0-9]{0,11}|1000000000000)$"
+        }
+      },
+      required: [
+        "serviceId",
+        "mode"
+      ],
+      additionalProperties: !1
+    },
+    bodyRequired: !0,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "Ack"
+  },
+  checkoutGet: {
+    method: "GET",
+    path: "/appointments/{id}/checkout",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "Checkout"
+  },
+  checkoutReceipts: {
+    method: "GET",
+    path: "/appointments/{id}/checkout-receipts",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "limit",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "CheckoutReceiptPage"
+  },
+  checkoutIntent: {
+    method: "POST",
+    path: "/appointments/{id}/checkout-intents",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "Idempotency-Key",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "If-Match",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          pattern: '^"[1-9][0-9]{0,18}"$'
+        }
+      },
+      {
+        name: "X-CSRF-Token",
+        in: "header",
+        required: !1,
+        schema: {
+          type: "string",
+          pattern: "^[a-f0-9]{64}$"
+        },
+        description: "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    body: {
+      type: "object",
+      properties: {
+        amountMinor: {
+          type: "string",
+          pattern: "^(0|[1-9][0-9]{0,11}|1000000000000)$"
+        }
+      },
+      required: [],
+      additionalProperties: !1
+    },
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "CheckoutIntent"
+  },
+  checkoutSimulate: {
+    method: "POST",
+    path: "/checkout-intents/{id}/simulate",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "Idempotency-Key",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-CSRF-Token",
+        in: "header",
+        required: !1,
+        schema: {
+          type: "string",
+          pattern: "^[a-f0-9]{64}$"
+        },
+        description: "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    body: {
+      type: "object",
+      properties: {
+        success: {
+          type: "boolean"
+        }
+      },
+      required: [
+        "success"
+      ],
+      additionalProperties: !1
+    },
+    bodyRequired: !0,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "CheckoutIntent"
+  },
+  checkoutRefund: {
+    method: "POST",
+    path: "/checkout-receipts/{id}/refund",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "Idempotency-Key",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "If-Match",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          pattern: '^"[1-9][0-9]{0,18}"$'
+        }
+      },
+      {
+        name: "X-CSRF-Token",
+        in: "header",
+        required: !1,
+        schema: {
+          type: "string",
+          pattern: "^[a-f0-9]{64}$"
+        },
+        description: "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    body: {
+      type: "object",
+      properties: {
+        amountMinor: {
+          type: "string",
+          pattern: "^(0|[1-9][0-9]{0,11}|1000000000000)$"
+        },
+        reason: {
+          type: "string",
+          minLength: 1,
+          maxLength: 500,
+          pattern: "\\S"
+        }
+      },
+      required: [
+        "amountMinor",
+        "reason"
+      ],
+      additionalProperties: !1
+    },
+    bodyRequired: !0,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "CheckoutReceipt"
+  },
   finQuote: {
     method: "POST",
     path: "/price-quotes",
@@ -8586,6 +9123,48 @@ var routes = {
     binaryOut: !1,
     response: "ShareAck"
   },
+  conversationCases: {
+    method: "GET",
+    path: "/me/conversation-cases",
+    auth: "scoped",
+    params: [
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "limit",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "ConversationCasePage"
+  },
   conversations: {
     method: "GET",
     path: "/cases/{id}/conversations",
@@ -12231,6 +12810,20 @@ var routes = {
     ],
     additionalProperties: !1
   },
+  ConversationCase: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "id"
+    ],
+    additionalProperties: !1
+  },
   Conversation: {
     type: "object",
     properties: {
@@ -12662,6 +13255,274 @@ var routes = {
     ],
     additionalProperties: !1
   },
+  CheckoutListItem: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      serviceName: {
+        type: "string"
+      },
+      localDate: {
+        type: "string",
+        format: "date",
+        pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      startsAt: {
+        type: "string",
+        format: "date-time"
+      },
+      charge: {
+        $ref: "#/components/schemas/Charge"
+      }
+    },
+    required: [
+      "id",
+      "serviceName",
+      "localDate",
+      "startsAt",
+      "charge"
+    ],
+    additionalProperties: !1
+  },
+  CheckoutSummary: {
+    type: "object",
+    properties: {
+      currencyCode: {
+        type: "string",
+        pattern: "^[A-Z]{3}$"
+      },
+      from: {
+        type: "string",
+        format: "date",
+        pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      to: {
+        type: "string",
+        format: "date",
+        pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      onlineReceivedMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      onlineRefundedMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      onlineNetMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      cashNetMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      cardNetMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      synthetic: {
+        type: "boolean"
+      }
+    },
+    required: [
+      "currencyCode",
+      "from",
+      "to",
+      "onlineReceivedMinor",
+      "onlineRefundedMinor",
+      "onlineNetMinor",
+      "cashNetMinor",
+      "cardNetMinor",
+      "synthetic"
+    ],
+    additionalProperties: !1
+  },
+  CheckoutTerms: {
+    type: "object",
+    properties: {
+      serviceId: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      mode: {
+        enum: [
+          "in_person",
+          "optional",
+          "full",
+          "deposit"
+        ],
+        type: "string"
+      },
+      depositMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      }
+    },
+    required: [
+      "serviceId",
+      "mode",
+      "depositMinor"
+    ],
+    additionalProperties: !1
+  },
+  Checkout: {
+    type: "object",
+    properties: {
+      charge: {
+        $ref: "#/components/schemas/Charge"
+      },
+      ownerKind: {
+        enum: [
+          "clinic",
+          "private_practice"
+        ],
+        type: "string"
+      },
+      payeeName: {
+        type: "string"
+      },
+      mode: {
+        enum: [
+          "in_person",
+          "optional",
+          "full",
+          "deposit"
+        ],
+        type: "string"
+      },
+      depositMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      onlineDueMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      onlineEnabled: {
+        type: "boolean"
+      },
+      synthetic: {
+        type: "boolean"
+      }
+    },
+    required: [
+      "charge",
+      "ownerKind",
+      "payeeName",
+      "mode",
+      "depositMinor",
+      "onlineDueMinor",
+      "onlineEnabled",
+      "synthetic"
+    ],
+    additionalProperties: !1
+  },
+  CheckoutIntent: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      chargeId: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      amountMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      currencyCode: {
+        type: "string",
+        pattern: "^[A-Z]{3}$"
+      },
+      expiresAt: {
+        type: "string",
+        format: "date-time"
+      },
+      state: {
+        enum: [
+          "pending",
+          "expired",
+          "succeeded",
+          "failed"
+        ],
+        type: "string"
+      },
+      synthetic: {
+        type: "boolean"
+      }
+    },
+    required: [
+      "id",
+      "chargeId",
+      "amountMinor",
+      "currencyCode",
+      "expiresAt",
+      "state",
+      "synthetic"
+    ],
+    additionalProperties: !1
+  },
+  CheckoutReceipt: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      kind: {
+        enum: [
+          "payment",
+          "refund"
+        ],
+        type: "string"
+      },
+      chargeId: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      currencyCode: {
+        type: "string",
+        pattern: "^[A-Z]{3}$"
+      },
+      signedAmountMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      recordedAt: {
+        type: "string",
+        format: "date-time"
+      },
+      payeeName: {
+        type: "string"
+      },
+      synthetic: {
+        type: "boolean"
+      }
+    },
+    required: [
+      "id",
+      "kind",
+      "chargeId",
+      "currencyCode",
+      "signedAmountMinor",
+      "recordedAt",
+      "payeeName",
+      "synthetic"
+    ],
+    additionalProperties: !1
+  },
   Charge: {
     type: "object",
     properties: {
@@ -12902,6 +13763,66 @@ var routes = {
     },
     required: [
       "state"
+    ],
+    additionalProperties: !1
+  },
+  CheckoutListItemPage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/CheckoutListItem"
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
+    ],
+    additionalProperties: !1
+  },
+  ConversationCasePage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/ConversationCase"
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
+    ],
+    additionalProperties: !1
+  },
+  CheckoutReceiptPage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/CheckoutReceipt"
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
     ],
     additionalProperties: !1
   },
@@ -13744,7 +14665,7 @@ var acceptedErrorCodes = /* @__PURE__ */ new Set(["invalid_request", "unauthenti
 };
 
 // packages/iam-session/src/domain.ts
-var patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T";
+var patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T", finance = (c) => staff(c) || c.role === "F", communications = (c) => patient(c) || therapist(c);
 function need(value) {
   if (value == null) throw new ApiError("invalid_input");
   return value;
@@ -13780,10 +14701,10 @@ function caseId(d) {
   return need(d.careCase).id;
 }
 function cleanRecord(d, record) {
-  return { ...d, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, preview: void 0, receipt: void 0 };
+  return { ...d, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, preview: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0, checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
 }
 function cleanCase(d, careCase) {
-  return { ...d, careCase, goals: void 0, drafts: void 0, draft: void 0, notes: void 0, receipt: void 0 };
+  return { ...d, careCase, goals: void 0, drafts: void 0, draft: void 0, notes: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0 };
 }
 function slotFrom(window, preview) {
   let start = new Date(window.startsAt);
@@ -13799,19 +14720,20 @@ function slotFrom(window, preview) {
 }
 async function readDomain(api, c, d, i) {
   let contextId = c.id;
-  switch (permit(patient(c) || staff(c)), i.kind) {
+  switch (permit(patient(c) || finance(c)), i.kind) {
     case "agenda": {
+      permit(patient(c) || staff(c));
       let range = days(i.range);
       return { ...d, range, agenda: await pages((q) => api.call("agenda", { contextId, query: { ...range, ...q } })), preview: void 0 };
     }
     case "requests":
-      return { ...d, requests: await pages((q) => api.call("bookingRequests", { contextId, query: q })), preview: void 0 };
+      return permit(patient(c) || staff(c)), { ...d, requests: await pages((q) => api.call("bookingRequests", { contextId, query: q })), preview: void 0 };
     case "sites":
-      return permit(staff(c)), { ...d, sites: await pages((q) => api.call("sites", { contextId, id: need(c.workspaceId), query: q })) };
+      return permit(finance(c)), { ...d, sites: await pages((q) => api.call("sites", { contextId, id: need(c.workspaceId), query: q })) };
     case "site": {
-      permit(staff(c));
+      permit(finance(c));
       let site = checked(d.sites, i.id);
-      return { range: d.range, sites: d.sites, site, agenda: d.agenda, requests: d.requests };
+      return { range: d.range, sites: d.sites, site, agenda: d.agenda, requests: d.requests, workspaceKind: d.workspaceKind };
     }
     case "records":
       return permit(staff(c)), { ...d, records: await pages((q) => api.call("records", { contextId, id: siteId(d), query: { ...q, ...i.q ? { q: i.q } : {} } })) };
@@ -13820,9 +14742,9 @@ async function readDomain(api, c, d, i) {
     case "ownRecord":
       return permit(patient(c)), cleanRecord(d, await api.call("record", { contextId, id: need(c.recordId) }));
     case "services":
-      return permit(staff(c)), { ...d, services: await pages((q) => api.call("services", { contextId, id: siteId(d), query: q })), service: void 0, providers: void 0, preview: void 0 };
+      return permit(finance(c)), { ...d, services: await pages((q) => api.call("services", { contextId, id: siteId(d), query: q })), service: void 0, providers: void 0, preview: void 0 };
     case "service":
-      return permit(staff(c)), { ...d, service: checked(d.services, i.id), providers: void 0, preview: void 0 };
+      return permit(finance(c)), { ...d, service: checked(d.services, i.id), providers: void 0, preview: void 0, checkoutTerms: void 0 };
     case "providers":
       return permit(staff(c)), { ...d, providers: await pages((q) => api.call("providers", { contextId, id: need(d.service).id, query: q })), preview: void 0 };
     case "bookingOptions":
@@ -13880,13 +14802,76 @@ async function readDomain(api, c, d, i) {
     }
     case "notes":
       return permit(therapist(c)), { ...d, notes: await pages((q) => api.call("notes", { contextId, id: caseId(d), query: q })) };
+    case "talkCases":
+      return permit(communications(c)), { ...d, talkCases: await pages((q) => api.call("conversationCases", { contextId, query: q })), talkCaseId: void 0, conversations: void 0, peers: void 0, conversation: void 0, messages: void 0 };
+    case "talkCase":
+      return permit(communications(c)), checked(d.talkCases, i.id), { ...d, talkCaseId: i.id, conversations: await pages((q) => api.call("conversations", { contextId, id: i.id, query: q })), peers: void 0, conversation: void 0, messages: void 0 };
+    case "conversations":
+      return permit(communications(c)), { ...d, conversations: await pages((q) => api.call("conversations", { contextId, id: need(d.talkCaseId), query: q })), conversation: void 0, messages: void 0 };
+    case "peers":
+      return permit(communications(c)), { ...d, peers: await pages((q) => api.call("conversationPeers", { contextId, id: need(d.talkCaseId), query: q })) };
+    case "conversation": {
+      permit(communications(c));
+      let conversation = checked(d.conversations, i.id);
+      return { ...d, conversation, messages: await pages((q) => api.call("messages", { contextId, id: conversation.id, query: q })) };
+    }
+    case "messages":
+      return permit(communications(c)), { ...d, messages: await pages((q) => api.call("messages", { contextId, id: need(d.conversation).id, query: q })) };
+    case "notifications":
+      return permit(patient(c) || staff(c)), { ...d, notifications: await pages((q) => api.call("notifications", { contextId, query: q })) };
+    case "preferences":
+      return permit(patient(c) || staff(c)), { ...d, preferences: await pages((q) => api.call("notificationPreferences", { contextId, query: q })) };
+    case "reminders":
+      return permit(patient(c) || staff(c)), { ...d, reminders: await pages((q) => api.call("reminders", { contextId, query: q })), reminderPreview: void 0 };
+    case "reminderPreview": {
+      let a = checked(d.agenda, i.id), body = { appointmentId: a.id, scheduledAt: i.scheduledAt, timezone: a.site.timezone }, preview = await api.call("reminderPreview", { contextId, body });
+      return { ...d, reminderPreview: { body, canSchedule: preview.canSchedule } };
+    }
+    case "reminderPreviewPlan": {
+      permit(communications(c));
+      let plan = need(d.plan);
+      permit(plan.id === i.id);
+      let body = { planId: plan.id, scheduledAt: i.scheduledAt, timezone: plan.timezone }, preview = await api.call("reminderPreview", { contextId, body });
+      return { ...d, reminderPreview: { body, canSchedule: preview.canSchedule } };
+    }
+    case "followups":
+      return permit(therapist(c)), { ...d, followups: await pages((q) => api.call("followups", { contextId, query: q })) };
+    case "financeWorkspace":
+      return permit(staff(c)), { ...d, workspaceKind: (await api.call("workspace", { contextId, id: need(c.workspaceId) })).kind };
+    case "checkoutTerms":
+      return permit(finance(c)), { ...d, checkoutTerms: await api.call("checkoutTerms", { contextId, id: need(d.service).id }) };
+    case "checkoutList": {
+      permit(finance(c));
+      let range = days(i.range);
+      return { ...d, checkoutList: await pages((q) => api.call("checkoutList", { contextId, id: siteId(d), query: { ...q, ...range } })), checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
+    }
+    case "checkoutSummary": {
+      permit(finance(c));
+      let range = days(i.range);
+      return { ...d, checkoutSummary: await api.call("checkoutSummary", { contextId, id: siteId(d), query: range }) };
+    }
+    case "checkout": {
+      permit(c.role === "P" || finance(c));
+      let a = need(d.agenda?.find((a2) => a2.id === i.id) ?? d.checkoutList?.find((a2) => a2.id === i.id));
+      return { ...d, checkout: await api.call("checkoutGet", { contextId, id: a.id }), checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
+    }
+    case "checkoutReceipts":
+      return permit(c.role === "P" || finance(c)), { ...d, checkoutReceipts: await pages((q) => api.call("checkoutReceipts", { contextId, id: need(d.checkout).charge.appointmentId, query: q })) };
+    case "cashReceipts":
+      return permit(finance(c)), { ...d, cashReceipts: await pages((q) => api.call("finChargeReceipts", { contextId, id: need(d.checkout).charge.id, query: q })) };
+    case "cashDays":
+      return permit(finance(c)), { ...d, cashDays: await pages((q) => api.call("finCashList", { contextId, id: siteId(d), query: { ...q, businessDate: i.businessDate, currencyCode: "IRR" } })) };
+    case "refreshProjection": {
+      let result = await api.call("opsSync", { contextId, query: { projectionKey: i.projectionKey } });
+      return permit(result.contextId === contextId && result.refreshRequired), { receipt: "سرور دریافت مجدد اطلاعات را تأیید کرد؛ داده‌های قبلی پاک شدند." };
+    }
     default:
       throw new ApiError("invalid_input");
   }
 }
 function prepareDomain(c, d, i) {
   let contextId = c.id, done = (patch, receipt) => ({ ...d, preview: void 0, ...patch, receipt });
-  switch (permit(patient(c) || staff(c)), i.kind) {
+  switch (permit(patient(c) || finance(c)), i.kind) {
     case "createRecord": {
       permit(staff(c));
       let id = siteId(d), body = { displayName: i.name, ...i.ageMonths !== void 0 ? { reportedAgeMonths: i.ageMonths, ageAsOf: need(i.ageAsOf) } : {} };
@@ -14006,6 +14991,103 @@ function prepareDomain(c, d, i) {
       permit(therapist(c));
       let id = caseId(d), body = { body: i.body };
       return async (api, key) => (await api.call("noteCreate", { contextId, id, idempotencyKey: key, body }), done({ notes: void 0 }, "یادداشت خصوصی ثبت شد."));
+    }
+    case "conversationCreate": {
+      permit(communications(c));
+      let id = need(d.talkCaseId), peer = checked(d.peers, i.peerId);
+      return async (api, key) => {
+        let conversation = await api.call("conversationCreate", { contextId, id, idempotencyKey: key, body: { peerContextId: peer.id } });
+        return done({ conversation, conversations: void 0, messages: void 0 }, "گفت‌وگوی مجاز ایجاد شد.");
+      };
+    }
+    case "messageSend": {
+      permit(communications(c));
+      let id = need(d.conversation).id, body = { body: i.body };
+      return async (api, key) => (await api.call("messageSend", { contextId, id, idempotencyKey: key, body }), done({ messages: void 0 }, "پیام آزمایشی در سرور ثبت شد."));
+    }
+    case "messageRead": {
+      permit(communications(c));
+      let m = checked(d.messages, i.id);
+      return permit(!m.mine), async (api, key) => (await api.call("messageRead", { contextId, id: m.id, idempotencyKey: key, body: {} }), done({ messages: void 0 }, "خواندن پیام ثبت شد."));
+    }
+    case "notificationRead": {
+      permit(patient(c) || staff(c));
+      let n = checked(d.notifications, i.id);
+      return async (api, key) => (await api.call("notificationRead", { contextId, id: n.id, idempotencyKey: key, body: {} }), done({ notifications: void 0 }, "اعلان خوانده شد."));
+    }
+    case "preference": {
+      permit(patient(c) || staff(c));
+      let p = need(d.preferences?.find((p2) => p2.eventType === i.eventType && p2.channel === i.channel)), body = { eventType: p.eventType, channel: p.channel, enabled: i.enabled };
+      return async (api, key) => (await api.call("notificationPreference", { contextId, revision: p.revision, idempotencyKey: key, body }), done({ preferences: void 0 }, "تنظیم اعلان ثبت شد؛ ارسال واقعی فعال نیست."));
+    }
+    case "reminderCreate": {
+      permit(patient(c) || staff(c));
+      let p = need(d.reminderPreview);
+      permit(p.canSchedule);
+      let body = { ...p.body };
+      return async (api, key) => (await api.call("reminderCreate", { contextId, idempotencyKey: key, body }), done({ reminders: void 0, reminderPreview: void 0 }, "یادآور آزمایشی ثبت شد."));
+    }
+    case "reminderCancel": {
+      permit(patient(c) || staff(c));
+      let r = checked(d.reminders, i.id);
+      return async (api, key) => (await api.call("reminderUpdate", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: { cancel: !0 } }), done({ reminders: void 0, reminderPreview: void 0 }, "لغو یادآور ثبت شد."));
+    }
+    case "followupCreate": {
+      permit(therapist(c));
+      let id = need(d.talkCaseId), m = checked(d.messages, i.id), body = { sourceKind: "message", sourceId: m.id, dueAt: i.dueAt };
+      return async (api, key) => (await api.call("followupCreate", { contextId, id, idempotencyKey: key, body }), done({ followups: void 0 }, "پیگیری پیام آزمایشی ثبت شد."));
+    }
+    case "followupUpdate": {
+      permit(therapist(c));
+      let r = checked(d.followups, i.id);
+      return async (api, key) => (await api.call("followupUpdate", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: { state: i.state } }), done({ followups: void 0 }, "وضعیت پیگیری تغییر کرد."));
+    }
+    case "termsSet": {
+      permit(finance(c));
+      let service = need(d.service), id = siteId(d), body = { serviceId: service.id, mode: i.mode, ...i.depositMinor ? { depositMinor: i.depositMinor } : {} };
+      return async (api, key) => (await api.call("checkoutTermsSet", { contextId, id, idempotencyKey: key, body }), done({ checkoutTerms: void 0 }, "شرط پرداخت فقط برای نوبت‌های جدید ثبت شد."));
+    }
+    case "priceCreate": {
+      permit(finance(c));
+      let service = need(d.service), id = siteId(d);
+      permit(service.durationsMinutes.includes(i.duration));
+      let body = { serviceId: service.id, durationMinutes: i.duration, price: { amountMinor: i.amountMinor, currencyCode: "IRR" }, effectiveFrom: (/* @__PURE__ */ new Date()).toISOString(), policyRef: "synthetic-fin-v1" };
+      return async (api, key) => (await api.call("finPriceCreate", { contextId, id, idempotencyKey: key, body }), done({}, "تعرفه آزمایشی جدید منتشر شد."));
+    }
+    case "onlineIntent": {
+      permit(c.role === "P");
+      let v = need(d.checkout);
+      permit(v.onlineEnabled);
+      let id = v.charge.appointmentId, revision = v.charge.revision, body = { ...i.amountMinor ? { amountMinor: i.amountMinor } : {} };
+      return async (api, key) => {
+        let checkoutIntent = await api.call("checkoutIntent", { contextId, id, revision, idempotencyKey: key, body });
+        return done({ checkoutIntent }, "درخواست پرداخت آزمایشی ایجاد شد؛ هنوز پرداخت نشده است.");
+      };
+    }
+    case "onlineSimulate": {
+      permit(c.role === "P");
+      let intent = need(d.checkoutIntent);
+      return permit(intent.state === "pending"), async (api, key) => {
+        let checkoutIntent = await api.call("checkoutSimulate", { contextId, id: intent.id, idempotencyKey: key, body: { success: i.success } });
+        return done({ checkout: void 0, checkoutIntent, checkoutReceipts: void 0 }, checkoutIntent.state === "succeeded" ? "پرداخت صرفاً آزمایشی ثبت شد؛ مانده را دوباره از سرور دریافت کنید." : "پرداخت آزمایشی ناموفق بود.");
+      };
+    }
+    case "onlineRefund": {
+      permit(finance(c));
+      let receipt = checked(d.checkoutReceipts, i.id), v = need(d.checkout);
+      permit(receipt.kind === "payment" && receipt.chargeId === v.charge.id);
+      let body = { amountMinor: i.amountMinor, reason: i.reason };
+      return async (api, key) => (await api.call("checkoutRefund", { contextId, id: receipt.id, revision: v.charge.revision, idempotencyKey: key, body }), done({ checkout: void 0, checkoutReceipts: void 0, checkoutList: void 0, checkoutSummary: void 0 }, "بازپرداخت صرفاً آزمایشی ثبت شد."));
+    }
+    case "cashReceive": {
+      permit(finance(c));
+      let v = need(d.checkout), body = { amount: { amountMinor: i.amountMinor, currencyCode: v.charge.currencyCode }, method: i.method, businessDate: i.businessDate };
+      return async (api, key) => (await api.call("finPayment", { contextId, id: v.charge.id, revision: v.charge.revision, idempotencyKey: key, body }), done({ checkout: void 0, cashReceipts: void 0, cashDays: void 0, checkoutList: void 0, checkoutSummary: void 0 }, "دریافت حضوری آزمایشی ثبت شد."));
+    }
+    case "cashClose": {
+      permit(finance(c));
+      let day = checked(d.cashDays, i.id), body = { actualCashMinor: i.actualCashMinor, actualCardMinor: i.actualCardMinor, ...i.reason ? { reason: i.reason } : {} };
+      return async (api, key) => (await api.call("finCashClose", { contextId, id: day.id, revision: day.revision, idempotencyKey: key, body }), done({ cashDays: void 0 }, "صندوق آزمایشی بسته شد."));
     }
     case "reviseNote": {
       permit(therapist(c));

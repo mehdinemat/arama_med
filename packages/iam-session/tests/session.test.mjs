@@ -159,3 +159,48 @@ test('B07-02 clinic cannot fetch clinical projections or use clinical mutations;
  await c.domainRead({kind:'agenda',range});data.contexts=[];await c.domainRead({kind:'agenda',range})
  assert.equal(c.snapshot().selected,undefined);assert.equal(c.snapshot().domain,undefined)
 })
+
+test('B07-03 checkout self patient uses server-selected charge and same-key simulation retry',async()=>{
+ const {c,data,history,login}=mock('patient')
+ data.contexts=[{id:uuid(2),role:'P',label:'Patient A',workspaceId:uuid(70),recordId:fixtureAppt.recordId},{id:uuid(3),role:'G',label:'Caregiver B',workspaceId:uuid(71),recordId:fixtureAppt.recordId}]
+ await c.restore();await login();await c.select(uuid(2))
+ const checkout={charge:{id:uuid(90),appointmentId:fixtureAppt.id,state:'assessed',revision:'5',currencyCode:'IRR',reviewRequired:false,assessedMinor:'100000',netReceivedMinor:'0',balanceMinor:'100000'},ownerKind:'private_practice',payeeName:'Synthetic practice',mode:'deposit',depositMinor:'30000',onlineDueMinor:'30000',onlineEnabled:true,synthetic:true}
+ const intent={id:uuid(91),chargeId:checkout.charge.id,amountMinor:'30000',currencyCode:'IRR',state:'pending',expiresAt:'2027-01-03T10:00:00Z',synthetic:true}
+ let lost=true
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/agenda'))return json({items:[fixtureAppt]})
+  if(p.endsWith('/checkout'))return json(checkout)
+  if(p.endsWith('/checkout-intents')){assert.equal(init.headers['If-Match'],'"5"');assert.deepEqual(body,{});return json(intent)}
+  if(p.endsWith('/simulate')){assert.equal(init.headers['X-Context-Id'],uuid(2));assert.deepEqual(body,{success:true});if(lost){lost=false;throw Error('lost')}return json({...intent,state:'succeeded'})}
+ }
+ await c.domainRead({kind:'agenda',range})
+ await c.domainRead({kind:'checkout',id:fixtureAppt.id});assert.equal(c.snapshot().domain.checkout.payeeName,'Synthetic practice')
+ await c.domainMutate({kind:'onlineIntent'});assert.equal(c.snapshot().domain.checkoutIntent.state,'pending')
+ await c.domainMutate({kind:'onlineSimulate',success:true});assert(c.snapshot().pendingCommand)
+ await c.select(uuid(3));assert.equal(c.snapshot().domain,undefined)
+ await c.retryCommand();assert(c.snapshot().pendingCommand)
+ await c.select(uuid(2));await c.retryCommand();assert.equal(c.snapshot().pendingCommand,false)
+ const commands=history.filter(x=>x.p.endsWith('/simulate'));assert.equal(commands.length,2);assert.equal(commands[0].init.headers['Idempotency-Key'],commands[1].init.headers['Idempotency-Key'])
+ assert.equal(c.snapshot().domain.checkoutIntent.state,'succeeded');assert.equal(c.snapshot().domain.checkout,undefined)
+ await c.select(uuid(3));await c.domainRead({kind:'agenda',range});const prior=history.filter(x=>x.p.endsWith('/checkout')).length
+ await c.domainRead({kind:'checkout',id:fixtureAppt.id});assert.equal(history.filter(x=>x.p.endsWith('/checkout')).length,prior)
+})
+test('B07-03 conversation discovery selects server case and peer; no clinical access for finance role',async()=>{
+ const {c,data,history,login}=mock('therapist')
+ data.contexts=[{id:uuid(4),role:'T',label:'Practice',workspaceId:uuid(70)}]
+ await c.restore();await login();await c.select(uuid(4))
+ const ca=uuid(92),peer=uuid(93),conversation={id:uuid(94),revision:'1',state:'active',title:'Synthetic peer'}
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/conversation-cases'))return json({items:[{id:ca}]})
+  if(p.endsWith('/conversations')&&init.method==='GET')return json({items:[]})
+  if(p.endsWith('/conversation-peers'))return json({items:[{id:peer,role:'P',label:'Synthetic peer'}]})
+  if(p.endsWith('/conversations')&&init.method==='POST'){assert.deepEqual(body,{peerContextId:peer});assert(p.includes(ca));return json(conversation)}
+  if(p.endsWith('/messages')&&init.method==='POST'){assert.equal(body.body,'Synthetic message');return json({id:uuid(95),senderLabel:'Synthetic therapist',sentAt:'2027-01-03T08:00:00Z',kind:'text',mine:true,attachmentLinkIds:[],body:body.body})}
+ }
+ await c.domainRead({kind:'talkCases'});await c.domainRead({kind:'talkCase',id:ca});await c.domainRead({kind:'peers'})
+ await c.domainMutate({kind:'conversationCreate',peerId:uuid(999)});assert(!history.some(x=>x.p.endsWith('/conversations')&&x.init.method==='POST'))
+ await c.domainMutate({kind:'conversationCreate',peerId:peer});assert.equal(c.snapshot().domain.conversation.id,conversation.id)
+ await c.domainMutate({kind:'messageSend',body:'Synthetic message'});assert(c.snapshot().domain.receipt)
+ const f=mock('clinic');f.data.contexts=[{id:uuid(6),role:'F',label:'Finance',workspaceId:uuid(70),siteId:fixtureSite.id}]
+ await f.c.restore();await f.login();await f.c.select(uuid(6));await f.c.domainRead({kind:'talkCases'});assert(!f.history.some(x=>x.p.endsWith('/conversation-cases')))
+})

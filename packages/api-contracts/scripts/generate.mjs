@@ -58,6 +58,8 @@ const queryPage={cursor:uuid,limit:{type:'integer',minimum:1,maximum:100}}
 const queryOverrides={
  opsSync:[{projectionKey:fields.careShort},{}],
  opsByKey:[{commandKind:{type:'string',pattern:'^[A-Za-z][A-Za-z0-9]{0,99}$'}},{}],
+ checkoutList:[{from:fields.date,to:fields.date},queryPage],
+ checkoutSummary:[{from:fields.date,to:fields.date},{}],
  finCashList:[{businessDate:fields.date,currencyCode:fields.currencyCode},queryPage],
  agenda:[{from:fields.date,to:fields.date},{...queryPage,practitionerId:uuid,siteId:uuid,recordId:uuid}],
  bookingRequests:[{},{...queryPage,siteId:uuid,state:fields.requestState}],

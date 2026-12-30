@@ -124,3 +124,5 @@ sequenceDiagram
 ### فهرست موارد ورودی B04/B05
 
 از نماها می‌توان resource boundary و read model را استخراج کرد، اما endpoint یا نوع ذخیره‌سازی در B03 قطعی نیست. B04 باید طراحی کند: یکپارچه/ماژولار یا گزینه دیگر، مرز اتمیک تقویم/مالی، سیاست authorization، فایل/رسانه، audit و events/delivery، cache/آفلاین و observability. B05 باید قراردادهای JSON و enum/money/time/error, pagination/cursor, idempotency/revision و migration/fixture strategy را تعیین کند. هر نما در این سند باید در B05 به قرارداد و در B08 به آزمون مثبت و منفی نگاشت شود.
+
+**الحاقیه D11/B07-03:** P self می‌تواند checkout/مانده/رسید آنلاین همان نوبت را ببیند، نه دفتر صندوق یا دیگر مراجعان؛ T مطب مستقل و F/R/M مجاز صورتحساب و گزارش سایت scoped دارند. G در مالی هنوز منع. نمایش صرفاً آزمایشی، نه تأیید بانکی. [سند](B07-03-COM-FIN-OPS-CLIENTS.md).

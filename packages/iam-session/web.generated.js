@@ -349,6 +349,543 @@ var routes = {
     binaryOut: !1,
     response: "Operation"
   },
+  checkoutList: {
+    method: "GET",
+    path: "/sites/{id}/checkout-list",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "from",
+        in: "query",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "date",
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$",
+          description: "Valid calendar date no later than 2100-01-01"
+        }
+      },
+      {
+        name: "to",
+        in: "query",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "date",
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$",
+          description: "Valid calendar date no later than 2100-01-01"
+        }
+      },
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "limit",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "CheckoutListItemPage"
+  },
+  checkoutSummary: {
+    method: "GET",
+    path: "/sites/{id}/checkout-summary",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "from",
+        in: "query",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "date",
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$",
+          description: "Valid calendar date no later than 2100-01-01"
+        }
+      },
+      {
+        name: "to",
+        in: "query",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "date",
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$",
+          description: "Valid calendar date no later than 2100-01-01"
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "CheckoutSummary"
+  },
+  checkoutTerms: {
+    method: "GET",
+    path: "/services/{id}/checkout-terms",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "CheckoutTerms"
+  },
+  checkoutTermsSet: {
+    method: "POST",
+    path: "/sites/{id}/checkout-terms",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "Idempotency-Key",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-CSRF-Token",
+        in: "header",
+        required: !1,
+        schema: {
+          type: "string",
+          pattern: "^[a-f0-9]{64}$"
+        },
+        description: "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    body: {
+      type: "object",
+      properties: {
+        serviceId: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        mode: {
+          enum: [
+            "in_person",
+            "optional",
+            "full",
+            "deposit"
+          ],
+          type: "string"
+        },
+        depositMinor: {
+          type: "string",
+          pattern: "^(0|[1-9][0-9]{0,11}|1000000000000)$"
+        }
+      },
+      required: [
+        "serviceId",
+        "mode"
+      ],
+      additionalProperties: !1
+    },
+    bodyRequired: !0,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "Ack"
+  },
+  checkoutGet: {
+    method: "GET",
+    path: "/appointments/{id}/checkout",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "Checkout"
+  },
+  checkoutReceipts: {
+    method: "GET",
+    path: "/appointments/{id}/checkout-receipts",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "limit",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "CheckoutReceiptPage"
+  },
+  checkoutIntent: {
+    method: "POST",
+    path: "/appointments/{id}/checkout-intents",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "Idempotency-Key",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "If-Match",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          pattern: '^"[1-9][0-9]{0,18}"$'
+        }
+      },
+      {
+        name: "X-CSRF-Token",
+        in: "header",
+        required: !1,
+        schema: {
+          type: "string",
+          pattern: "^[a-f0-9]{64}$"
+        },
+        description: "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    body: {
+      type: "object",
+      properties: {
+        amountMinor: {
+          type: "string",
+          pattern: "^(0|[1-9][0-9]{0,11}|1000000000000)$"
+        }
+      },
+      required: [],
+      additionalProperties: !1
+    },
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "CheckoutIntent"
+  },
+  checkoutSimulate: {
+    method: "POST",
+    path: "/checkout-intents/{id}/simulate",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "Idempotency-Key",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-CSRF-Token",
+        in: "header",
+        required: !1,
+        schema: {
+          type: "string",
+          pattern: "^[a-f0-9]{64}$"
+        },
+        description: "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    body: {
+      type: "object",
+      properties: {
+        success: {
+          type: "boolean"
+        }
+      },
+      required: [
+        "success"
+      ],
+      additionalProperties: !1
+    },
+    bodyRequired: !0,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "CheckoutIntent"
+  },
+  checkoutRefund: {
+    method: "POST",
+    path: "/checkout-receipts/{id}/refund",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "Idempotency-Key",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "If-Match",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          pattern: '^"[1-9][0-9]{0,18}"$'
+        }
+      },
+      {
+        name: "X-CSRF-Token",
+        in: "header",
+        required: !1,
+        schema: {
+          type: "string",
+          pattern: "^[a-f0-9]{64}$"
+        },
+        description: "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    body: {
+      type: "object",
+      properties: {
+        amountMinor: {
+          type: "string",
+          pattern: "^(0|[1-9][0-9]{0,11}|1000000000000)$"
+        },
+        reason: {
+          type: "string",
+          minLength: 1,
+          maxLength: 500,
+          pattern: "\\S"
+        }
+      },
+      required: [
+        "amountMinor",
+        "reason"
+      ],
+      additionalProperties: !1
+    },
+    bodyRequired: !0,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "CheckoutReceipt"
+  },
   finQuote: {
     method: "POST",
     path: "/price-quotes",
@@ -8592,6 +9129,48 @@ var routes = {
     binaryOut: !1,
     response: "ShareAck"
   },
+  conversationCases: {
+    method: "GET",
+    path: "/me/conversation-cases",
+    auth: "scoped",
+    params: [
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "limit",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "ConversationCasePage"
+  },
   conversations: {
     method: "GET",
     path: "/cases/{id}/conversations",
@@ -12237,6 +12816,20 @@ var routes = {
     ],
     additionalProperties: !1
   },
+  ConversationCase: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "id"
+    ],
+    additionalProperties: !1
+  },
   Conversation: {
     type: "object",
     properties: {
@@ -12668,6 +13261,274 @@ var routes = {
     ],
     additionalProperties: !1
   },
+  CheckoutListItem: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      serviceName: {
+        type: "string"
+      },
+      localDate: {
+        type: "string",
+        format: "date",
+        pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      startsAt: {
+        type: "string",
+        format: "date-time"
+      },
+      charge: {
+        $ref: "#/components/schemas/Charge"
+      }
+    },
+    required: [
+      "id",
+      "serviceName",
+      "localDate",
+      "startsAt",
+      "charge"
+    ],
+    additionalProperties: !1
+  },
+  CheckoutSummary: {
+    type: "object",
+    properties: {
+      currencyCode: {
+        type: "string",
+        pattern: "^[A-Z]{3}$"
+      },
+      from: {
+        type: "string",
+        format: "date",
+        pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      to: {
+        type: "string",
+        format: "date",
+        pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      onlineReceivedMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      onlineRefundedMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      onlineNetMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      cashNetMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      cardNetMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      synthetic: {
+        type: "boolean"
+      }
+    },
+    required: [
+      "currencyCode",
+      "from",
+      "to",
+      "onlineReceivedMinor",
+      "onlineRefundedMinor",
+      "onlineNetMinor",
+      "cashNetMinor",
+      "cardNetMinor",
+      "synthetic"
+    ],
+    additionalProperties: !1
+  },
+  CheckoutTerms: {
+    type: "object",
+    properties: {
+      serviceId: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      mode: {
+        enum: [
+          "in_person",
+          "optional",
+          "full",
+          "deposit"
+        ],
+        type: "string"
+      },
+      depositMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      }
+    },
+    required: [
+      "serviceId",
+      "mode",
+      "depositMinor"
+    ],
+    additionalProperties: !1
+  },
+  Checkout: {
+    type: "object",
+    properties: {
+      charge: {
+        $ref: "#/components/schemas/Charge"
+      },
+      ownerKind: {
+        enum: [
+          "clinic",
+          "private_practice"
+        ],
+        type: "string"
+      },
+      payeeName: {
+        type: "string"
+      },
+      mode: {
+        enum: [
+          "in_person",
+          "optional",
+          "full",
+          "deposit"
+        ],
+        type: "string"
+      },
+      depositMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      onlineDueMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      onlineEnabled: {
+        type: "boolean"
+      },
+      synthetic: {
+        type: "boolean"
+      }
+    },
+    required: [
+      "charge",
+      "ownerKind",
+      "payeeName",
+      "mode",
+      "depositMinor",
+      "onlineDueMinor",
+      "onlineEnabled",
+      "synthetic"
+    ],
+    additionalProperties: !1
+  },
+  CheckoutIntent: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      chargeId: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      amountMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      currencyCode: {
+        type: "string",
+        pattern: "^[A-Z]{3}$"
+      },
+      expiresAt: {
+        type: "string",
+        format: "date-time"
+      },
+      state: {
+        enum: [
+          "pending",
+          "expired",
+          "succeeded",
+          "failed"
+        ],
+        type: "string"
+      },
+      synthetic: {
+        type: "boolean"
+      }
+    },
+    required: [
+      "id",
+      "chargeId",
+      "amountMinor",
+      "currencyCode",
+      "expiresAt",
+      "state",
+      "synthetic"
+    ],
+    additionalProperties: !1
+  },
+  CheckoutReceipt: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      kind: {
+        enum: [
+          "payment",
+          "refund"
+        ],
+        type: "string"
+      },
+      chargeId: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      currencyCode: {
+        type: "string",
+        pattern: "^[A-Z]{3}$"
+      },
+      signedAmountMinor: {
+        type: "string",
+        pattern: "^-?(?:0|[1-9][0-9]*)$"
+      },
+      recordedAt: {
+        type: "string",
+        format: "date-time"
+      },
+      payeeName: {
+        type: "string"
+      },
+      synthetic: {
+        type: "boolean"
+      }
+    },
+    required: [
+      "id",
+      "kind",
+      "chargeId",
+      "currencyCode",
+      "signedAmountMinor",
+      "recordedAt",
+      "payeeName",
+      "synthetic"
+    ],
+    additionalProperties: !1
+  },
   Charge: {
     type: "object",
     properties: {
@@ -12908,6 +13769,66 @@ var routes = {
     },
     required: [
       "state"
+    ],
+    additionalProperties: !1
+  },
+  CheckoutListItemPage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/CheckoutListItem"
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
+    ],
+    additionalProperties: !1
+  },
+  ConversationCasePage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/ConversationCase"
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
+    ],
+    additionalProperties: !1
+  },
+  CheckoutReceiptPage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/CheckoutReceipt"
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
     ],
     additionalProperties: !1
   },
@@ -13750,7 +14671,7 @@ var acceptedErrorCodes = /* @__PURE__ */ new Set(["invalid_request", "unauthenti
 };
 
 // packages/iam-session/src/domain.ts
-var patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T";
+var patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T", finance = (c) => staff(c) || c.role === "F", communications = (c) => patient(c) || therapist(c);
 function need(value) {
   if (value == null) throw new ApiError("invalid_input");
   return value;
@@ -13786,10 +14707,10 @@ function caseId(d) {
   return need(d.careCase).id;
 }
 function cleanRecord(d, record) {
-  return { ...d, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, preview: void 0, receipt: void 0 };
+  return { ...d, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, preview: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0, checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
 }
 function cleanCase(d, careCase) {
-  return { ...d, careCase, goals: void 0, drafts: void 0, draft: void 0, notes: void 0, receipt: void 0 };
+  return { ...d, careCase, goals: void 0, drafts: void 0, draft: void 0, notes: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0 };
 }
 function slotFrom(window2, preview) {
   let start = new Date(window2.startsAt);
@@ -13805,19 +14726,20 @@ function slotFrom(window2, preview) {
 }
 async function readDomain(api, c, d, i) {
   let contextId = c.id;
-  switch (permit(patient(c) || staff(c)), i.kind) {
+  switch (permit(patient(c) || finance(c)), i.kind) {
     case "agenda": {
+      permit(patient(c) || staff(c));
       let range = days(i.range);
       return { ...d, range, agenda: await pages((q) => api.call("agenda", { contextId, query: { ...range, ...q } })), preview: void 0 };
     }
     case "requests":
-      return { ...d, requests: await pages((q) => api.call("bookingRequests", { contextId, query: q })), preview: void 0 };
+      return permit(patient(c) || staff(c)), { ...d, requests: await pages((q) => api.call("bookingRequests", { contextId, query: q })), preview: void 0 };
     case "sites":
-      return permit(staff(c)), { ...d, sites: await pages((q) => api.call("sites", { contextId, id: need(c.workspaceId), query: q })) };
+      return permit(finance(c)), { ...d, sites: await pages((q) => api.call("sites", { contextId, id: need(c.workspaceId), query: q })) };
     case "site": {
-      permit(staff(c));
+      permit(finance(c));
       let site = checked(d.sites, i.id);
-      return { range: d.range, sites: d.sites, site, agenda: d.agenda, requests: d.requests };
+      return { range: d.range, sites: d.sites, site, agenda: d.agenda, requests: d.requests, workspaceKind: d.workspaceKind };
     }
     case "records":
       return permit(staff(c)), { ...d, records: await pages((q) => api.call("records", { contextId, id: siteId(d), query: { ...q, ...i.q ? { q: i.q } : {} } })) };
@@ -13826,9 +14748,9 @@ async function readDomain(api, c, d, i) {
     case "ownRecord":
       return permit(patient(c)), cleanRecord(d, await api.call("record", { contextId, id: need(c.recordId) }));
     case "services":
-      return permit(staff(c)), { ...d, services: await pages((q) => api.call("services", { contextId, id: siteId(d), query: q })), service: void 0, providers: void 0, preview: void 0 };
+      return permit(finance(c)), { ...d, services: await pages((q) => api.call("services", { contextId, id: siteId(d), query: q })), service: void 0, providers: void 0, preview: void 0 };
     case "service":
-      return permit(staff(c)), { ...d, service: checked(d.services, i.id), providers: void 0, preview: void 0 };
+      return permit(finance(c)), { ...d, service: checked(d.services, i.id), providers: void 0, preview: void 0, checkoutTerms: void 0 };
     case "providers":
       return permit(staff(c)), { ...d, providers: await pages((q) => api.call("providers", { contextId, id: need(d.service).id, query: q })), preview: void 0 };
     case "bookingOptions":
@@ -13886,13 +14808,76 @@ async function readDomain(api, c, d, i) {
     }
     case "notes":
       return permit(therapist(c)), { ...d, notes: await pages((q) => api.call("notes", { contextId, id: caseId(d), query: q })) };
+    case "talkCases":
+      return permit(communications(c)), { ...d, talkCases: await pages((q) => api.call("conversationCases", { contextId, query: q })), talkCaseId: void 0, conversations: void 0, peers: void 0, conversation: void 0, messages: void 0 };
+    case "talkCase":
+      return permit(communications(c)), checked(d.talkCases, i.id), { ...d, talkCaseId: i.id, conversations: await pages((q) => api.call("conversations", { contextId, id: i.id, query: q })), peers: void 0, conversation: void 0, messages: void 0 };
+    case "conversations":
+      return permit(communications(c)), { ...d, conversations: await pages((q) => api.call("conversations", { contextId, id: need(d.talkCaseId), query: q })), conversation: void 0, messages: void 0 };
+    case "peers":
+      return permit(communications(c)), { ...d, peers: await pages((q) => api.call("conversationPeers", { contextId, id: need(d.talkCaseId), query: q })) };
+    case "conversation": {
+      permit(communications(c));
+      let conversation = checked(d.conversations, i.id);
+      return { ...d, conversation, messages: await pages((q) => api.call("messages", { contextId, id: conversation.id, query: q })) };
+    }
+    case "messages":
+      return permit(communications(c)), { ...d, messages: await pages((q) => api.call("messages", { contextId, id: need(d.conversation).id, query: q })) };
+    case "notifications":
+      return permit(patient(c) || staff(c)), { ...d, notifications: await pages((q) => api.call("notifications", { contextId, query: q })) };
+    case "preferences":
+      return permit(patient(c) || staff(c)), { ...d, preferences: await pages((q) => api.call("notificationPreferences", { contextId, query: q })) };
+    case "reminders":
+      return permit(patient(c) || staff(c)), { ...d, reminders: await pages((q) => api.call("reminders", { contextId, query: q })), reminderPreview: void 0 };
+    case "reminderPreview": {
+      let a = checked(d.agenda, i.id), body = { appointmentId: a.id, scheduledAt: i.scheduledAt, timezone: a.site.timezone }, preview = await api.call("reminderPreview", { contextId, body });
+      return { ...d, reminderPreview: { body, canSchedule: preview.canSchedule } };
+    }
+    case "reminderPreviewPlan": {
+      permit(communications(c));
+      let plan = need(d.plan);
+      permit(plan.id === i.id);
+      let body = { planId: plan.id, scheduledAt: i.scheduledAt, timezone: plan.timezone }, preview = await api.call("reminderPreview", { contextId, body });
+      return { ...d, reminderPreview: { body, canSchedule: preview.canSchedule } };
+    }
+    case "followups":
+      return permit(therapist(c)), { ...d, followups: await pages((q) => api.call("followups", { contextId, query: q })) };
+    case "financeWorkspace":
+      return permit(staff(c)), { ...d, workspaceKind: (await api.call("workspace", { contextId, id: need(c.workspaceId) })).kind };
+    case "checkoutTerms":
+      return permit(finance(c)), { ...d, checkoutTerms: await api.call("checkoutTerms", { contextId, id: need(d.service).id }) };
+    case "checkoutList": {
+      permit(finance(c));
+      let range = days(i.range);
+      return { ...d, checkoutList: await pages((q) => api.call("checkoutList", { contextId, id: siteId(d), query: { ...q, ...range } })), checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
+    }
+    case "checkoutSummary": {
+      permit(finance(c));
+      let range = days(i.range);
+      return { ...d, checkoutSummary: await api.call("checkoutSummary", { contextId, id: siteId(d), query: range }) };
+    }
+    case "checkout": {
+      permit(c.role === "P" || finance(c));
+      let a = need(d.agenda?.find((a2) => a2.id === i.id) ?? d.checkoutList?.find((a2) => a2.id === i.id));
+      return { ...d, checkout: await api.call("checkoutGet", { contextId, id: a.id }), checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
+    }
+    case "checkoutReceipts":
+      return permit(c.role === "P" || finance(c)), { ...d, checkoutReceipts: await pages((q) => api.call("checkoutReceipts", { contextId, id: need(d.checkout).charge.appointmentId, query: q })) };
+    case "cashReceipts":
+      return permit(finance(c)), { ...d, cashReceipts: await pages((q) => api.call("finChargeReceipts", { contextId, id: need(d.checkout).charge.id, query: q })) };
+    case "cashDays":
+      return permit(finance(c)), { ...d, cashDays: await pages((q) => api.call("finCashList", { contextId, id: siteId(d), query: { ...q, businessDate: i.businessDate, currencyCode: "IRR" } })) };
+    case "refreshProjection": {
+      let result = await api.call("opsSync", { contextId, query: { projectionKey: i.projectionKey } });
+      return permit(result.contextId === contextId && result.refreshRequired), { receipt: "سرور دریافت مجدد اطلاعات را تأیید کرد؛ داده‌های قبلی پاک شدند." };
+    }
     default:
       throw new ApiError("invalid_input");
   }
 }
 function prepareDomain(c, d, i) {
   let contextId = c.id, done = (patch, receipt) => ({ ...d, preview: void 0, ...patch, receipt });
-  switch (permit(patient(c) || staff(c)), i.kind) {
+  switch (permit(patient(c) || finance(c)), i.kind) {
     case "createRecord": {
       permit(staff(c));
       let id = siteId(d), body = { displayName: i.name, ...i.ageMonths !== void 0 ? { reportedAgeMonths: i.ageMonths, ageAsOf: need(i.ageAsOf) } : {} };
@@ -14012,6 +14997,103 @@ function prepareDomain(c, d, i) {
       permit(therapist(c));
       let id = caseId(d), body = { body: i.body };
       return async (api, key) => (await api.call("noteCreate", { contextId, id, idempotencyKey: key, body }), done({ notes: void 0 }, "یادداشت خصوصی ثبت شد."));
+    }
+    case "conversationCreate": {
+      permit(communications(c));
+      let id = need(d.talkCaseId), peer = checked(d.peers, i.peerId);
+      return async (api, key) => {
+        let conversation = await api.call("conversationCreate", { contextId, id, idempotencyKey: key, body: { peerContextId: peer.id } });
+        return done({ conversation, conversations: void 0, messages: void 0 }, "گفت‌وگوی مجاز ایجاد شد.");
+      };
+    }
+    case "messageSend": {
+      permit(communications(c));
+      let id = need(d.conversation).id, body = { body: i.body };
+      return async (api, key) => (await api.call("messageSend", { contextId, id, idempotencyKey: key, body }), done({ messages: void 0 }, "پیام آزمایشی در سرور ثبت شد."));
+    }
+    case "messageRead": {
+      permit(communications(c));
+      let m = checked(d.messages, i.id);
+      return permit(!m.mine), async (api, key) => (await api.call("messageRead", { contextId, id: m.id, idempotencyKey: key, body: {} }), done({ messages: void 0 }, "خواندن پیام ثبت شد."));
+    }
+    case "notificationRead": {
+      permit(patient(c) || staff(c));
+      let n = checked(d.notifications, i.id);
+      return async (api, key) => (await api.call("notificationRead", { contextId, id: n.id, idempotencyKey: key, body: {} }), done({ notifications: void 0 }, "اعلان خوانده شد."));
+    }
+    case "preference": {
+      permit(patient(c) || staff(c));
+      let p = need(d.preferences?.find((p2) => p2.eventType === i.eventType && p2.channel === i.channel)), body = { eventType: p.eventType, channel: p.channel, enabled: i.enabled };
+      return async (api, key) => (await api.call("notificationPreference", { contextId, revision: p.revision, idempotencyKey: key, body }), done({ preferences: void 0 }, "تنظیم اعلان ثبت شد؛ ارسال واقعی فعال نیست."));
+    }
+    case "reminderCreate": {
+      permit(patient(c) || staff(c));
+      let p = need(d.reminderPreview);
+      permit(p.canSchedule);
+      let body = { ...p.body };
+      return async (api, key) => (await api.call("reminderCreate", { contextId, idempotencyKey: key, body }), done({ reminders: void 0, reminderPreview: void 0 }, "یادآور آزمایشی ثبت شد."));
+    }
+    case "reminderCancel": {
+      permit(patient(c) || staff(c));
+      let r = checked(d.reminders, i.id);
+      return async (api, key) => (await api.call("reminderUpdate", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: { cancel: !0 } }), done({ reminders: void 0, reminderPreview: void 0 }, "لغو یادآور ثبت شد."));
+    }
+    case "followupCreate": {
+      permit(therapist(c));
+      let id = need(d.talkCaseId), m = checked(d.messages, i.id), body = { sourceKind: "message", sourceId: m.id, dueAt: i.dueAt };
+      return async (api, key) => (await api.call("followupCreate", { contextId, id, idempotencyKey: key, body }), done({ followups: void 0 }, "پیگیری پیام آزمایشی ثبت شد."));
+    }
+    case "followupUpdate": {
+      permit(therapist(c));
+      let r = checked(d.followups, i.id);
+      return async (api, key) => (await api.call("followupUpdate", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: { state: i.state } }), done({ followups: void 0 }, "وضعیت پیگیری تغییر کرد."));
+    }
+    case "termsSet": {
+      permit(finance(c));
+      let service = need(d.service), id = siteId(d), body = { serviceId: service.id, mode: i.mode, ...i.depositMinor ? { depositMinor: i.depositMinor } : {} };
+      return async (api, key) => (await api.call("checkoutTermsSet", { contextId, id, idempotencyKey: key, body }), done({ checkoutTerms: void 0 }, "شرط پرداخت فقط برای نوبت‌های جدید ثبت شد."));
+    }
+    case "priceCreate": {
+      permit(finance(c));
+      let service = need(d.service), id = siteId(d);
+      permit(service.durationsMinutes.includes(i.duration));
+      let body = { serviceId: service.id, durationMinutes: i.duration, price: { amountMinor: i.amountMinor, currencyCode: "IRR" }, effectiveFrom: (/* @__PURE__ */ new Date()).toISOString(), policyRef: "synthetic-fin-v1" };
+      return async (api, key) => (await api.call("finPriceCreate", { contextId, id, idempotencyKey: key, body }), done({}, "تعرفه آزمایشی جدید منتشر شد."));
+    }
+    case "onlineIntent": {
+      permit(c.role === "P");
+      let v = need(d.checkout);
+      permit(v.onlineEnabled);
+      let id = v.charge.appointmentId, revision = v.charge.revision, body = { ...i.amountMinor ? { amountMinor: i.amountMinor } : {} };
+      return async (api, key) => {
+        let checkoutIntent = await api.call("checkoutIntent", { contextId, id, revision, idempotencyKey: key, body });
+        return done({ checkoutIntent }, "درخواست پرداخت آزمایشی ایجاد شد؛ هنوز پرداخت نشده است.");
+      };
+    }
+    case "onlineSimulate": {
+      permit(c.role === "P");
+      let intent = need(d.checkoutIntent);
+      return permit(intent.state === "pending"), async (api, key) => {
+        let checkoutIntent = await api.call("checkoutSimulate", { contextId, id: intent.id, idempotencyKey: key, body: { success: i.success } });
+        return done({ checkout: void 0, checkoutIntent, checkoutReceipts: void 0 }, checkoutIntent.state === "succeeded" ? "پرداخت صرفاً آزمایشی ثبت شد؛ مانده را دوباره از سرور دریافت کنید." : "پرداخت آزمایشی ناموفق بود.");
+      };
+    }
+    case "onlineRefund": {
+      permit(finance(c));
+      let receipt = checked(d.checkoutReceipts, i.id), v = need(d.checkout);
+      permit(receipt.kind === "payment" && receipt.chargeId === v.charge.id);
+      let body = { amountMinor: i.amountMinor, reason: i.reason };
+      return async (api, key) => (await api.call("checkoutRefund", { contextId, id: receipt.id, revision: v.charge.revision, idempotencyKey: key, body }), done({ checkout: void 0, checkoutReceipts: void 0, checkoutList: void 0, checkoutSummary: void 0 }, "بازپرداخت صرفاً آزمایشی ثبت شد."));
+    }
+    case "cashReceive": {
+      permit(finance(c));
+      let v = need(d.checkout), body = { amount: { amountMinor: i.amountMinor, currencyCode: v.charge.currencyCode }, method: i.method, businessDate: i.businessDate };
+      return async (api, key) => (await api.call("finPayment", { contextId, id: v.charge.id, revision: v.charge.revision, idempotencyKey: key, body }), done({ checkout: void 0, cashReceipts: void 0, cashDays: void 0, checkoutList: void 0, checkoutSummary: void 0 }, "دریافت حضوری آزمایشی ثبت شد."));
+    }
+    case "cashClose": {
+      permit(finance(c));
+      let day = checked(d.cashDays, i.id), body = { actualCashMinor: i.actualCashMinor, actualCardMinor: i.actualCardMinor, ...i.reason ? { reason: i.reason } : {} };
+      return async (api, key) => (await api.call("finCashClose", { contextId, id: day.id, revision: day.revision, idempotencyKey: key, body }), done({ cashDays: void 0 }, "صندوق آزمایشی بسته شد."));
     }
     case "reviseNote": {
       permit(therapist(c));
@@ -14317,7 +15399,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
 
 // packages/iam-session/src/domain-ui.jsx
 import { useEffect, useState } from "react";
-var date = (n = 0) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), initial = () => ({ from: date(), to: date(7), ageAsOf: date(), duration: "45", repetitions: "5", weekdays: "1,3,5", effectiveFrom: date(1), effectiveTo: date(15), publishFrom: date(1), windowFrom: "", windowTo: "" });
+var date = (n = 0) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), initial = () => ({ from: date(), to: date(7), ageAsOf: date(), duration: "45", repetitions: "5", weekdays: "1,3,5", effectiveFrom: date(1), effectiveTo: date(15), publishFrom: date(1), windowFrom: "", windowTo: "", businessDate: date(), reminderAt: "" });
 function useDomainFields(scope) {
   let [entry, setEntry] = useState(() => ({ scope, values: initial() }));
   return useEffect(() => {
@@ -14328,23 +15410,23 @@ var outcomeLabels = { independent: "مستقل", assisted: "با کمک", partia
 function domainScreen(c, s, f) {
   if (s.phase !== "connected" || !s.selected) return [];
   let ctx = s.selected, d = s.domain || {}, v = f.values, sections = [], patient2 = ["P", "G"].includes(ctx.role), therapist2 = ctx.role === "T", staff2 = ["T", "R", "M"].includes(ctx.role);
-  if (!patient2 && !staff2) return [{ title: "دسترسی عملیاتی", text: "نقش مالی به بخش بالینی و رزرو این مرحله دسترسی ندارد." }];
-  let action = (label, press) => ({ label, press }), read = (label, kind, extra = {}) => action(label, () => {
+  if (!patient2 && !staff2 && ctx.role !== "F") return [{ title: "دسترسی عملیاتی", text: "نقش مالی به بخش بالینی و رزرو این مرحله دسترسی ندارد." }];
+  let financial = ctx.role === "F" || ctx.role === "R" || ctx.role === "M" || therapist2 && d.workspaceKind === "private_practice", com = patient2 || therapist2, action = (label, press) => ({ label, press }), read = (label, kind, extra = {}) => action(label, () => {
     c.domainRead({ kind, ...extra });
   }), command = (label, kind, extra = {}) => action(label, () => {
     c.domainMutate({ kind, ...extra });
   }), field = (key, label, numeric = !1) => ({ label, value: v[key] || "", change: (value) => f.set(key, value), numeric }), choice = (item, label, kind, selected) => ({ id: item.id, label, selected: item.id === selected, press: () => {
     c.domainRead({ kind, id: item.id });
   } }), range = { from: v.from, to: v.to }, window2 = { startsAt: v.windowFrom, endsAt: v.windowTo }, open = !!s.pendingCommand, writes = (items) => open ? [] : items, active = (a) => ["scheduled", "confirmed"].includes(a.state), duration = (a) => (Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 6e4;
-  sections.push({ title: "نوبت‌ها و درمان از سرور", text: d.receipt || "بازه تاریخ میلادی را انتخاب کنید. داده‌ها فقط از محیط انتخاب‌شده سرور دریافت می‌شوند.", fields: [field("from", "از تاریخ YYYY-MM-DD"), field("to", "تا تاریخ YYYY-MM-DD")], actions: [
+  ctx.role === "F" ? sections.push({ title: "امور مالی شعبه", text: "فقط اطلاعات مالی مجاز؛ بدون پرونده درمانی.", fields: [field("from", "از تاریخ YYYY-MM-DD"), field("to", "تا تاریخ YYYY-MM-DD")], actions: [read("شعبه‌های مجاز", "sites")] }) : sections.push({ title: "نوبت‌ها و درمان از سرور", text: d.receipt || "بازه تاریخ میلادی را انتخاب کنید. داده‌ها فقط از محیط انتخاب‌شده سرور دریافت می‌شوند.", fields: [field("from", "از تاریخ YYYY-MM-DD"), field("to", "تا تاریخ YYYY-MM-DD")], actions: [
     read("دریافت تقویم", "agenda", { range }),
     read("دریافت درخواست‌های نوبت", "requests"),
     ...patient2 ? [read("پرونده خودم", "ownRecord"), read("خدمت‌های مجاز برای درخواست جدید", "bookingOptions"), read("برنامه‌های منتشرشده", "plans"), read("خلاصه پیشرفت", "progress", { range })] : [read("شعبه‌های مجاز", "sites")],
-    ...therapist2 ? [read("بانک تمرین", "exercises"), read("زمان‌های مسدود شخصی", "blocks")] : []
+    ...therapist2 ? [read("بانک تمرین", "exercises"), read("زمان‌های مسدود شخصی", "blocks"), read("بررسی نوع محیط مالی", "financeWorkspace")] : []
   ] }), d.agenda && sections.push({ title: "تقویم تأییدشده سرور", empty: d.agenda.length ? void 0 : "در بازه انتخاب‌شده نوبتی وجود ندارد.", text: d.range ? d.range.from + " تا " + d.range.to : void 0 });
   for (let a of d.agenda || []) {
     let actions = [];
-    patient2 && active(a) && actions.push(command("درخواست لغو این نوبت", "changeRequest", { id: a.id, change: "cancel" }), command("درخواست زمان جایگزین", "changeRequest", { id: a.id, change: "reschedule", window: window2 })), staff2 && active(a) && (a.state === "scheduled" && actions.push(command("تأیید نوبت", "confirm", { id: a.id })), actions.push(command("لغو همین نوبت", "cancel", { id: a.id }), read("بررسی زمان جایگزین", "preview", { purpose: "reschedule", targetId: a.id, duration: duration(a), range })), !a.arrivalAt && !therapist2 && actions.push(command("ثبت ورود بیمار", "arrival", { id: a.id })), therapist2 && d.careCase?.recordId === a.recordId && actions.push(command("شروع جلسه بالینی", "clinicalStart", { id: a.id }))), therapist2 && a.state === "in_progress" && actions.push(command("پایان جلسه بالینی", "clinicalComplete", { id: a.id })), sections.push({ title: "نوبت " + a.service.name + " · " + short(a.id), text: [a.patientDisplayName, a.practitioner.displayName, a.site.name, timeText(a), apptLabels[a.state] || a.state, a.arrivalAt ? "ورود ثبت شده: " + a.arrivalAt : ""].filter(Boolean).join(`
+    patient2 && active(a) && actions.push(command("درخواست لغو این نوبت", "changeRequest", { id: a.id, change: "cancel" }), command("درخواست زمان جایگزین", "changeRequest", { id: a.id, change: "reschedule", window: window2 })), staff2 && active(a) && (a.state === "scheduled" && actions.push(command("تأیید نوبت", "confirm", { id: a.id })), actions.push(command("لغو همین نوبت", "cancel", { id: a.id }), read("بررسی زمان جایگزین", "preview", { purpose: "reschedule", targetId: a.id, duration: duration(a), range })), !a.arrivalAt && !therapist2 && actions.push(command("ثبت ورود بیمار", "arrival", { id: a.id })), therapist2 && d.careCase?.recordId === a.recordId && actions.push(command("شروع جلسه بالینی", "clinicalStart", { id: a.id }))), therapist2 && a.state === "in_progress" && actions.push(command("پایان جلسه بالینی", "clinicalComplete", { id: a.id })), (ctx.role === "P" || financial) && actions.push(read("هزینه و پرداخت این نوبت", "checkout", { id: a.id })), active(a) && actions.push(read("پیش‌نمایش یادآور نوبت", "reminderPreview", { id: a.id, scheduledAt: v.reminderAt || "" })), sections.push({ title: "نوبت " + a.service.name + " · " + short(a.id), text: [a.patientDisplayName, a.practitioner.displayName, a.site.name, timeText(a), apptLabels[a.state] || a.state, a.arrivalAt ? "ورود ثبت شده: " + a.arrivalAt : ""].filter(Boolean).join(`
 `), fields: patient2 && active(a) ? [field("windowFrom", "شروع زمان پیشنهادی ISO با منطقه زمانی"), field("windowTo", "پایان زمان پیشنهادی ISO با منطقه زمانی")] : void 0, actions: writes(actions) });
   }
   d.requests && sections.push({ title: "درخواست‌های نوبت", empty: d.requests.length ? void 0 : "درخواستی وجود ندارد." });
@@ -14363,7 +15445,7 @@ function domainScreen(c, s, f) {
     sections.push({ title: "خدمت‌های قابل درخواست", empty: d.bookingOptions.length ? void 0 : "خدمتی برای درخواست جدید در مجوز فعلی وجود ندارد.", fields: [field("windowFrom", "شروع بازه پیشنهادی ISO با offset"), field("windowTo", "پایان بازه پیشنهادی ISO با offset")] });
     for (let o of d.bookingOptions) sections.push({ title: o.service.name + " · " + o.site.name + " · " + short(o.id), text: "منطقه زمانی " + o.site.timezone + "؛ مدت‌های مجاز " + o.service.durationsMinutes.join("، ") + " دقیقه. ثبت درخواست به معنی رزرو نیست.", actions: writes([command("ارسال درخواست نوبت", "newRequest", { optionId: o.id, window: window2 })]) });
   }
-  staff2 && d.sites && sections.push({ title: "شعبه و مطب", empty: d.sites.length ? void 0 : "شعبه مجاز وجود ندارد.", choices: d.sites.map((site) => choice(site, site.name, "site", d.site?.id)) }), staff2 && d.site && sections.push({ title: "شعبه انتخاب‌شده: " + d.site.name, text: d.site.timezone, fields: [field("q", "جستجوی نام مراجع آزمایشی")], actions: [read("مراجعان این شعبه", "records", { q: v.q }), read("خدمت‌های این شعبه", "services"), read("شیفت‌های مجاز", "shifts")] }), staff2 && d.site && sections.push({ title: "مراجع جدید آزمایشی", text: "ثبت در همین شعبه و محیط کاری؛ اطلاعات واقعی وارد نکنید.", fields: [field("recordName", "نام مراجع آزمایشی"), field("ageMonths", "سن گزارش‌شده (ماه؛ اختیاری)", !0), field("ageAsOf", "تاریخ گزارش سن YYYY-MM-DD")], actions: writes([command("ایجاد پرونده", "createRecord", { name: v.recordName || "", ...v.ageMonths ? { ageMonths: Number(v.ageMonths), ageAsOf: v.ageAsOf } : {} })]) }), d.records && sections.push({ title: "فهرست مراجعان مجاز", empty: d.records.length ? void 0 : "نتیجه‌ای یافت نشد.", choices: d.records.map((r) => choice(r, r.displayName, "record", d.record?.id)) }), d.record && (sections.push({ title: "پرونده: " + d.record.displayName, text: [d.record.state, d.record.reportedAgeMonths !== void 0 ? d.record.reportedAgeMonths + " ماه" : void 0, d.record.birthDate, d.record.contact].filter(Boolean).join(" · "), actions: therapist2 ? [read("پرونده‌های درمانی مجاز", "cases"), read("برنامه‌های منتشرشده", "plans"), read("خلاصه پیشرفت", "progress", { range })] : [] }), staff2 && sections.push({ title: "ویرایش اداری پرونده", fields: [field("updateName", "نام جدید آزمایشی")], actions: writes([command("ذخیره نام", "updateRecord", { name: v.updateName || "" })]) }), therapist2 && sections.push({ title: "ایجاد پرونده درمانی", text: "دسترسی درمانی مستقل بر اساس انتساب تأییدشده سرور.", fields: [field("caseCategory", "دسته درمان")], actions: writes([command("ایجاد پرونده درمانی", "createCase", { category: v.caseCategory || "" })]) })), d.services && sections.push({ title: "خدمات قابل انتخاب", empty: d.services.length ? void 0 : "خدمت فعالی وجود ندارد.", choices: d.services.map((svc) => choice(svc, svc.name + " · " + short(svc.id), "service", d.service?.id)) }), d.service && sections.push({ title: "خدمت انتخاب‌شده: " + d.service.name, text: "مدت‌های مجاز: " + d.service.durationsMinutes.join("، ") + " دقیقه", fields: [field("duration", "مدت جلسه (دقیقه)", !0)], actions: [read("درمانگران واجد شرایط", "providers")] }), d.providers && sections.push({ title: "درمانگران مجاز خدمت", empty: d.providers.length ? void 0 : "درمانگر فعالی برای این خدمت وجود ندارد.", text: "شناسه‌های برگردانده‌شده سرور: " + d.providers.filter((p) => !p.revokedAt).map((p) => short(p.practitionerId)).join("، "), actions: d.record ? d.providers.filter((p) => !p.revokedAt).map((p) => read("بررسی ظرفیت رزرو · " + short(p.practitionerId), "preview", { purpose: "book", practitionerId: p.practitionerId, duration: Number(v.duration), range })) : [] }), d.preview && sections.push({ title: "زمان‌های آزاد پیشنهادی سرور", text: "نتیجه بررسی ظرفیت قطعی نیست؛ تنها پس از پاسخ موفق ثبت نوبت، رزرو انجام شده است.", empty: d.preview.windows.length ? void 0 : "زمانی متناسب یافت نشد.", actions: writes(d.preview.windows.map((w) => command((d.preview.purpose === "book" ? "رزرو" : d.preview.purpose === "approve" ? "تأیید درخواست" : "ثبت تغییر") + " · " + windowText(w), d.preview.purpose === "book" ? "book" : d.preview.purpose === "approve" ? "approveSlot" : "reschedule", { startsAt: w.startsAt }))) }), d.shifts && sections.push({ title: "شیفت‌های مجاز", text: d.shifts.map((x) => weekdaysLabel([x.weekday]) + " · " + x.localStart + " تا " + x.localEnd + " · " + short(x.practitionerId)).join(`
+  (staff2 || financial) && d.sites && sections.push({ title: "شعبه و مطب", empty: d.sites.length ? void 0 : "شعبه مجاز وجود ندارد.", choices: d.sites.map((site) => choice(site, site.name, "site", d.site?.id)) }), staff2 && d.site && sections.push({ title: "شعبه انتخاب‌شده: " + d.site.name, text: d.site.timezone, fields: [field("q", "جستجوی نام مراجع آزمایشی")], actions: [read("مراجعان این شعبه", "records", { q: v.q }), read("خدمت‌های این شعبه", "services"), read("شیفت‌های مجاز", "shifts")] }), ctx.role === "F" && d.site && sections.push({ title: d.site.name, actions: [read("خدمت‌های مجاز", "services")] }), staff2 && d.site && sections.push({ title: "مراجع جدید آزمایشی", text: "ثبت در همین شعبه و محیط کاری؛ اطلاعات واقعی وارد نکنید.", fields: [field("recordName", "نام مراجع آزمایشی"), field("ageMonths", "سن گزارش‌شده (ماه؛ اختیاری)", !0), field("ageAsOf", "تاریخ گزارش سن YYYY-MM-DD")], actions: writes([command("ایجاد پرونده", "createRecord", { name: v.recordName || "", ...v.ageMonths ? { ageMonths: Number(v.ageMonths), ageAsOf: v.ageAsOf } : {} })]) }), d.records && sections.push({ title: "فهرست مراجعان مجاز", empty: d.records.length ? void 0 : "نتیجه‌ای یافت نشد.", choices: d.records.map((r) => choice(r, r.displayName, "record", d.record?.id)) }), d.record && (sections.push({ title: "پرونده: " + d.record.displayName, text: [d.record.state, d.record.reportedAgeMonths !== void 0 ? d.record.reportedAgeMonths + " ماه" : void 0, d.record.birthDate, d.record.contact].filter(Boolean).join(" · "), actions: therapist2 ? [read("پرونده‌های درمانی مجاز", "cases"), read("برنامه‌های منتشرشده", "plans"), read("خلاصه پیشرفت", "progress", { range })] : [] }), staff2 && sections.push({ title: "ویرایش اداری پرونده", fields: [field("updateName", "نام جدید آزمایشی")], actions: writes([command("ذخیره نام", "updateRecord", { name: v.updateName || "" })]) }), therapist2 && sections.push({ title: "ایجاد پرونده درمانی", text: "دسترسی درمانی مستقل بر اساس انتساب تأییدشده سرور.", fields: [field("caseCategory", "دسته درمان")], actions: writes([command("ایجاد پرونده درمانی", "createCase", { category: v.caseCategory || "" })]) })), d.services && sections.push({ title: "خدمات قابل انتخاب", empty: d.services.length ? void 0 : "خدمت فعالی وجود ندارد.", choices: d.services.map((svc) => choice(svc, svc.name + " · " + short(svc.id), "service", d.service?.id)) }), staff2 && d.service && sections.push({ title: "خدمت انتخاب‌شده: " + d.service.name, text: "مدت‌های مجاز: " + d.service.durationsMinutes.join("، ") + " دقیقه", fields: [field("duration", "مدت جلسه (دقیقه)", !0)], actions: [read("درمانگران واجد شرایط", "providers")] }), d.providers && sections.push({ title: "درمانگران مجاز خدمت", empty: d.providers.length ? void 0 : "درمانگر فعالی برای این خدمت وجود ندارد.", text: "شناسه‌های برگردانده‌شده سرور: " + d.providers.filter((p) => !p.revokedAt).map((p) => short(p.practitionerId)).join("، "), actions: d.record ? d.providers.filter((p) => !p.revokedAt).map((p) => read("بررسی ظرفیت رزرو · " + short(p.practitionerId), "preview", { purpose: "book", practitionerId: p.practitionerId, duration: Number(v.duration), range })) : [] }), d.preview && sections.push({ title: "زمان‌های آزاد پیشنهادی سرور", text: "نتیجه بررسی ظرفیت قطعی نیست؛ تنها پس از پاسخ موفق ثبت نوبت، رزرو انجام شده است.", empty: d.preview.windows.length ? void 0 : "زمانی متناسب یافت نشد.", actions: writes(d.preview.windows.map((w) => command((d.preview.purpose === "book" ? "رزرو" : d.preview.purpose === "approve" ? "تأیید درخواست" : "ثبت تغییر") + " · " + windowText(w), d.preview.purpose === "book" ? "book" : d.preview.purpose === "approve" ? "approveSlot" : "reschedule", { startsAt: w.startsAt }))) }), d.shifts && sections.push({ title: "شیفت‌های مجاز", text: d.shifts.map((x) => weekdaysLabel([x.weekday]) + " · " + x.localStart + " تا " + x.localEnd + " · " + short(x.practitionerId)).join(`
 `), empty: d.shifts.length ? void 0 : "شیفتی یافت نشد." }), d.blocks && sections.push({ title: "زمان‌های مسدود شخصی", text: d.blocks.filter((x) => !x.revokedAt).map(windowText).join(`
 `), empty: d.blocks.length ? void 0 : "زمان مسدودی وجود ندارد." }), d.cases && sections.push({ title: "پرونده‌های درمانی منتسب", empty: d.cases.length ? void 0 : "پرونده درمانی فعال و منتسب وجود ندارد.", choices: d.cases.map((x) => choice(x, x.category + " · " + short(x.id), "case", d.careCase?.id)) }), d.careCase && (sections.push({ title: "پرونده درمانی · " + d.careCase.category, text: d.careCase.state, actions: [read("هدف‌های درمان", "goals"), read("پیش‌نویس‌های خودم", "drafts"), read("یادداشت‌های مجاز", "notes")] }), sections.push({ title: "هدف جدید", fields: [field("goalTitle", "عنوان هدف"), field("goalTarget", "معیار هدف")], actions: writes([command("ثبت هدف", "goal", { title: v.goalTitle || "", target: v.goalTarget || "" })]) }), sections.push({ title: "یادداشت بالینی خصوصی", fields: [field("noteBody", "متن یادداشت آزمایشی")], actions: writes([command("ثبت یادداشت خصوصی", "note", { body: v.noteBody || "" })]) }));
   for (let g of d.goals || []) sections.push({ title: "هدف: " + g.title + " · " + short(g.id), text: g.target + " · " + (goalLabels[g.state] || g.state), actions: writes(g.state === "active" ? [command("ثبت دستی دستیابی به هدف", "goalChange", { id: g.id, state: "achieved" }), command("پایان هدف", "goalChange", { id: g.id, state: "ended" })] : []) });
@@ -14372,7 +15454,7 @@ function domainScreen(c, s, f) {
 ` + d.draft.items.map((i) => (d.exercises?.find((e) => e.versionId === i.exerciseVersionId)?.title || short(i.exerciseVersionId)) + " · " + doseText(i.dose) + " · " + weekdaysLabel(i.weekdays)).join(`
 `), fields: [field("publishFrom", "تاریخ موثر انتشار YYYY-MM-DD")], actions: writes([command("انتشار برنامه در سرور", "publish", { effectiveFrom: v.publishFrom }), command("حذف پیش‌نویس", "discard")]) }), d.plans && sections.push({ title: "برنامه‌های منتشرشده", empty: d.plans.length ? void 0 : "برنامه منتشرشده‌ای وجود ندارد.", choices: d.plans.map((p) => choice(p, p.title + " · " + p.effectiveFrom, "plan", d.plan?.id)) }), d.plan && sections.push({ title: "برنامه: " + d.plan.title, text: d.plan.effectiveFrom + " تا " + d.plan.effectiveTo + " · " + d.plan.timezone + `
 ` + d.plan.items.map((i) => i.exercise.title + " · " + doseText(i.dose) + " · " + weekdaysLabel(i.weekdays)).join(`
-`), actions: [read("دریافت تمرین‌های این بازه", "occurrences", { range })] }), d.occurrences && sections.push({ title: "تمرین‌های برنامه", empty: d.occurrences.length ? void 0 : "تمرینی در این بازه وجود ندارد." });
+`), actions: [read("دریافت تمرین‌های این بازه", "occurrences", { range }), read("پیش‌نمایش یادآور برنامه", "reminderPreviewPlan", { id: d.plan.id, scheduledAt: v.reminderAt || "" })] }), d.occurrences && sections.push({ title: "تمرین‌های برنامه", empty: d.occurrences.length ? void 0 : "تمرینی در این بازه وجود ندارد." });
   for (let o of d.occurrences || [])
     sections.push({ title: o.item.title + " · " + o.date + " · " + short(o.id), text: [o.instructions || o.item.instructions, doseText(o.dose), o.outcome ? "نتیجه: " + outcomeLabels[o.outcome.result] : "گزارش نشده", o.eligible ? void 0 : "خارج از دامنه ثبت فعلی"].filter(Boolean).join(`
 `), fields: o.eligible ? [field("outcomeFeedback", "بازخورد اختیاری"), ...o.outcome ? [field("amendReason", "دلیل اصلاح نتیجه")] : []] : void 0, actions: o.eligible ? writes(Object.entries(outcomeLabels).map(([result, label]) => command((o.outcome ? "اصلاح: " : "ثبت: ") + label, o.outcome ? "amend" : "report", { id: o.id, result, feedback: v.outcomeFeedback, reason: v.amendReason || "" }))) : [] });
@@ -14383,6 +15465,44 @@ function domainScreen(c, s, f) {
 درصد تکمیل: ` + (d.progress.completionPercent === null ? "نامشخص" : d.progress.completionPercent + "٪") });
   for (let n of d.notes || []) sections.push({ title: (n.kind === "clinical" ? "یادداشت خصوصی" : "نسخه اشتراک‌گذاری‌شده") + " · " + short(n.kind === "clinical" ? n.id : n.shareId), text: n.authorLabel + " · " + n.recordedAt + `
 ` + (n.kind === "clinical" ? n.body : n.sharedExcerpt), fields: n.kind === "clinical" ? [field("reviseBody", "متن اصلاح‌شده"), field("reviseReason", "دلیل اصلاح")] : void 0, actions: n.kind === "clinical" ? writes([command("ثبت نسخه اصلاح‌شده", "reviseNote", { id: n.id, body: v.reviseBody || "", reason: v.reviseReason || "" })]) : [] });
+  ctx.role !== "F" && sections.push({ title: "پیام‌رسانی و اعلان‌های سرور", text: "ارسال درون‌اپ آزمایشی؛ بدون پیامک یا پوش واقعی.", fields: [field("reminderAt", "زمان یادآور ISO همراه منطقه زمانی")], actions: [
+    ...com ? [read("پرونده‌های دارای مجوز گفت‌وگو", "talkCases")] : [],
+    read("اعلان‌ها", "notifications"),
+    read("تنظیم اعلان", "preferences"),
+    read("یادآورها", "reminders"),
+    ...therapist2 ? [read("پیگیری‌ها", "followups")] : [],
+    read("پاک‌سازی و دریافت مجدد تقویم", "refreshProjection", { projectionKey: "agenda" })
+  ] }), d.talkCases && sections.push({ title: "پرونده‌های مجاز گفت‌وگو", empty: d.talkCases.length ? void 0 : "پرونده‌ای با مجوز گفتگو وجود ندارد.", choices: d.talkCases.map((cc) => choice(cc, "پرونده " + short(cc.id), "talkCase", d.talkCaseId)) }), d.talkCaseId && sections.push({ title: "گفت‌وگوهای پرونده " + short(d.talkCaseId), actions: [read("گفت‌وگوها", "conversations"), read("طرف‌های مجاز", "peers")], choices: (d.conversations || []).map((cv) => choice(cv, cv.title, "conversation", d.conversation?.id)) }), d.peers && sections.push({ title: "طرف‌های دارای مجوز", empty: d.peers.length ? void 0 : "طرف مجاز وجود ندارد.", actions: writes(d.peers.map((peer) => command("ایجاد گفت‌وگو با " + peer.label, "conversationCreate", { peerId: peer.id }))) }), d.conversation && sections.push({ title: "گفت‌وگو: " + d.conversation.title, fields: [field("messageBody", "متن پیام آزمایشی؛ بدون اطلاعات واقعی")], actions: [read("خواندن تاریخچه", "messages"), ...writes([command("ارسال پیام آزمایشی", "messageSend", { body: v.messageBody || "" })])] });
+  for (let m of d.messages || []) sections.push({ title: m.mine ? "پیام من" : "پیام " + m.senderLabel, text: m.sentAt + `
+` + (m.body || "پیوست؛ مشاهده فایل در این پنل فعال نیست.") + (m.readAt ? `
+خوانده‌شده` : ""), fields: therapist2 ? [field("followupAt", "موعد پیگیری ISO")] : void 0, actions: writes([...m.mine || m.readAt ? [] : [command("ثبت خواندن", "messageRead", { id: m.id })], ...therapist2 ? [command("ایجاد پیگیری پیام", "followupCreate", { id: m.id, dueAt: v.followupAt || "" })] : []]) });
+  for (let n of d.notifications || []) sections.push({ title: "اعلان " + n.category, text: n.readAt ? "خوانده‌شده" : "خوانده‌نشده", actions: n.readAt ? [] : writes([command("ثبت خواندن اعلان", "notificationRead", { id: n.id })]) });
+  for (let p of d.preferences || []) sections.push({ title: p.eventType + " · " + p.channel, text: p.enabled ? "فعال" : "غیرفعال", actions: writes([command(p.enabled ? "غیرفعال‌کردن" : "فعال‌کردن", "preference", { eventType: p.eventType, channel: p.channel, enabled: !p.enabled })]) });
+  d.reminderPreview && sections.push({ title: "پیش‌نمایش یادآور", text: d.reminderPreview.body.scheduledAt + " · " + d.reminderPreview.body.timezone, actions: d.reminderPreview.canSchedule ? writes([command("ثبت یادآور آزمایشی", "reminderCreate")]) : [] });
+  for (let r of d.reminders || []) sections.push({ title: "یادآور " + short(r.id), text: r.scheduledAt + " · " + r.state, actions: r.state === "scheduled" ? writes([command("لغو یادآور", "reminderCancel", { id: r.id })]) : [] });
+  for (let r of d.followups || []) sections.push({ title: "پیگیری " + r.sourceKind, text: r.dueAt + " · " + r.state, actions: writes((r.state === "pending" ? ["reviewed"] : r.state === "reviewed" ? ["completed", "dismissed"] : []).map((state) => command(state, "followupUpdate", { id: r.id, state }))) });
+  if (financial && d.site && d.service) {
+    let modes = { in_person: "حضوری", optional: "آنلاین اختیاری", full: "کامل آنلاین", deposit: "بیعانه" };
+    sections.push({ title: "تعرفه و شیوه پرداخت خدمت " + d.service.name, text: d.checkoutTerms ? modes[d.checkoutTerms.mode] + "؛ بیعانه: " + d.checkoutTerms.depositMinor + " IRR" : "فقط سیاست مالی نمونه؛ تغییر تعرفه/شرط روی نوبت‌های موجود اثر ندارد.", fields: [field("priceMinor", "تعرفه ریال (واحد نمونه)", !0), field("duration", "مدت خدمت دقیقه", !0), field("depositMinor", "بیعانه ریال (نمونه)", !0)], actions: [read("دریافت شیوه پرداخت", "checkoutTerms"), ...writes([command("انتشار تعرفه آزمایشی", "priceCreate", { amountMinor: v.priceMinor || "", duration: Number(v.duration) }), ...Object.entries(modes).map(([mode, label]) => command("شیوه: " + label, "termsSet", { mode, ...mode === "deposit" ? { depositMinor: v.depositMinor || "" } : {} }))])] });
+  }
+  if (d.checkout) {
+    let x = d.checkout, ch = x.charge, owns = ctx.role === "P";
+    sections.push({ title: "صورتحساب " + x.payeeName, text: [x.ownerKind === "private_practice" ? "مطب مستقل" : "کلینیک", "حالت آزمایشی، بدون جابه‌جایی پول", "وضعیت: " + ch.state, "تعهد: " + (ch.assessedMinor ?? "نامشخص") + " " + ch.currencyCode, "پرداخت ثبت‌شده: " + (ch.netReceivedMinor ?? "نامشخص"), "مانده: " + (ch.balanceMinor ?? "نامشخص"), ch.reviewRequired ? "نیازمند بررسی؛ دریافت جدید منع شده" : void 0, "روش پرداخت: " + ({ in_person: "حضوری", optional: "آنلاین اختیاری", full: "کامل آنلاین", deposit: "بیعانه" }[x.mode] || x.mode), "مبلغ قابل پرداخت آنلاین: " + x.onlineDueMinor].filter(Boolean).join(`
+`), fields: [field("paymentMinor", "مبلغ ریال (اختیاری برای آنلاین)", !0), ...financial ? [field("businessDate", "تاریخ کاری شعبه YYYY-MM-DD")] : []], actions: [
+      read("رسیدهای آنلاین آزمایشی", "checkoutReceipts"),
+      ...financial ? [read("رسیدهای حضوری", "cashReceipts"), ...!ch.reviewRequired && ch.state === "assessed" ? writes([command("ثبت نقدی نمونه", "cashReceive", { amountMinor: v.paymentMinor || "", method: "cash", businessDate: v.businessDate }), command("ثبت کارت‌خوان نمونه", "cashReceive", { amountMinor: v.paymentMinor || "", method: "card_terminal", businessDate: v.businessDate })]) : []] : [],
+      ...owns && x.onlineEnabled ? writes([command("ایجاد درخواست پرداخت آزمایشی", "onlineIntent", { amountMinor: v.paymentMinor || void 0 })]) : []
+    ] });
+  }
+  d.checkoutIntent && sections.push({ title: "درخواست پرداخت نمونه", text: d.checkoutIntent.amountMinor + " " + d.checkoutIntent.currencyCode + " · " + d.checkoutIntent.state + `
+اعتبار تا ` + d.checkoutIntent.expiresAt + "؛ درگاه واقعی نیست.", actions: d.checkoutIntent.state === "pending" ? writes([command("شبیه‌سازی موفقیت پرداخت", "onlineSimulate", { success: !0 }), command("شبیه‌سازی عدم موفقیت", "onlineSimulate", { success: !1 })]) : [] });
+  for (let r of d.checkoutReceipts || []) sections.push({ title: "رسید آنلاین نمونه · " + short(r.id), text: r.payeeName + " · " + r.signedAmountMinor + " " + r.currencyCode + " · " + r.recordedAt, fields: financial && r.kind === "payment" ? [field("refundMinor", "مبلغ برگشت ریال", !0), field("refundReason", "دلیل بازپرداخت")] : void 0, actions: financial && r.kind === "payment" ? writes([command("ثبت بازپرداخت آنلاین آزمایشی", "onlineRefund", { id: r.id, amountMinor: v.refundMinor || "", reason: v.refundReason || "" })]) : [] });
+  for (let r of d.cashReceipts || []) sections.push({ title: "رسید حضوری " + r.receiptNumber, text: r.signedAmountMinor + " " + r.currencyCode + " · " + r.method + " · " + r.recordedAt });
+  financial && d.site && sections.push({ title: "صورتحساب‌ها و گزارش دریافتی " + d.site.name, text: "گزارش آزمایشی، نه گزارش تسویه بانکی یا سود.", fields: [field("from", "از تاریخ YYYY-MM-DD"), field("to", "تا تاریخ YYYY-MM-DD")], actions: [read("صورتحساب‌های شعبه", "checkoutList", { range }), read("خلاصه دریافتی", "checkoutSummary", { range })] });
+  for (let x of d.checkoutList || []) sections.push({ title: x.serviceName + " · " + x.localDate, text: "مانده: " + (x.charge.balanceMinor ?? "نامشخص") + " " + x.charge.currencyCode, actions: [read("جزئیات مالی نوبت", "checkout", { id: x.id })] });
+  d.checkoutSummary && sections.push({ title: "جمع دریافتی و بازپرداخت نمونه", text: ["آنلاین دریافت: " + d.checkoutSummary.onlineReceivedMinor, "آنلاین برگشت: " + d.checkoutSummary.onlineRefundedMinor, "خالص آنلاین: " + d.checkoutSummary.onlineNetMinor, "خالص نقد: " + d.checkoutSummary.cashNetMinor, "خالص کارت‌خوان: " + d.checkoutSummary.cardNetMinor, d.checkoutSummary.currencyCode].join(`
+`) }), financial && d.site && sections.push({ title: "صندوق نقد و کارت‌خوان شعبه / مطب", text: "پرداخت آنلاین در جمع صندوق فیزیکی وارد نمی‌شود.", fields: [field("businessDate", "تاریخ کاری YYYY-MM-DD")], actions: [read("دریافت صندوق", "cashDays", { businessDate: v.businessDate }), read("رفرش مالی", "refreshProjection", { projectionKey: "finance.cash" })] });
+  for (let day of d.cashDays || []) sections.push({ title: "صندوق " + day.businessDate, text: day.state + " · نقد " + day.expectedCashMinor + " · کارت " + day.expectedCardMinor + " " + day.currencyCode, fields: day.state === "open" ? [field("actualCash", "نقد واقعی نمونه", !0), field("actualCard", "کارت واقعی نمونه", !0), field("closeReason", "دلیل اختلاف")] : void 0, actions: day.state === "open" ? writes([command("بستن صندوق آزمایشی", "cashClose", { id: day.id, actualCashMinor: v.actualCash || "", actualCardMinor: v.actualCard || "", reason: v.closeReason || void 0 })]) : [] });
   return sections;
 }
 

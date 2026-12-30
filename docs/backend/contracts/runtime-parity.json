@@ -78,6 +78,69 @@
       "status": "implemented-reconciled"
     },
     {
+      "method": "GET",
+      "path": "/sites/{id}/checkout-list",
+      "operationId": "checkoutList",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/sites/{id}/checkout-summary",
+      "operationId": "checkoutSummary",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/services/{id}/checkout-terms",
+      "operationId": "checkoutTerms",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/sites/{id}/checkout-terms",
+      "operationId": "checkoutTermsSet",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/appointments/{id}/checkout",
+      "operationId": "checkoutGet",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/appointments/{id}/checkout-receipts",
+      "operationId": "checkoutReceipts",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/appointments/{id}/checkout-intents",
+      "operationId": "checkoutIntent",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/checkout-intents/{id}/simulate",
+      "operationId": "checkoutSimulate",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/checkout-receipts/{id}/refund",
+      "operationId": "checkoutRefund",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
       "method": "POST",
       "path": "/price-quotes",
       "operationId": "finQuote",
@@ -867,6 +930,13 @@
       "operationId": "shareRevoke",
       "b05": "post_shares_shareId_revoke",
       "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/me/conversation-cases",
+      "operationId": "conversationCases",
+      "b05": null,
+      "status": "implemented-added"
     },
     {
       "method": "GET",

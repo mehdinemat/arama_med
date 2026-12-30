@@ -77,3 +77,5 @@
 - ۵۵ نیازمندی B02 با شناسه یکتا و ۵۵ سناریوی موجود به مرز دامنه/قیود/اختیارات نگاشت شدند. کنترل خودکار ساختاری: شناسه مرجع معتبر، قید Ixx وجود دارد، action نام‌دار در ماتریس وجود دارد، همه سناریوها در نگاشت پوشش دارند؛ این کنترل فقط صحت مستند است.
 - ۷۲ موجودیت/مفهوم منطقی (نه جدول)، ۱۷ invariant و ۸۳ action مجوز در بسته‌های نقش P/G/T/R/M/F/O؛ مرز مالکیت Workspace/Site/PatientRecord/CareCase، شناسه Subject داخلی و قواعد عملیات multi-scope مشخص شدند.
 - مدل منطقی و چرخه‌ها به بازبینی مالک محصول عرضه می‌شوند؛ معماری، جدول/کلید فیزیکی، API و پیاده‌سازی شروع نشده‌اند. تکمیل جزئیات باز قبل از data/policy production مانع حذف کنترل‌های امنیتی از طراحی نیست.
+
+**FN-10 (D11 تاییدشده)** → M023 `b612_checkout` و trigger/ledger/snapshot → OpenAPI synthetic checkout routes → پنج کلاینت B07-03 → آزمایش checkout دو workspace و F، با deny/replay/refund در zz-iam و session/browser. [ماتریس و شواهد](B07-03-COM-FIN-OPS-CLIENTS.md).

@@ -10,7 +10,7 @@ try{
     const clinic=app==='clinic'
     const html=await readFile(clinic?resolve(clinicDir,'index.html'):new URL('../../../apps/'+app+'/dist/Arama'+(app==='patient'?'-Patient':'')+'.html',import.meta.url),'utf8')
     const ctx=await browser.newContext({serviceWorkers:'block'})
-    const page=await ctx.newPage();let logged=false,requests=0,mutations=0
+    const page=await ctx.newPage();let logged=false,requests=0,mutations=0,checkoutMutations=0,comMutations=0
     const site={id:id(5),revision:'1',name:'Synthetic site',timezone:'Asia/Tehran',locationType:'physical'}
     const service={id:id(6),name:'Synthetic service',modality:'in_person',durationsMinutes:[45]}
     const practitioner={id:id(7),displayName:'Synthetic practitioner',profession:'occupational_therapy',specialties:[],revision:'1'}
@@ -49,6 +49,27 @@ try{
         assert.notEqual(role,'P');assert.equal(r.request().headers()['x-context-id'],id(3));assert.equal(r.request().headers()['if-match'],'"2"');assert(r.request().headers()['idempotency-key'])
         mutations++;value={...appointment,...(path.endsWith('/arrival')?{arrivalAt:'2027-01-03T09:05:00+03:30'}:{state:'confirmed'}),revision:'3'}
       }
+      else if(path==='/v1/workspaces/'+id(10))value={id:id(10),revision:'1',kind:'private_practice',name:'Synthetic private workspace'}
+      else if(path.endsWith('/checkout')){
+        assert.equal(r.request().headers()['x-context-id'],id(3))
+        value={charge:{id:id(30),appointmentId:id(8),revision:'1',state:'assessed',currencyCode:'IRR',reviewRequired:false,assessedMinor:'100000',netReceivedMinor:'0',balanceMinor:'100000'},ownerKind:role==='R'?'clinic':'private_practice',payeeName:role==='R'?'Synthetic clinic':'Synthetic practice',mode:'full',depositMinor:'0',onlineDueMinor:'100000',onlineEnabled:role==='P',synthetic:true}
+      }
+      else if(path.endsWith('/checkout-intents')){
+        assert.equal(role,'P');assert.equal(r.request().headers()['if-match'],'"1"');assert(r.request().headers()['idempotency-key']);assert.deepEqual(r.request().postDataJSON(),{})
+        checkoutMutations++;value={id:id(31),chargeId:id(30),amountMinor:'100000',currencyCode:'IRR',expiresAt:'2027-01-03T11:00:00Z',state:'pending',synthetic:true}
+      }
+      else if(path.endsWith('/simulate')){
+        assert.equal(role,'P');assert.deepEqual(r.request().postDataJSON(),{success:true});checkoutMutations++;value={id:id(31),chargeId:id(30),amountMinor:'100000',currencyCode:'IRR',expiresAt:'2027-01-03T11:00:00Z',state:'succeeded',synthetic:true}
+      }
+      else if(path.endsWith('/payments')){
+        assert.equal(role,'R');assert.equal(r.request().postDataJSON().method,'cash');assert.equal(r.request().postDataJSON().amount.amountMinor,'10000');checkoutMutations++;value={id:id(33),method:'cash',chargeId:id(30),cashDayId:id(34),movementId:id(35),recordedAt:'2027-01-03T08:00:00Z',currencyCode:'IRR',receiptNumber:'SYN-TEST',signedAmountMinor:'10000'}
+      }
+      else if(path.endsWith('/conversation-cases')){assert.equal(role,'T');value={items:[{id:id(41)}]}}
+      else if(path.endsWith('/conversation-peers'))value={items:[{id:id(42),role:'P',label:'Fixture peer'}]}
+      else if(path.endsWith('/conversations')){if(r.request().method()==='GET')value={items:[]};else{assert.deepEqual(r.request().postDataJSON(),{peerContextId:id(42)});comMutations++;value={id:id(43),revision:'1',state:'active',title:'Fixture peer'}}}
+      else if(path.endsWith('/messages')){assert.equal(r.request().postDataJSON().body,'Synthetic browser message');comMutations++;value={id:id(44),senderLabel:'Fixture therapist',sentAt:'2027-01-03T08:00:00Z',mine:true,kind:'text',body:'Synthetic browser message',attachmentLinkIds:[]}}
+      else if(path==='/v1/notifications')value={items:[{id:id(50),category:'message.new'}]}
+      else if(path.includes('/notifications/')&&path.endsWith('/read')){comMutations++;value={ok:true}}
       else if(path.endsWith('/logout')){logged=false;value={ok:true}}
       else return r.abort()
       await r.fulfill({status,contentType:'application/json',body:JSON.stringify(value)})
@@ -76,8 +97,36 @@ try{
     await page.getByRole('button',{name:label,exact:true}).click()
     await page.getByText('پاسخ عملیات از سرور دریافت شد.',{exact:true}).waitFor()
     assert.equal(mutations,1)
+    await page.getByRole('button',{name:'دریافت تقویم'}).click()
+    await page.getByText(/نوبت Synthetic service/).waitFor()
+    if(role==='T'){
+      await page.getByRole('button',{name:'بررسی نوع محیط مالی'}).click()
+      await page.getByRole('button',{name:'هزینه و پرداخت این نوبت'}).waitFor()
+    }
+    await page.getByRole('button',{name:'هزینه و پرداخت این نوبت'}).click()
+    await page.getByText(role==='R'?'صورتحساب Synthetic clinic':'صورتحساب Synthetic practice',{exact:true}).waitFor()
+    if(role==='P'){
+      await page.getByRole('button',{name:'ایجاد درخواست پرداخت آزمایشی'}).click()
+      await page.getByRole('button',{name:'شبیه‌سازی موفقیت پرداخت'}).click()
+      await page.getByText(/succeeded/).waitFor();assert.equal(checkoutMutations,2)
+    }else if(role==='R'){
+      await page.getByLabel('مبلغ ریال (اختیاری برای آنلاین)').fill('10000')
+      await page.getByRole('button',{name:'ثبت نقدی نمونه'}).click()
+      await page.getByText('دریافت حضوری آزمایشی ثبت شد.',{exact:true}).waitFor();assert.equal(checkoutMutations,1)
+    }else{
+      await page.getByRole('button',{name:'پرونده‌های دارای مجوز گفت‌وگو'}).click()
+      await page.getByRole('button',{name:'پرونده '+id(41).slice(-8)}).click()
+      await page.getByRole('button',{name:'طرف‌های مجاز'}).click()
+      await page.getByRole('button',{name:'ایجاد گفت‌وگو با Fixture peer'}).click()
+      await page.getByLabel('متن پیام آزمایشی؛ بدون اطلاعات واقعی').fill('Synthetic browser message')
+      await page.getByRole('button',{name:'ارسال پیام آزمایشی'}).click()
+      await page.getByText('پیام آزمایشی در سرور ثبت شد.',{exact:true}).waitFor();assert.equal(comMutations,2)
+    }
+    await page.getByRole('button',{name:'اعلان‌ها',exact:true}).click()
+    await page.getByRole('button',{name:'ثبت خواندن اعلان'}).click()
+    await page.getByText('اعلان خوانده شد.',{exact:true}).waitFor()
     await page.getByRole('button',{name:'خروج',exact:true}).click()
     await page.getByLabel('شناسه آزمایشی').waitFor()
-    await ctx.close();console.log(app+': demo / insecure gate / fixture login / role filtering / select / agenda / role-specific command / logout PASS')
+    await ctx.close();console.log(app+': demo / insecure gate / fixture login / role filtering / select / agenda / role-specific command / checkout or COM / notification / logout PASS')
   }
 }finally{await browser.close()}

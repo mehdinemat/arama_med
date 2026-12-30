@@ -73,10 +73,10 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     assert.equal((await q("SELECT count(*)::int n FROM permission_grant WHERE membership_id=$1 AND action_id IN ('service.read','service.manage','practitioner.profile.read','practitioner.profile.update')",[oldMember])).rows[0].n,4)
     assert(catalogResult.some(r=>r.migrationName==='012_iam_review_team'&&r.status==='Success'))
     assert(catalogResult.some(r=>r.migrationName==='013_catalog'&&r.status==='Success'))
-    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success'],['018_care_core','Success'],['019_com_core','Success'],['020_fin_core','Success'],['021_ops_core','Success'],['022_client_discovery','Success']])
+    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success'],['018_care_core','Success'],['019_com_core','Success'],['020_fin_core','Success'],['021_ops_core','Success'],['022_client_discovery','Success'],['023_checkout','Success']])
     assert.equal((await q("SELECT convalidated FROM pg_constraint WHERE conname='contact_envelope_v1'")).rows[0].convalidated,true)
     assert.equal((await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:migrationUrl})).length,0)
-    assert.equal((await q("SELECT count(*)::int n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='arama' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].n,88)
+    assert.equal((await q("SELECT count(*)::int n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='arama' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].n,91)
     assert.equal((await q("SELECT rolcanlogin OR rolsuper OR rolbypassrls AS privileged FROM pg_roles WHERE rolname='arama_iam_owner'")).rows[0].privileged,false)
 
     // URL is validated by previous real DB test; these are explicitly local, synthetic roles.
@@ -103,7 +103,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     const reception=await membership(receptionAccount,'R',actions)
     const clinician=await membership(therapistAccount,'T',actions)
     const manager=await membership(managerAccount,'M',[...actions,'membership.grant_revoke','patient.site.link','care.case.create'])
-    const env={ARAMA_ENV:'test',ARAMA_HTTP_PORT:'0',ARAMA_DATABASE_URL:probeUrl,ARAMA_IDENTITY_URL:identityUrl,ARAMA_TENANT_URL:tenantUrl,ARAMA_AUTH_PEPPER:pepper}
+    const env={ARAMA_ENV:'test',ARAMA_HTTP_PORT:'0',ARAMA_DB_TIMEOUT_MS:'10000',ARAMA_DATABASE_URL:probeUrl,ARAMA_IDENTITY_URL:identityUrl,ARAMA_TENANT_URL:tenantUrl,ARAMA_AUTH_PEPPER:pepper}
     const delivery={async send(recipient,code,id){inbox.set(id,{recipient,code})},async invitation(recipient,token,id){invitations.set(id,{recipient,token})}}
     handle=await createApi(loadConfig({...env,ARAMA_CONTACT_KEYS:JSON.stringify({v1:contactKey}),ARAMA_CONTACT_ACTIVE_KEY:'v1'}),undefined,delivery)
     const app=handle.app.getHttpAdapter().getInstance()
@@ -1208,6 +1208,8 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       const [pair1,pair2]=await Promise.all([write(casePath+'/conversations',{peerContextId:patient.context}),write(casePath+'/conversations',{peerContextId:teamContext},undefined,patient)])
       const conversation=ok(pair1);assert.equal(ok(pair2).id,conversation.id)
       assert.equal((await q('SELECT count(*)::int n FROM conversation_participant WHERE conversation_id=$1',[conversation.id])).rows[0].n,2)
+      assert(ok(await get('/me/conversation-cases',selfActor)).items.some(x=>x.id===newCase.id))
+      assert.equal((await get('/me/conversation-cases',managerActor)).status,404)
       const selfConversation=ok(await write(casePath+'/conversations',{peerContextId:selfActor.context}))
       assert.notEqual(selfConversation.id,conversation.id)
       const msgPath='/conversations/'+conversation.id+'/messages'
@@ -1549,6 +1551,88 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert.equal((await get('/operations/'+recovered.operationId,financeReception)).status,404)
       assert.deepEqual(ok(await get('/sync?projectionKey=finance.cash')),{contextId:ownerContext,refreshRequired:true})
       assert.equal((await get('/sync?projectionKey=finance.cash',clinician)).status,404)
+    })
+    await t.test('B07-03 checkout: separate clinic and private payees, self-patient, snapshot, idempotency and refund',async()=>{
+      const managerActor={token:clinicOwnerToken,context:ownerContext},privateActor={token:therapist.accessToken,context:privateContext}
+      const ok=r=>{assert.equal(r.status,200,JSON.stringify(r.body));return r.body}
+      const get=(path,who)=>req('GET',path,who)
+      const post=(path,who,payload={},revision,key=randomUUID())=>req('POST',path,{...who,payload,key,revision})
+      const account=await seed('Synthetic checkout self','fixture-checkout-self')
+      const token=(await login('fixture-checkout-self')).accessToken
+      const person=(await q('SELECT person_id FROM account WHERE id=$1',[account])).rows[0].person_id
+      const subject=await ins("INSERT INTO patient_subject(person_id,identity_state) VALUES($1,'verified')",[person])
+      const privateMember=(await q('SELECT membership_id FROM actor_context WHERE id=$1',[privateContext])).rows[0].membership_id
+      const privateProfile=(await q('SELECT pp.id FROM practitioner_profile pp JOIN account a ON a.person_id=pp.person_id WHERE a.id=$1',[therapistAccount])).rows[0].id
+      const fixtures=[]
+      for(const [owner,w,site,member,profile,kind,mode] of [[managerActor,newClinic,newSite,teamMember,profileId,'clinic','full'],[privateActor,practice.id,privateSite,privateMember,privateProfile,'private_practice','deposit']]){
+        await q("INSERT INTO synthetic_finance_policy(workspace_id,site_id,policy_ref,currency,enabled,max_discount_bps,allow_refund) VALUES($1,$2,'synthetic-fin-v1','IRR',true,0,true) ON CONFLICT(site_id) DO UPDATE SET enabled=true",[w,site])
+        const service=ok(await post('/sites/'+site+'/services',owner,{name:'Synthetic checkout '+kind,category:'OT',modality:'in_person',durationsMinutes:[45]}))
+        ok(await post('/services/'+service.id+'/providers',owner,{siteId:site,membershipId:member,practitionerId:profile,startsAt:new Date().toISOString()}))
+        const rec=await ins("INSERT INTO patient_record(workspace_id,subject_id,display_name,search_key,created_by,state) VALUES($1,$2,'Synthetic checkout','synthetic checkout',$3,'active')",[w,subject,kind==='clinic'?clinicOwner:therapistAccount])
+        await q("INSERT INTO patient_site_access(workspace_id,record_id,site_id,reason) VALUES($1,$2,$3,'registration')",[w,rec,site])
+        const grantId=await ins("INSERT INTO patient_access_grant(account_id,subject_id,kind,evidence_ref) VALUES($1,$2,'self','synthetic checkout fixture')",[account,subject])
+        for(const act of ['patient.identity.read','schedule.agenda.read'])await q("INSERT INTO patient_grant_scope(workspace_id,grant_id,subject_id,record_id,action_id) VALUES($1,$2,$3,$4,$5)",[w,grantId,subject,rec,act])
+        const context=await ins("INSERT INTO actor_context(account_id,role,workspace_id,record_id,patient_grant_id) VALUES($1,'P',$2,$3,$4)",[account,w,rec,grantId])
+        const who={token,context}
+        ok(await post('/sites/'+site+'/price-versions',owner,{serviceId:service.id,durationMinutes:45,price:{amountMinor:'100000',currencyCode:'IRR'},effectiveFrom:new Date().toISOString(),policyRef:'synthetic-fin-v1'}))
+        const terms={serviceId:service.id,mode,...(mode==='deposit'?{depositMinor:'30000'}:{})},termsKey=randomUUID()
+        ok(await post('/sites/'+site+'/checkout-terms',owner,terms,undefined,termsKey))
+        ok(await post('/sites/'+site+'/checkout-terms',owner,terms,undefined,termsKey))
+        assert.equal(ok(await get('/services/'+service.id+'/checkout-terms',owner)).mode,mode)
+        const from=new Date(Date.now()+35*86400000).toISOString().slice(0,10),to=new Date(Date.now()+49*86400000).toISOString().slice(0,10)
+        const preview=ok(await req('POST','/availability/preview',{...owner,payload:{siteId:site,recordId:rec,practitionerId:profile,serviceId:service.id,from,to,durationMinutes:45}}))
+        assert(preview.windows.length)
+        const startsAt=new Date(preview.windows[0].startsAt).toISOString(),local=new Date(Date.parse(startsAt)+210*60000).toISOString()
+        const ap=ok(await post('/appointments',owner,{siteId:site,recordId:rec,practitionerId:profile,serviceId:service.id,slot:{localDate:local.slice(0,10),localTime:local.slice(11,16),timezone:'Asia/Tehran',startsAt,durationMinutes:45}})).items[0]
+        const base='/appointments/'+ap.id,view=ok(await get(base+'/checkout',who))
+        assert.equal(view.ownerKind,kind);assert.equal(view.charge.assessedMinor,'100000');assert.equal(view.onlineDueMinor,mode==='deposit'?'30000':'100000');assert(view.onlineEnabled)
+        assert.equal(ok(await get(base+'/checkout',owner)).onlineEnabled,false)
+        assert.equal((await get(base+'/charge',who)).status,404)
+        assert.equal((await get(base+'/checkout',kind==='clinic'?privateActor:managerActor)).status,404)
+        ok(await post('/sites/'+site+'/checkout-terms',owner,{serviceId:service.id,mode:'in_person'}))
+        assert.equal(ok(await get(base+'/checkout',who)).mode,mode,'Terms snapshot')
+        assert.equal((await post(base+'/checkout-intents',who,{amountMinor:'1'},view.charge.revision)).status,422)
+        const failIntent=ok(await post(base+'/checkout-intents',who,{},view.charge.revision))
+        const fail=ok(await post('/checkout-intents/'+failIntent.id+'/simulate',who,{success:false}))
+        assert.equal(fail.state,'failed');assert.equal(ok(await get(base+'/checkout',who)).charge.netReceivedMinor,'0')
+        const key=randomUUID(),intent=ok(await post(base+'/checkout-intents',who,{},view.charge.revision,key))
+        assert.deepEqual(ok(await post(base+'/checkout-intents',who,{},view.charge.revision,key)),intent)
+        const overlap=ok(await post(base+'/checkout-intents',who,{},view.charge.revision))
+        const confirmKey=randomUUID(),confirmed=ok(await post('/checkout-intents/'+intent.id+'/simulate',who,{success:true},undefined,confirmKey))
+        assert.equal(confirmed.state,'succeeded')
+        assert.deepEqual(ok(await post('/checkout-intents/'+intent.id+'/simulate',who,{success:true},undefined,confirmKey)),confirmed)
+        assert.equal((await post('/checkout-intents/'+overlap.id+'/simulate',who,{success:true})).status,409)
+        const receipt=ok(await get(base+'/checkout-receipts',who)).items[0];assert.equal(receipt.kind,'payment');assert.equal(receipt.signedAmountMinor,intent.amountMinor)
+        const current=ok(await get(base+'/checkout',who));assert.equal(current.charge.netReceivedMinor,intent.amountMinor)
+        assert.equal(ok(await get(base+'/charge',owner)).balanceMinor,current.charge.balanceMinor)
+        assert.equal((await q('SELECT count(*)::int n FROM money_movement WHERE charge_id=$1',[view.charge.id])).rows[0].n,0)
+        assert.equal((await post('/checkout-receipts/'+receipt.id+'/refund',who,{amountMinor:'10000',reason:'synthetic'},current.charge.revision)).status,404)
+        const refunded=ok(await post('/checkout-receipts/'+receipt.id+'/refund',owner,{amountMinor:'10000',reason:'synthetic refund'},current.charge.revision))
+        assert.equal(refunded.signedAmountMinor,'-10000')
+        assert.equal(ok(await get(base+'/checkout',who)).charge.netReceivedMinor,(BigInt(intent.amountMinor)-10000n).toString())
+        const businessDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
+        const listPath='/sites/'+site+'/checkout-list?from='+from+'&to='+to,summaryPath='/sites/'+site+'/checkout-summary?from='+businessDate+'&to='+businessDate
+        assert(ok(await get(listPath,owner)).items.some(x=>x.id===ap.id))
+        const summary=ok(await get(summaryPath,owner));assert.equal(summary.onlineNetMinor,(BigInt(intent.amountMinor)-10000n).toString())
+        assert.equal((await get(listPath,who)).status,404)
+        assert.equal((await get(summaryPath,kind==='clinic'?privateActor:managerActor)).status,404)
+        fixtures.push({base,who,grantId,owner,listPath,summaryPath})
+      }
+      const financeAccount=await seed('Synthetic checkout finance','fixture-checkout-finance')
+      const fm=await ins("INSERT INTO membership(workspace_id,account_id,state) VALUES($1,$2,'active')",[newClinic,financeAccount])
+      await q("INSERT INTO membership_scope(workspace_id,membership_id,site_id) VALUES($1,$2,$3)",[newClinic,fm,newSite])
+      for(const act of ['workspace.read','finance.charge.read','finance.cash.summary'])await q("INSERT INTO permission_grant(workspace_id,membership_id,site_id,action_id,grantor_account_id) VALUES($1,$2,$3,$4,$5)",[newClinic,fm,newSite,act,clinicOwner])
+      const fc=await ins("INSERT INTO actor_context(account_id,role,workspace_id,membership_id,site_id) VALUES($1,'F',$2,$3,$4)",[financeAccount,newClinic,fm,newSite])
+      const fActor={token:(await login('fixture-checkout-finance')).accessToken,context:fc}
+      assert(ok(await get(fixtures[0].listPath,fActor)).items.length)
+      assert.equal(ok(await get(fixtures[0].summaryPath,fActor)).onlineNetMinor,'90000')
+      assert.equal((await get(fixtures[1].summaryPath,fActor)).status,404)
+      assert.equal((await get(fixtures[0].base+'/checkout',fixtures[1].who)).status,404)
+      assert.equal((await get(fixtures[1].base+'/checkout-receipts',fixtures[0].who)).status,404)
+      await q('UPDATE patient_access_grant SET revoked_at=now() WHERE id=$1',[fixtures[0].grantId])
+      assert.equal((await get(fixtures[0].base+'/checkout',fixtures[0].who)).status,404)
+      for(const client of [identity,tenant])for(const table of ['synthetic_checkout_receipt','synthetic_checkout_intent','synthetic_checkout_terms'])await assert.rejects(()=>client.query('SELECT * FROM arama.'+table),e=>e.code==='42501')
+      await q('UPDATE synthetic_finance_policy SET enabled=false WHERE site_id=$1',[newSite])
     })
     await t.test('B06-06b OPS: concurrent claim, fencing, retry/dead, automatic deadline expiry and narrow worker role',async()=>{
       const actor={token:clinicOwnerToken,context:ownerContext}

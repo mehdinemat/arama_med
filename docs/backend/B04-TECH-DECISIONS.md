@@ -104,3 +104,7 @@ Controller مشترک typed با adapter native bearer/secure refresh و web coo
 ## T22 — اتصال scoped core SCH/CARE (B07-02)
 
 پنل آزمایشی مشترک و domain adapter typed؛ intent با scope دقیق و retry صریح همان key؛ حذف projection هنگام تغییر scope/focus؛ preview slot سرور و timezone سایت؛ هیچ دسترسی تازه به پرونده یا clinical note. M022 سه discovery خواندنی محدود و serviceId درخواست نوبت؛ no change در سیاست مصوب. [سند](B07-02-SCHEDULE-CARE-CLIENTS.md).
+
+## T23 — دفتر مستقل checkout و payment destination مبتنی بر مالک نوبت (B07-03)
+
+تصمیم تاییدشده D11: پرداخت آنلاین P self برای کلینیک/مطب مستقل نسخه اول. M023 ledger جدا از صندوق، مالک نوبت از workspace charge، mode snapshot، idempotent intent/receipt و refund under charge lock، net مشترک. T مالک مستقل با workspace.configure و verified؛ T کلینیکی منع؛ F grant-bound. هیچ درگاه/تسویه واقعی، rule hold/expiry و caregiver مالی تایید نشده. [سند و شواهد](B07-03-COM-FIN-OPS-CLIENTS.md).

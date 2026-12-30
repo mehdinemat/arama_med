@@ -265,3 +265,5 @@ flowchart TD
 | I17 | آفلاین/زمان | ثبت قطعی رزرو و پول فقط آنلاین با سرور؛ گزارش queued پس از تایید مجوز/نسخه/مهلت؛ تاریخ معتبر از منبع و timezone، کش scoped |
 
 **مرز انطباق:** این مدل اصول طراحی حفاظت از داده و ثبت صحت را اعمال می‌کند؛ تاییدیه حقوقی/بالینی/حسابداری نیست. قبل داده واقعی، بازار عرضه و سیاست رضایت/سرپرستی، نگهداری/حذف، امنیت، نرخ و قواعد مالی و clinical content باید تایید تخصصی شوند.
+
+**الحاقیه D11/B07-03:** charge هر نوبت جدید خصوصی نیز مانند کلینیک در workspace صاحب نوبت ایجاد می‌شود. CheckoutTerms در charge snapshot؛ SyntheticCheckoutIntent با amount/revision/account/context و expiry؛ SyntheticCheckoutReceipt append-only مستقل از cash/card ledger با مرجع original و payee snapshot. مانده مشترک و currency exact، بدون تسویه واقعی. [سند](B07-03-COM-FIN-OPS-CLIENTS.md).
