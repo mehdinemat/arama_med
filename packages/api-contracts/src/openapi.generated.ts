@@ -1392,6 +1392,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/onboarding/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * my Onboarding
+         * @description Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.
+         */
+        get: operations["myOnboarding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/onboarding/requests/{id}": {
         parameters: {
             query?: never;
@@ -1844,6 +1864,26 @@ export interface paths {
          * @description Synthetic local API only. Server enforces current entitlement and domain constraints. B05 reference: get_workspaces_workspaceId_memberships.
          */
         get: operations["memberships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/memberships/{id}/authority": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * membership Authority
+         * @description Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.
+         */
+        get: operations["membershipAuthority"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2956,6 +2996,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/records/{id}/archived-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * archived History
+         * @description Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.
+         */
+        get: operations["archivedHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/records/{id}/lifecycle": {
         parameters: {
             query?: never;
@@ -3144,6 +3204,8 @@ export interface components {
             siteId?: string;
             /** Format: uuid */
             recordId?: string;
+            /** @enum {string} */
+            recordState?: "archived";
         };
         Session: {
             /** Format: uuid */
@@ -3195,6 +3257,91 @@ export interface components {
             kind: "clinic" | "therapist";
             name: string;
             state: string;
+            evidence?: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                decision: "approve" | "reject";
+                /** Format: date-time */
+                expiresAt: string;
+            };
+        };
+        MyOnboardingPage: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "clinic" | "therapist";
+                name: string;
+                /** @enum {string} */
+                state: "pending" | "approved" | "rejected";
+                /** Format: uuid */
+                resultId?: string;
+            }[];
+            /** Format: uuid */
+            nextCursor?: string;
+        };
+        MembershipAuthority: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            siteId: string;
+            revision: string;
+            roles: ("T" | "R")[];
+            effectiveActionIds: string[];
+            actions: {
+                actionId: string;
+                /** @enum {string} */
+                scope: "none" | "site" | "workspace";
+                canGrant: boolean;
+                canRevoke: boolean;
+            }[];
+        };
+        ArchivedHistory: {
+            record: components["schemas"]["Record"];
+            /** @enum {boolean} */
+            readOnly: true;
+            appointments?: {
+                total: number;
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: date-time */
+                    startsAt: string;
+                    /** Format: date-time */
+                    endsAt: string;
+                    timezone: string;
+                    state: string;
+                    serviceName: string;
+                }[];
+            };
+            requests?: {
+                total: number;
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {string} */
+                    kind: "new" | "reschedule" | "cancel";
+                    /** @enum {string} */
+                    state: "pending" | "approved" | "rejected" | "withdrawn" | "expired";
+                    /** Format: date-time */
+                    createdAt: string;
+                }[];
+            };
+            plans?: {
+                total: number;
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    title: string;
+                    /** Format: date */
+                    effectiveFrom: string;
+                    /** Format: date */
+                    effectiveTo: string;
+                    state: string;
+                }[];
+            };
+            unsettledCharges?: number;
         };
         IdentityReview: {
             /** Format: uuid */
@@ -7560,6 +7707,41 @@ export interface operations {
             503: components["responses"]["SafeError"];
         };
     };
+    myOnboarding: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful synthetic response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyOnboardingPage"];
+                };
+            };
+            400: components["responses"]["SafeError"];
+            401: components["responses"]["SafeError"];
+            403: components["responses"]["SafeError"];
+            404: components["responses"]["SafeError"];
+            409: components["responses"]["SafeError"];
+            412: components["responses"]["SafeError"];
+            413: components["responses"]["SafeError"];
+            415: components["responses"]["SafeError"];
+            422: components["responses"]["SafeError"];
+            429: components["responses"]["SafeError"];
+            500: components["responses"]["SafeError"];
+            503: components["responses"]["SafeError"];
+        };
+    };
     readOnboarding: {
         parameters: {
             query?: never;
@@ -8722,6 +8904,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MembershipPage"];
+                };
+            };
+            400: components["responses"]["SafeError"];
+            401: components["responses"]["SafeError"];
+            403: components["responses"]["SafeError"];
+            404: components["responses"]["SafeError"];
+            409: components["responses"]["SafeError"];
+            412: components["responses"]["SafeError"];
+            413: components["responses"]["SafeError"];
+            415: components["responses"]["SafeError"];
+            422: components["responses"]["SafeError"];
+            429: components["responses"]["SafeError"];
+            500: components["responses"]["SafeError"];
+            503: components["responses"]["SafeError"];
+        };
+    };
+    membershipAuthority: {
+        parameters: {
+            query: {
+                siteId: string;
+            };
+            header: {
+                "X-Context-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful synthetic response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipAuthority"];
                 };
             };
             400: components["responses"]["SafeError"];
@@ -11582,6 +11802,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaseProjection"];
+                };
+            };
+            400: components["responses"]["SafeError"];
+            401: components["responses"]["SafeError"];
+            403: components["responses"]["SafeError"];
+            404: components["responses"]["SafeError"];
+            409: components["responses"]["SafeError"];
+            412: components["responses"]["SafeError"];
+            413: components["responses"]["SafeError"];
+            415: components["responses"]["SafeError"];
+            422: components["responses"]["SafeError"];
+            429: components["responses"]["SafeError"];
+            500: components["responses"]["SafeError"];
+            503: components["responses"]["SafeError"];
+        };
+    };
+    archivedHistory: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Context-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful synthetic response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchivedHistory"];
                 };
             };
             400: components["responses"]["SafeError"];

@@ -82,7 +82,7 @@ try{
   const tests=(await readdir(join(backend,'tests'))).filter(f=>f.endsWith('.test.mjs')).sort().map(f=>join(backend,'tests',f))
   execFileSync(process.execPath,['--test','--test-concurrency=1',...tests],{cwd:backend,env:{...env,ARAMA_TEST_BROWSER_BINARY:resolve(browser),ARAMA_TEST_ADMIN_URL:uri('admin',p),ARAMA_TEST_MIGRATION_URL:uri('migrator',p),ARAMA_TEST_PROBE_URL:uri('probe',p)},stdio:'inherit'})
   const expected=await snapshot(p)
-  assert(expected.migrations.some(m=>m.name==='031_patient_record_lifecycle'))
+  assert(expected.migrations.some(m=>m.name==='032_onboarding_authority_archive_history'))
   for(const table of ['patient_record','appointment','care_case','money_movement','synthetic_checkout_receipt','outbox_job'])
     assert(expected.tables[table]?.count>0,'Missing representative fixture: '+table)
   for(const table of ['synthetic_checkout_receipt','synthetic_checkout_intent','synthetic_checkout_terms']){

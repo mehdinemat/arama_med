@@ -65,13 +65,16 @@ export const schemas={
  WebSession:obj({expiresAt:timestamp,csrfToken:csrf}),Csrf:obj({csrfToken:csrf}),
  Ack:ack,Id:id,IdRevision:idRev,
  Account:obj({...idFields,displayName:string}),
- Context:obj({id:uuid,role,label:string},{workspaceId:uuid,siteId:uuid,recordId:uuid}),
+ Context:obj({id:uuid,role,label:string},{workspaceId:uuid,siteId:uuid,recordId:uuid,recordState:enumOf('archived')}),
  Session:obj({id:uuid,current:bool,expiresAt:timestamp,deviceLabel:string}),
  Workspace:obj({...idFields,name:string,kind:string}),
  Site:obj(siteFields),
  Membership:obj({...idFields,workspaceId:uuid,displayName:string,status:string,siteIds:arr(uuid)}),
  Onboarding:obj({id:uuid,kind:fields.onboardingKind,state:string},{resultId:uuid}),
- OnboardingQueueItem:obj({id:uuid,kind:fields.onboardingKind,name:string,state:string}),
+ OnboardingQueueItem:obj({id:uuid,kind:fields.onboardingKind,name:string,state:string},{evidence:obj({id:uuid,decision:fields.decision,expiresAt:timestamp})}),
+ MyOnboardingPage:page(obj({id:uuid,kind:fields.onboardingKind,name:string,state:enumOf('pending','approved','rejected')},{resultId:uuid})),
+ MembershipAuthority:obj({id:uuid,siteId:uuid,revision,roles:arr(enumOf('T','R')),effectiveActionIds:arr(string,{maxItems:100}),actions:arr(obj({actionId:string,scope:enumOf('none','site','workspace'),canGrant:bool,canRevoke:bool}),{maxItems:7})}),
+ ArchivedHistory:obj({record:ref('Record'),readOnly:{type:'boolean',enum:[true]}},{appointments:obj({total:{...integer,minimum:0},items:arr(obj({id:uuid,startsAt:timestamp,endsAt:timestamp,timezone:string,state:string,serviceName:string}),{maxItems:20})}),requests:obj({total:{...integer,minimum:0},items:arr(obj({id:uuid,kind:fields.requestKind,state:fields.requestState,createdAt:timestamp}),{maxItems:20})}),plans:obj({total:{...integer,minimum:0},items:arr(obj({id:uuid,title:string,effectiveFrom:date,effectiveTo:date,state:string}),{maxItems:20})}),unsettledCharges:{...integer,minimum:0}}),
  IdentityReview:obj({id:uuid,state:string,invitationId:uuid,createdAt:timestamp}),
  Invite:obj({id:uuid,state:string,expiresAt:timestamp}),
  RecordAccessInvitationPage:page(obj({id:uuid,kind:enumOf('self','caregiver'),state:string,expiresAt:timestamp,actionIds:fields.actions,canRevoke:bool})),
@@ -146,6 +149,7 @@ export const schemas={
 }
 for(const name of ['CheckoutListItem','ConversationCase','CheckoutReceipt','CareCase','PlanDraft','BookingOption','Context','Session','Site','Membership','OnboardingQueueItem','IdentityReview','Service','Provider','Record','Shift','Exception','Block','Appointment','BookingRequest','Exercise','Goal','PlanPublished','Occurrence','NoteProjection','Conversation','Peer','Message','Followup','Reminder','AttachmentLink','Notification','Preference','Receipt','ChargeReceipt','CashDay']) schemas[name+'Page']=page(ref(name))
 export const responses={
+ myOnboarding:'MyOnboardingPage',membershipAuthority:'MembershipAuthority',archivedHistory:'ArchivedHistory',
  recordLifecyclePreview:'RecordLifecycleImpact',recordLifecycleChange:'Record',
  challenge:'Challenge',verify:'TokenPair',refresh:'TokenPair',webVerify:'WebSession',webRefresh:'WebSession',webCsrf:'Csrf',webLogout:'Ack',
  recoverScoped:'Recovery',recoverSelf:'Recovery',opsSync:'Sync',opsHealth:'OpsHealth',opsByKey:'Operation',opsById:'Operation',

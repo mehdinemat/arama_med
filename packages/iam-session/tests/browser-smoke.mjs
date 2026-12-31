@@ -90,6 +90,7 @@ try{
       else if(path.endsWith('/shifts/'+shift.id+'/impact')){assert.equal(role,'T');assert.equal(r.request().postDataJSON().revision,'4');assert.equal(r.request().postDataJSON().localEnd,'13:00');value={advisory:true,canApply:true,affectedCount:0,appointmentIds:[],truncated:false,revision:'4'}}
       else if(path.endsWith('/shifts/'+shift.id)){assert.equal(role,'T');assert.equal(r.request().headers()['if-match'],'"4"');assert(r.request().headers()['idempotency-key']);assert.equal(r.request().postDataJSON().localEnd,'13:00');adminMutations++;value={...shift,localEnd:'13:00',revision:'5'}}
       else if(path.endsWith('/memberships')){assert.equal(role,'M');value={items:[member]}}
+      else if(path.endsWith('/memberships/'+member.id+'/authority')){assert.equal(role,'M');value={id:member.id,siteId:site.id,revision:'3',roles:['T'],effectiveActionIds:['workspace.read'],actions:[{actionId:'schedule.shift.change',scope:'none',canGrant:true,canRevoke:false}]}}
       else if(path.endsWith('/memberships/'+member.id+'/permissions')){assert.equal(role,'M');assert.equal(r.request().headers()['if-match'],'"3"');assert.deepEqual(r.request().postDataJSON(),{siteIds:[site.id],reason:'Synthetic reason',grantActionIds:['schedule.shift.change']});adminMutations++;value={...member,revision:'4'}}
       else if(path.endsWith('/sites')){assert.notEqual(role,'P');value={items:[site]}}
       else if(path.endsWith('/records/'+id(9)+'/access-invitations')){
@@ -323,9 +324,10 @@ try{
       await page.getByRole('button',{name:'دریافت اعضای کلینیک',exact:true}).click()
       await page.getByRole('button',{name:member.displayName+' · فعال',exact:true}).click()
       await page.getByRole('button',{name:'شعبه عضو: '+site.name,exact:true}).click()
-      await page.getByRole('button',{name:'مدیریت شیفت‌ها',exact:true}).click()
-      await page.getByLabel('دلیل تغییر دسترسی').fill('Synthetic reason')
-      await page.getByRole('button',{name:'مرور اعطا: مدیریت شیفت‌ها',exact:true}).click()
+      await page.getByRole('button',{name:'مشاهده مجوزهای فعلی',exact:true}).click()
+      await page.getByRole('button',{name:'مدیریت شیفت‌ها · ندارد',exact:true}).click()
+      await page.getByLabel('دلیل تغییر دسترسی (آزمایشی)').fill('Synthetic reason')
+      await page.getByRole('button',{name:'مرور اعطای دسترسی',exact:true}).click()
       await page.getByText('مرور تغییر دسترسی (هنوز ثبت نشده)',{exact:true}).waitFor()
       assert.equal(adminMutations,0)
       await page.getByRole('button',{name:'تأیید درخواست تغییر دسترسی',exact:true}).click()

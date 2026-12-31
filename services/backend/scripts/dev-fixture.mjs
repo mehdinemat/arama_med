@@ -17,9 +17,11 @@ import { digest } from '../dist/modules/iam/service.js'
 const backend=fileURLToPath(new URL('../',import.meta.url)),repo=resolve(backend,'../..')
 const bin=process.env.ARAMA_PG_BIN,clinic=process.env.ARAMA_TEST_CLINIC_WEB_DIR
 assert(bin&&clinic,'Set ARAMA_PG_BIN (PostgreSQL 17 bin) and ARAMA_TEST_CLINIC_WEB_DIR (Expo web export)')
-assert(process.argv.length===2||process.argv.length===3&&process.argv[2]==='--smoke','Only --smoke is supported')
-const smoke=process.argv.includes('--smoke')
+assert(process.argv.length===2||process.argv.length===3&&['--smoke','--operator-smoke'].includes(process.argv[2]),'Only --smoke or --operator-smoke is supported')
+const operatorOnly=process.argv.includes('--operator-smoke'),smoke=operatorOnly||process.argv.includes('--smoke')
+execFileSync(process.execPath,[join(repo,'scripts/build-operator-console.mjs')],{cwd:repo,stdio:'inherit'})
 const files={
+ '/operator/':join(repo,'tools/operator-console/dist/index.html'),
  '/patient/':join(repo,'apps/patient/dist/Arama-Patient.html'),
  '/therapist/':join(repo,'apps/therapist/dist/Arama.html'),
  '/clinic/':join(resolve(clinic),'index.html')
@@ -56,6 +58,13 @@ async function seed(p){
    return {person,account,profile}
   }
   const t=await account('Synthetic therapist','fixture-dev-therapist',true),m=await account('Synthetic clinic manager','fixture-dev-clinic')
+  const operator=await account('Synthetic independent operator','fixture-dev-operator')
+  await ins("INSERT INTO actor_context(account_id,role) VALUES($1,'O')",[operator.account])
+  for(const [kind,allow] of [['clinic',true],['therapist',false]]){
+   const applicant=await account('Synthetic '+kind+' applicant','fixture-dev-'+kind+'-applicant')
+   const pending=await ins("INSERT INTO onboarding_request(account_id,kind,name,timezone) VALUES($1,$2,$3,'Asia/Tehran')",[applicant.account,kind,'Synthetic '+kind+' onboarding'])
+   await ins("INSERT INTO synthetic_approval(purpose,target_id,subject_id,reviewer_id,allow,expires_at) VALUES('onboarding',$1,$2,$3,$4,now()+interval '1 day')",[pending,applicant.account,operator.account,allow])
+  }
   if(smoke){
    // Separate synthetic contact on the same account so the web and native
    // challenges never circumvent the server's per-recipient 30-second limit.
@@ -132,7 +141,7 @@ try{
  stage='seed';const fixtures=await seed(p)
  const base={ARAMA_ENV:'test',ARAMA_HTTP_PORT:'0',ARAMA_DB_TIMEOUT_MS:'10000',ARAMA_DATABASE_URL:url('probe',p),ARAMA_IDENTITY_URL:url('identity',p),ARAMA_TENANT_URL:url('tenant',p),ARAMA_AUTH_PEPPER:pepper}
  const delivery={async send(recipient,code){
-  if(!['fixture-dev-clinic','fixture-dev-therapist',...(smoke?['fixture-dev-native-smoke']:[]),...fixtures.map(f=>f.recipient)].includes(recipient))return
+  if(!['fixture-dev-clinic','fixture-dev-therapist','fixture-dev-operator','fixture-dev-clinic-applicant','fixture-dev-therapist-applicant',...(smoke?['fixture-dev-native-smoke']:[]),...fixtures.map(f=>f.recipient)].includes(recipient))return
   inbox.set(recipient,code);if(!smoke)console.log('LOCAL fixture OTP:',recipient,code)
  }}
  stage='api';native=await createApi(loadConfig(base),undefined,delivery)
@@ -157,7 +166,7 @@ try{
     proxy.on('timeout',()=>proxy.destroy());proxy.on('error',()=>{if(!res.headersSent)res.writeHead(503);res.end()});req.on('aborted',()=>proxy.destroy());req.pipe(proxy);return
    }
    if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
-   if(u.pathname==='/'){res.writeHead(200,{'content-type':'text/html; charset=utf-8'}).end('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>آراما آزمایشی</title><h1>آراما – محیط محلی آزمایشی</h1><p>فقط حساب ساختگی. برای هر نقش مرورگر یا پروفایل جدا باز کنید.</p><ul><li><a href="/patient/?arama=synthetic">بیمار</a></li><li><a href="/therapist/?arama=synthetic">کاردرمانگر</a></li><li><a href="/clinic/?arama=synthetic">کلینیک</a></li></ul></html>');return}
+   if(u.pathname==='/'){res.writeHead(200,{'content-type':'text/html; charset=utf-8'}).end('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>آراما آزمایشی</title><h1>آراما – محیط محلی آزمایشی</h1><p>فقط حساب ساختگی. برای هر نقش مرورگر یا پروفایل جدا باز کنید.</p><ul><li><a href="/patient/?arama=synthetic">بیمار</a></li><li><a href="/therapist/?arama=synthetic">کاردرمانگر</a></li><li><a href="/clinic/?arama=synthetic">کلینیک</a></li><li><a href="/operator/?arama=synthetic">پنل داخلی اپراتور (فقط آزمایشی)</a></li></ul></html>');return}
    let file=files[u.pathname]
    if(!file&&(/^(\/_expo\/static\/|\/assets\/)/.test(u.pathname))){
     const candidate=await realpath(resolve(clinicRoot,'.'+decodeURIComponent(u.pathname)))
@@ -186,7 +195,29 @@ try{
   const {chromium}=await import('playwright')
   const browser=await chromium.launch({executablePath:process.env.ARAMA_TEST_BROWSER_BINARY||undefined,headless:true,args:['--disable-background-networking']})
   try{
-   for(const [app,recipient,label,expected,forbidden] of [
+   const opBrowser=await browser.newContext({ignoreHTTPSErrors:true,serviceWorkers:'block'})
+   try{
+    await opBrowser.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort())
+    const page=await opBrowser.newPage(),recipient='fixture-dev-operator'
+    await page.goto(origin+'/operator/?arama=synthetic')
+    await page.getByLabel('شناسه آزمایشی').fill(recipient)
+    await page.getByRole('button',{name:'دریافت کد آزمایشی'}).click()
+    await page.getByLabel('کد یک‌بارمصرف').waitFor();await page.getByLabel('کد یک‌بارمصرف').fill(inbox.get(recipient))
+    await page.getByRole('button',{name:'ورود',exact:true}).click()
+    await page.getByRole('button',{name:/Synthetic independent operator/}).click()
+    await page.getByRole('button',{name:'دریافت صف ثبت‌نام'}).click()
+    await page.getByText('Synthetic clinic onboarding · کلینیک',{exact:true}).waitFor()
+    await page.getByText('Synthetic therapist onboarding · کاردرمانگر',{exact:true}).waitFor()
+    await page.getByRole('heading',{name:'Synthetic clinic onboarding · کلینیک'}).locator('..').getByLabel('دلیل تصمیم آزمایشی').fill('Synthetic review')
+    await page.getByRole('button',{name:'مرور تأیید ثبت‌نام',exact:true}).click()
+    await page.getByRole('button',{name:'تأیید و ثبت تصمیم',exact:true}).click()
+    await page.getByText('درخواست ثبت‌نام آزمایشی تأیید شد؛ فهرست را تازه کنید.',{exact:true}).waitFor()
+    await page.getByRole('button',{name:'دریافت صف ثبت‌نام'}).click()
+    await page.getByText('Synthetic therapist onboarding · کاردرمانگر',{exact:true}).waitFor()
+    assert.equal(await page.getByText('Synthetic clinic onboarding · کلینیک',{exact:true}).count(),0)
+    console.log('Independent operator real HTTPS + PG approval fixture PASS')
+   }finally{await opBrowser.close()}
+   if(!operatorOnly)for(const [app,recipient,label,expected,forbidden] of [
     ['therapist','fixture-dev-therapist','Synthetic therapist','Synthetic private session','Synthetic clinic session'],
     ['patient','fixture-dev-private-patient','Synthetic private patient','Synthetic private session','Synthetic clinic session'],
     ['patient','fixture-dev-clinic-patient','Synthetic clinic patient','Synthetic clinic session','Synthetic private session'],
@@ -381,7 +412,7 @@ try{
    }
   }finally{await browser.close()}
  }else{
-  console.log('Use only fixture-dev-{therapist,clinic,clinic-patient,private-patient}; OTPs appear in this terminal. Local TLS cert: '+certFile+'; inspect/trust only for this fixture. Ctrl+C cleans up.')
+  console.log('Use only fixture-dev-{therapist,clinic,clinic-patient,private-patient,operator,clinic-applicant,therapist-applicant}; OTPs appear in this terminal. Local TLS cert: '+certFile+'; inspect/trust only for this fixture. Ctrl+C cleans up.')
   await new Promise(res=>{process.once('SIGINT',res);process.once('SIGTERM',res)})
  }
 }catch(e){

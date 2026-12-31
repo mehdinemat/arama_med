@@ -520,6 +520,13 @@
     },
     {
       "method": "GET",
+      "path": "/me/onboarding/requests",
+      "operationId": "myOnboarding",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
       "path": "/onboarding/requests/{id}",
       "operationId": "readOnboarding",
       "b05": null,
@@ -713,6 +720,13 @@
       "operationId": "memberships",
       "b05": "get_workspaces_workspaceId_memberships",
       "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/memberships/{id}/authority",
+      "operationId": "membershipAuthority",
+      "b05": null,
+      "status": "implemented-added"
     },
     {
       "method": "POST",
@@ -1161,6 +1175,13 @@
       "operationId": "readCase",
       "b05": "get_cases_caseId",
       "status": "implemented-reconciled"
+    },
+    {
+      "method": "GET",
+      "path": "/records/{id}/archived-history",
+      "operationId": "archivedHistory",
+      "b05": null,
+      "status": "implemented-added"
     },
     {
       "method": "GET",

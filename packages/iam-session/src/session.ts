@@ -1,7 +1,7 @@
 import {AramaClient, ApiError, type Result} from '../../api-client/src/index'
 import {readDomain,prepareDomain,type DomainState,type ReadIntent,type Mutation} from './domain'
 import {commandKinds,decodeMarker,sameMarker,type RecoveryMarker,type CommandJournal} from './recovery'
-export type Role = 'patient'|'therapist'|'clinic'
+export type Role = 'patient'|'therapist'|'clinic'|'operator'
 type Context = Result<'contexts'>['items'][number]
 type Account = Result<'me'>
 type Onboarding = Result<'readOnboarding'>
@@ -16,8 +16,8 @@ export type Options = {role:Role; deviceLabel:string; journal:CommandJournal} & 
   {kind:'web'; lock:<T>(fn:()=>Promise<T>)=>Promise<T>; newKey:()=>Promise<string>; logoutFence:{get:()=>boolean;set:(value:boolean)=>void}}
 )
 type Phase = 'boot'|'signedOut'|'challenge'|'connected'|'locked'
-export type State = {phase:Phase;busy:boolean;account?:Account;contexts:Context[];selected?:Context;challengeExpiresAt?:string;onboarding?:Onboarding;error?:string;notice?:string;pendingCommand?:boolean;recoveryAvailable?:boolean;canRetry?:boolean;logoutPending?:boolean;domain?:DomainState;offline?:boolean;connectionLost?:boolean}
-const allowed: Record<Role,readonly Context['role'][]> = {patient:['P','G'],therapist:['T'],clinic:['R','M','F']}
+export type State = {phase:Phase;busy:boolean;account?:Account;contexts:Context[];selected?:Context;challengeExpiresAt?:string;onboarding?:Onboarding;myOnboarding?:Result<'myOnboarding'>['items'];error?:string;notice?:string;pendingCommand?:boolean;recoveryAvailable?:boolean;canRetry?:boolean;logoutPending?:boolean;domain?:DomainState;offline?:boolean;connectionLost?:boolean}
+const allowed: Record<Role,readonly Context['role'][]> = {patient:['P','G'],therapist:['T'],clinic:['R','M','F'],operator:['O']}
 const unauthorized = (e:unknown)=>e instanceof ApiError && e.status===401
 const unknown = (e:unknown)=>e instanceof ApiError && e.outcomeUnknown
 const message = (e:unknown) => {
@@ -35,7 +35,7 @@ const message = (e:unknown) => {
 }
 type Scope = {accountId:string;context:Context}
 type Command = {accountId:string; marker:RecoveryMarker; attempted:boolean; scope?:Scope;run:(key:string)=>Promise<void|DomainState>}
-const sameScope=(a:Scope|undefined,b:Scope|undefined)=>!!a&&!!b&&a.accountId===b.accountId&&['id','role','workspaceId','siteId','recordId'].every(k=>a.context[k as keyof Context]===b.context[k as keyof Context])
+const sameScope=(a:Scope|undefined,b:Scope|undefined)=>!!a&&!!b&&a.accountId===b.accountId&&['id','role','workspaceId','siteId','recordId','recordState'].every(k=>a.context[k as keyof Context]===b.context[k as keyof Context])
 const empty=(phase:Phase):State=>({phase,busy:false,contexts:[]})
 export class SessionController {
   private access?:string
@@ -52,6 +52,7 @@ export class SessionController {
   private listeners=new Set<()=>void>()
   private client:AramaClient
   constructor(private options:Options,fetcher?:ConstructorParameters<typeof AramaClient>[1]){
+    if(options.role==='operator'&&options.kind!=='web')throw Error('Internal web console required')
     if(options.kind==='native'&&!/^http:\/\/(10\.0\.2\.2|127\.0\.0\.1|localhost)(?::[1-9][0-9]{0,4})?$/.test(options.origin))throw Error('Fixture loopback required')
     this.client=new AramaClient(options.kind==='native'?
       {kind:'native',origin:options.origin,allowInsecureLocal:true,getAccessToken:()=>this.access}:
@@ -64,7 +65,7 @@ export class SessionController {
       pendingCommand:!!(this.recovery||this.pending),canRetry:!!this.pending}
     this.state.recoveryAvailable=!!this.recovery&&(!this.recovery.contextId||this.state.selected?.id===this.recovery.contextId)
     // An asynchronous response must never republish projections after a disconnect.
-    if(this.offline||this.lost&&this.state.phase!=='connected')this.state={...this.state,phase:this.offline?'locked':this.state.phase,account:undefined,contexts:[],selected:undefined,domain:undefined,onboarding:undefined,challengeExpiresAt:undefined,notice:undefined}
+    if(this.offline||this.lost&&this.state.phase!=='connected')this.state={...this.state,phase:this.offline?'locked':this.state.phase,account:undefined,contexts:[],selected:undefined,domain:undefined,onboarding:undefined,myOnboarding:undefined,challengeExpiresAt:undefined,notice:undefined}
     for(const fn of this.listeners)fn()
   }
   private reset(phase:Phase,extra:Partial<State>={}){this.state={...empty(phase),busy:this.state.busy};this.set(extra)}
@@ -372,15 +373,30 @@ export class SessionController {
   })
   onboarding=(name:string,timezone:string)=>this.exclusive(async()=>{
     const kind=this.options.role
-    if(kind==='patient')return
+    if(kind!=='clinic'&&kind!=='therapist')return
     await this.command('requestOnboarding',async key=>{const onboarding=await this.client.call('requestOnboarding',{idempotencyKey:key,body:{kind,name,timezone}});this.set({onboarding})})
   })
   readOnboarding=(id:string)=>this.exclusive(async()=>{
-    if(this.state.phase!=='connected'||this.options.role==='patient')return
+    if(this.state.phase!=='connected'||!['therapist','clinic'].includes(this.options.role))return
     const previous=this.state;await this.identity(previous)
     if(this.state.account?.id!==previous.account?.id)return
     const generation=this.generation,onboarding=await this.client.call('readOnboarding',{id})
     this.assertConnection(generation);this.set({onboarding})
   })
-  acceptInvitation=(id:string,token:string)=>this.exclusive(()=>this.command('acceptInvitation',async key=>{await this.client.call('acceptInvitation',{id,idempotencyKey:key,body:{token}})}))
+  listOnboarding=()=>this.exclusive(async()=>{
+    if(this.state.phase!=='connected'||!['therapist','clinic'].includes(this.options.role))return
+    const previous=this.state;await this.identity(previous)
+    if(this.state.account?.id!==previous.account?.id)return
+    const generation=this.generation,items:Result<'myOnboarding'>['items']=[],seen=new Set<string>()
+    let cursor:string|undefined
+    for(let i=0;i<100;i++){
+      const data:Result<'myOnboarding'>=await this.client.call('myOnboarding',{query:{limit:50,...(cursor?{cursor}:{})}})
+      this.assertConnection(generation)
+      items.push(...data.items.filter(r=>r.kind===this.options.role))
+      if(!data.nextCursor){this.set({myOnboarding:items});return}
+      if(seen.has(data.nextCursor))throw Error('cursor');seen.add(data.nextCursor);cursor=data.nextCursor
+    }
+    throw Error('pagination')
+  })
+  acceptInvitation=(id:string,token:string)=>this.exclusive(async()=>{if(this.options.role==='operator')return;await this.command('acceptInvitation',async key=>{await this.client.call('acceptInvitation',{id,idempotencyKey:key,body:{token}})})})
 }

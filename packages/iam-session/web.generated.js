@@ -4896,6 +4896,38 @@ var routes = {
     binaryOut: !1,
     response: "Onboarding"
   },
+  myOnboarding: {
+    method: "GET",
+    path: "/me/onboarding/requests",
+    auth: "self",
+    params: [
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "limit",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "MyOnboardingPage"
+  },
   readOnboarding: {
     method: "GET",
     path: "/onboarding/requests/{id}",
@@ -6692,6 +6724,48 @@ var routes = {
     binaryIn: !1,
     binaryOut: !1,
     response: "MembershipPage"
+  },
+  membershipAuthority: {
+    method: "GET",
+    path: "/memberships/{id}/authority",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "siteId",
+        in: "query",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "MembershipAuthority"
   },
   permissions: {
     method: "POST",
@@ -11068,6 +11142,38 @@ var routes = {
     binaryOut: !1,
     response: "CaseProjection"
   },
+  archivedHistory: {
+    method: "GET",
+    path: "/records/{id}/archived-history",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "ArchivedHistory"
+  },
   recordLifecyclePreview: {
     method: "GET",
     path: "/records/{id}/lifecycle",
@@ -11786,6 +11892,12 @@ var routes = {
         type: "string",
         format: "uuid",
         pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      recordState: {
+        enum: [
+          "archived"
+        ],
+        type: "string"
       }
     },
     required: [
@@ -11977,6 +12089,33 @@ var routes = {
       },
       state: {
         type: "string"
+      },
+      evidence: {
+        type: "object",
+        properties: {
+          id: {
+            type: "string",
+            format: "uuid",
+            pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          },
+          decision: {
+            enum: [
+              "approve",
+              "reject"
+            ],
+            type: "string"
+          },
+          expiresAt: {
+            type: "string",
+            format: "date-time"
+          }
+        },
+        required: [
+          "id",
+          "decision",
+          "expiresAt"
+        ],
+        additionalProperties: !1
       }
     },
     required: [
@@ -11984,6 +12123,327 @@ var routes = {
       "kind",
       "name",
       "state"
+    ],
+    additionalProperties: !1
+  },
+  MyOnboardingPage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: {
+              type: "string",
+              format: "uuid",
+              pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            kind: {
+              enum: [
+                "clinic",
+                "therapist"
+              ],
+              type: "string"
+            },
+            name: {
+              type: "string"
+            },
+            state: {
+              enum: [
+                "pending",
+                "approved",
+                "rejected"
+              ],
+              type: "string"
+            },
+            resultId: {
+              type: "string",
+              format: "uuid",
+              pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          },
+          required: [
+            "id",
+            "kind",
+            "name",
+            "state"
+          ],
+          additionalProperties: !1
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
+    ],
+    additionalProperties: !1
+  },
+  MembershipAuthority: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      siteId: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      revision: {
+        type: "string",
+        pattern: "^[1-9][0-9]{0,18}$"
+      },
+      roles: {
+        type: "array",
+        items: {
+          enum: [
+            "T",
+            "R"
+          ],
+          type: "string"
+        }
+      },
+      effectiveActionIds: {
+        type: "array",
+        items: {
+          type: "string"
+        },
+        maxItems: 100
+      },
+      actions: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            actionId: {
+              type: "string"
+            },
+            scope: {
+              enum: [
+                "none",
+                "site",
+                "workspace"
+              ],
+              type: "string"
+            },
+            canGrant: {
+              type: "boolean"
+            },
+            canRevoke: {
+              type: "boolean"
+            }
+          },
+          required: [
+            "actionId",
+            "scope",
+            "canGrant",
+            "canRevoke"
+          ],
+          additionalProperties: !1
+        },
+        maxItems: 7
+      }
+    },
+    required: [
+      "id",
+      "siteId",
+      "revision",
+      "roles",
+      "effectiveActionIds",
+      "actions"
+    ],
+    additionalProperties: !1
+  },
+  ArchivedHistory: {
+    type: "object",
+    properties: {
+      record: {
+        $ref: "#/components/schemas/Record"
+      },
+      readOnly: {
+        type: "boolean",
+        enum: [
+          !0
+        ]
+      },
+      appointments: {
+        type: "object",
+        properties: {
+          total: {
+            type: "integer",
+            minimum: 0
+          },
+          items: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: {
+                  type: "string",
+                  format: "uuid",
+                  pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                startsAt: {
+                  type: "string",
+                  format: "date-time"
+                },
+                endsAt: {
+                  type: "string",
+                  format: "date-time"
+                },
+                timezone: {
+                  type: "string"
+                },
+                state: {
+                  type: "string"
+                },
+                serviceName: {
+                  type: "string"
+                }
+              },
+              required: [
+                "id",
+                "startsAt",
+                "endsAt",
+                "timezone",
+                "state",
+                "serviceName"
+              ],
+              additionalProperties: !1
+            },
+            maxItems: 20
+          }
+        },
+        required: [
+          "total",
+          "items"
+        ],
+        additionalProperties: !1
+      },
+      requests: {
+        type: "object",
+        properties: {
+          total: {
+            type: "integer",
+            minimum: 0
+          },
+          items: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: {
+                  type: "string",
+                  format: "uuid",
+                  pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                kind: {
+                  enum: [
+                    "new",
+                    "reschedule",
+                    "cancel"
+                  ],
+                  type: "string"
+                },
+                state: {
+                  enum: [
+                    "pending",
+                    "approved",
+                    "rejected",
+                    "withdrawn",
+                    "expired"
+                  ],
+                  type: "string"
+                },
+                createdAt: {
+                  type: "string",
+                  format: "date-time"
+                }
+              },
+              required: [
+                "id",
+                "kind",
+                "state",
+                "createdAt"
+              ],
+              additionalProperties: !1
+            },
+            maxItems: 20
+          }
+        },
+        required: [
+          "total",
+          "items"
+        ],
+        additionalProperties: !1
+      },
+      plans: {
+        type: "object",
+        properties: {
+          total: {
+            type: "integer",
+            minimum: 0
+          },
+          items: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: {
+                  type: "string",
+                  format: "uuid",
+                  pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                title: {
+                  type: "string"
+                },
+                effectiveFrom: {
+                  type: "string",
+                  format: "date",
+                  pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                effectiveTo: {
+                  type: "string",
+                  format: "date",
+                  pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                state: {
+                  type: "string"
+                }
+              },
+              required: [
+                "id",
+                "title",
+                "effectiveFrom",
+                "effectiveTo",
+                "state"
+              ],
+              additionalProperties: !1
+            },
+            maxItems: 20
+          }
+        },
+        required: [
+          "total",
+          "items"
+        ],
+        additionalProperties: !1
+      },
+      unsettledCharges: {
+        type: "integer",
+        minimum: 0
+      }
+    },
+    required: [
+      "record",
+      "readOnly"
     ],
     additionalProperties: !1
   },
@@ -16162,7 +16622,23 @@ function slotFrom(window2, preview) {
 async function readDomain(api, c, d, i, guard = () => {
 }) {
   let contextId = c.id;
-  switch (permit(patient(c) || finance(c)), d = { ...d, adminReview: void 0, ...["noteShareOptions", "noteShareReview", "shareRevokeReview", "adminReviewCancel"].includes(i.kind) ? {} : { shareOptions: void 0 }, ...i.kind !== "adminReviewCancel" && !i.kind.startsWith("asset") && i.kind !== "attachmentList" ? { attachments: void 0 } : {} }, (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind !== "movementReview" && i.kind !== "movementReviewCancel" && (d = { ...d, movementReview: void 0 }), i.kind !== "cashDayReceipts" && (d = { ...d, dayReceiptView: void 0 }), i.kind) {
+  switch (permit(c.role === "O" ? ["onboardingQueue", "onboardingDecisionReview", "adminReviewCancel"].includes(i.kind) : c.recordState === "archived" ? i.kind === "archivedHistory" : patient(c) || finance(c)), d = { ...d, adminReview: void 0, ...["noteShareOptions", "noteShareReview", "shareRevokeReview", "adminReviewCancel"].includes(i.kind) ? {} : { shareOptions: void 0 }, ...i.kind !== "adminReviewCancel" && !i.kind.startsWith("asset") && i.kind !== "attachmentList" ? { attachments: void 0 } : {} }, (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind !== "movementReview" && i.kind !== "movementReviewCancel" && (d = { ...d, movementReview: void 0 }), i.kind !== "cashDayReceipts" && (d = { ...d, dayReceiptView: void 0 }), i.kind) {
+    case "onboardingQueue": {
+      permit(c.role === "O");
+      let review = await pages((q) => (guard(), api.call("onboardingQueue", { contextId, query: q })));
+      return guard(), { ...d, onboardingReviews: review };
+    }
+    case "onboardingDecisionReview": {
+      permit(c.role === "O");
+      let item = checked(d.onboardingReviews, i.id);
+      return permit(item.state === "pending" && !!item.evidence && !!i.reason.trim()), { ...d, adminReview: { kind: "onboardingDecision", item, reason: i.reason.trim() } };
+    }
+    case "archivedHistory": {
+      permit(patient(c) && c.recordState === "archived");
+      let id = need(c.recordId), archiveHistory = await api.call("archivedHistory", { contextId, id });
+      if (guard(), archiveHistory.record.id !== id || archiveHistory.record.state !== "archived" || !archiveHistory.readOnly || c.role === "G" && archiveHistory.unsettledCharges !== void 0) throw new ApiError("invalid_response");
+      return { archiveHistory };
+    }
     case "recordLifecycleReview": {
       permit(staff(c));
       let r = need(d.record);
@@ -16603,14 +17079,28 @@ async function readDomain(api, c, d, i, guard = () => {
       permit(c.role === "M");
       let id = need(c.workspaceId), memberships = await pages((q) => (guard(), api.call("memberships", { contextId, id, query: q })));
       if (guard(), memberships.some((m) => m.workspaceId !== id)) throw new ApiError("invalid_response");
-      return { ...d, memberships };
+      return { ...d, memberships, memberAuthority: void 0 };
+    }
+    case "membershipAuthority": {
+      permit(c.role === "M" && !c.siteId);
+      let member = checked(d.memberships, i.id), site = checked(d.sites, i.siteId);
+      permit(member.status === "active" && member.workspaceId === c.workspaceId && member.siteIds.includes(site.id));
+      let memberAuthority = await api.call("membershipAuthority", { contextId, id: member.id, query: { siteId: site.id } });
+      if (guard(), memberAuthority.id !== member.id || memberAuthority.siteId !== site.id || memberAuthority.revision !== member.revision) throw new ApiError("http", 409);
+      return { ...d, memberAuthority };
     }
     case "permissionReview": {
       permit(c.role === "M" && !c.siteId);
       let member = checked(d.memberships, i.id), site = checked(d.sites, i.siteId);
       if (permit(member.workspaceId === c.workspaceId && member.status === "active" && member.siteIds.includes(site.id)), !delegatedActions.some((x) => x === i.actionId) || !["grant", "revoke"].includes(i.mode) || !i.reason.trim()) throw new ApiError("invalid_input");
+      let current = need(d.memberAuthority);
+      permit(current.id === member.id && current.siteId === site.id && current.revision === member.revision);
+      let fresh = await api.call("membershipAuthority", { contextId, id: member.id, query: { siteId: site.id } });
+      if (guard(), fresh.id !== current.id || fresh.siteId !== current.siteId || fresh.revision !== current.revision) throw new ApiError("http", 409);
+      let action = fresh.actions.find((x) => x.actionId === i.actionId);
+      permit(!!action && (i.mode === "grant" ? action.canGrant : action.canRevoke));
       let body = { siteIds: [site.id], reason: i.reason.trim(), ...i.mode === "grant" ? { grantActionIds: [i.actionId] } : { revokeActionIds: [i.actionId] } };
-      return { ...d, adminReview: { kind: "permissions", id: member.id, revision: member.revision, displayName: member.displayName, siteName: site.name, body } };
+      return { ...d, memberAuthority: fresh, adminReview: { kind: "permissions", id: member.id, revision: member.revision, displayName: member.displayName, siteName: site.name, body } };
     }
     case "draftEditReview": {
       permit(therapist(c));
@@ -16771,8 +17261,18 @@ async function readDomain(api, c, d, i, guard = () => {
   }
 }
 function prepareDomain(c, d, i) {
-  let contextId = c.id, done = (patch, receipt) => ({ ...d, adminReview: void 0, recordInvitations: void 0, accessReviews: void 0, shareOptions: void 0, attachments: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
-  switch (permit(patient(c) || finance(c)), i.kind) {
+  let contextId = c.id, done = (patch, receipt) => ({ ...d, adminReview: void 0, memberAuthority: void 0, onboardingReviews: void 0, recordInvitations: void 0, accessReviews: void 0, shareOptions: void 0, attachments: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
+  switch (permit(c.role === "O" ? i.kind === "onboardingDecisionReviewed" : c.recordState !== "archived" && (patient(c) || finance(c))), i.kind) {
+    case "onboardingDecisionReviewed": {
+      permit(c.role === "O");
+      let review = need(d.adminReview);
+      if (review.kind !== "onboardingDecision") throw new ApiError("invalid_input");
+      let item = checked(d.onboardingReviews, review.item.id), proof = need(item.evidence);
+      return permit(item.state === "pending" && JSON.stringify(item) === JSON.stringify(review.item)), async (api, key) => {
+        let result = await api.call("decideOnboarding", { contextId, id: item.id, idempotencyKey: key, body: { decision: proof.decision, evidenceRef: proof.id, reason: review.reason } });
+        return (result.id !== item.id || result.kind !== item.kind || result.state !== (proof.decision === "approve" ? "approved" : "rejected")) && unknownResponse(), done({}, result.state === "approved" ? "درخواست ثبت‌نام آزمایشی تأیید شد؛ فهرست را تازه کنید." : "درخواست ثبت‌نام آزمایشی رد شد؛ فهرست را تازه کنید.");
+      };
+    }
     case "recordLifecycleReviewed": {
       permit(staff(c));
       let r = need(d.record), review = need(d.adminReview);
@@ -17000,8 +17500,8 @@ function prepareDomain(c, d, i) {
       permit(c.role === "M" && !c.siteId);
       let r = need(d.adminReview);
       if (r.kind !== "permissions") throw new ApiError("invalid_input");
-      let member = checked(d.memberships, r.id);
-      return permit(member.revision === r.revision && member.status === "active" && member.workspaceId === c.workspaceId && r.body.siteIds.every((id) => member.siteIds.includes(id) && d.sites?.some((s) => s.id === id))), async (api, key) => {
+      let member = checked(d.memberships, r.id), current = need(d.memberAuthority);
+      return permit(current.id === member.id && current.revision === r.revision && r.body.siteIds.length === 1 && current.siteId === r.body.siteIds[0]), permit(member.revision === r.revision && member.status === "active" && member.workspaceId === c.workspaceId && r.body.siteIds.every((id) => member.siteIds.includes(id) && d.sites?.some((s) => s.id === id))), async (api, key) => {
         let result = await api.call("permissions", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: r.body });
         if (result.id !== r.id || result.workspaceId !== c.workspaceId || result.status !== "active" || result.revision === r.revision || result.siteIds.length !== r.body.siteIds.length || !r.body.siteIds.every((id) => result.siteIds.includes(id))) throw new ApiError("invalid_response", void 0, void 0, void 0, void 0, !0);
         return done({ memberships: void 0 }, "درخواست تغییر دسترسی در سرور ثبت شد؛ فهرست را تازه کنید.");
@@ -17323,6 +17823,7 @@ function prepareDomain(c, d, i) {
 
 // packages/iam-session/src/recovery.ts
 var commandKinds = {
+  onboardingDecisionReviewed: "decideOnboarding",
   recordLifecycleReviewed: "recordLifecycleChange",
   patientAccessInviteReviewed: "invitePatient",
   patientAccessRevokeInviteReviewed: "revokeInvitation",
@@ -17420,7 +17921,7 @@ function sameMarker(a, b) {
 }
 
 // packages/iam-session/src/session.ts
-var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] }, unauthorized = (e) => e instanceof ApiError && e.status === 401, unknown = (e) => e instanceof ApiError && e.outcomeUnknown, message = (e) => {
+var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"], operator: ["O"] }, unauthorized = (e) => e instanceof ApiError && e.status === 401, unknown = (e) => e instanceof ApiError && e.outcomeUnknown, message = (e) => {
   if (e instanceof ApiError) {
     if (e.outcomeUnknown) return "نتیجه درخواست نامشخص است؛ بدون بررسی، درخواست تازه ارسال نکنید.";
     if (e.status === 401) return "نشست یا کد معتبر نیست.";
@@ -17432,7 +17933,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     if (e.kind === "invalid_response") return "پاسخ سرور با قرارداد سازگار نیست.";
   }
   return "عملیات انجام نشد. اتصال آزمایشی یا ذخیره امن را بررسی کنید.";
-}, sameScope = (a, b) => !!a && !!b && a.accountId === b.accountId && ["id", "role", "workspaceId", "siteId", "recordId"].every((k) => a.context[k] === b.context[k]), empty = (phase) => ({ phase, busy: !1, contexts: [] }), SessionController = class {
+}, sameScope = (a, b) => !!a && !!b && a.accountId === b.accountId && ["id", "role", "workspaceId", "siteId", "recordId", "recordState"].every((k) => a.context[k] === b.context[k]), empty = (phase) => ({ phase, busy: !1, contexts: [] }), SessionController = class {
   constructor(options, fetcher) {
     __publicField(this, "options", options);
     __publicField(this, "access");
@@ -17634,21 +18135,40 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
     }));
     __publicField(this, "onboarding", (name, timezone) => this.exclusive(async () => {
       let kind = this.options.role;
-      kind !== "patient" && await this.command("requestOnboarding", async (key) => {
+      kind !== "clinic" && kind !== "therapist" || await this.command("requestOnboarding", async (key) => {
         let onboarding = await this.client.call("requestOnboarding", { idempotencyKey: key, body: { kind, name, timezone } });
         this.set({ onboarding });
       });
     }));
     __publicField(this, "readOnboarding", (id) => this.exclusive(async () => {
-      if (this.state.phase !== "connected" || this.options.role === "patient") return;
+      if (this.state.phase !== "connected" || !["therapist", "clinic"].includes(this.options.role)) return;
       let previous = this.state;
       if (await this.identity(previous), this.state.account?.id !== previous.account?.id) return;
       let generation = this.generation, onboarding = await this.client.call("readOnboarding", { id });
       this.assertConnection(generation), this.set({ onboarding });
     }));
-    __publicField(this, "acceptInvitation", (id, token) => this.exclusive(() => this.command("acceptInvitation", async (key) => {
-      await this.client.call("acceptInvitation", { id, idempotencyKey: key, body: { token } });
-    })));
+    __publicField(this, "listOnboarding", () => this.exclusive(async () => {
+      if (this.state.phase !== "connected" || !["therapist", "clinic"].includes(this.options.role)) return;
+      let previous = this.state;
+      if (await this.identity(previous), this.state.account?.id !== previous.account?.id) return;
+      let generation = this.generation, items = [], seen = /* @__PURE__ */ new Set(), cursor;
+      for (let i = 0; i < 100; i++) {
+        let data = await this.client.call("myOnboarding", { query: { limit: 50, ...cursor ? { cursor } : {} } });
+        if (this.assertConnection(generation), items.push(...data.items.filter((r) => r.kind === this.options.role)), !data.nextCursor) {
+          this.set({ myOnboarding: items });
+          return;
+        }
+        if (seen.has(data.nextCursor)) throw Error("cursor");
+        seen.add(data.nextCursor), cursor = data.nextCursor;
+      }
+      throw Error("pagination");
+    }));
+    __publicField(this, "acceptInvitation", (id, token) => this.exclusive(async () => {
+      this.options.role !== "operator" && await this.command("acceptInvitation", async (key) => {
+        await this.client.call("acceptInvitation", { id, idempotencyKey: key, body: { token } });
+      });
+    }));
+    if (options.role === "operator" && options.kind !== "web") throw Error("Internal web console required");
     if (options.kind === "native" && !/^http:\/\/(10\.0\.2\.2|127\.0\.0\.1|localhost)(?::[1-9][0-9]{0,4})?$/.test(options.origin)) throw Error("Fixture loopback required");
     this.client = new AramaClient(options.kind === "native" ? { kind: "native", origin: options.origin, allowInsecureLocal: !0, getAccessToken: () => this.access } : { kind: "web", getCsrfToken: () => this.csrf }, fetcher);
   }
@@ -17660,7 +18180,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"] 
       connectionLost: this.lost,
       pendingCommand: !!(this.recovery || this.pending),
       canRetry: !!this.pending
-    }, this.state.recoveryAvailable = !!this.recovery && (!this.recovery.contextId || this.state.selected?.id === this.recovery.contextId), (this.offline || this.lost && this.state.phase !== "connected") && (this.state = { ...this.state, phase: this.offline ? "locked" : this.state.phase, account: void 0, contexts: [], selected: void 0, domain: void 0, onboarding: void 0, challengeExpiresAt: void 0, notice: void 0 });
+    }, this.state.recoveryAvailable = !!this.recovery && (!this.recovery.contextId || this.state.selected?.id === this.recovery.contextId), (this.offline || this.lost && this.state.phase !== "connected") && (this.state = { ...this.state, phase: this.offline ? "locked" : this.state.phase, account: void 0, contexts: [], selected: void 0, domain: void 0, onboarding: void 0, myOnboarding: void 0, challengeExpiresAt: void 0, notice: void 0 });
     for (let fn of this.listeners) fn();
   }
   reset(phase, extra = {}) {
@@ -17816,12 +18336,16 @@ function useDomainFields(scope) {
     setEntry((old) => old.scope === scope ? old : { scope, values: initial() });
   }, [scope]), { values: entry.scope === scope ? entry.values : initial(), set: (key, value) => setEntry((old) => ({ scope, values: { ...old.scope === scope ? old.values : initial(), [key]: value } })) };
 }
-var outcomeLabels = { independent: "مستقل", assisted: "با کمک", partial: "بخشی از تمرین", unable: "نتوانست", not_done: "انجام نشد" }, apptLabels = { scheduled: "رزرو شده", confirmed: "تأیید شده", in_progress: "در حال درمان", completed: "تکمیل شده", canceled: "لغو شده" }, requestLabels = { pending: "در انتظار تصمیم", approved: "تأیید شده", rejected: "رد شده", withdrawn: "پس گرفته شده", expired: "منقضی" }, kindLabels = { new: "نوبت جدید", reschedule: "تغییر زمان", cancel: "لغو نوبت" }, goalLabels = { active: "فعال", achieved: "به هدف رسیده", ended: "پایان یافته" }, weekdaysLabel = (w) => w.map((n) => ({ 1: "دوشنبه", 2: "سه‌شنبه", 3: "چهارشنبه", 4: "پنج‌شنبه", 5: "جمعه", 6: "شنبه", 7: "یکشنبه" })[n] || n).join("، "), short = (id) => id?.slice(-8) || "—", windowText = (w) => w.startsAt + " تا " + w.endsAt, timeText = (a) => displayWindow(a, a.timezone) + " (" + a.timezone + ")", movementLabels = { payment: "دریافت", refund: "بازپرداخت", receipt_correction: "اصلاح رسید" }, movementModes = { refund: "بازپرداخت", decrease: "اصلاح کاهشی", increase: "اصلاح افزایشی" }, methodLabel = (m) => m === "cash" ? "نقد" : "کارت‌خوان", permissionLabels = { "patient.record.archive_restore": "بایگانی و بازگردانی پرونده", "schedule.agenda.read": "مشاهده تقویم نوبت‌ها", "schedule.availability.preview": "بررسی ظرفیت آزاد", "schedule.shift.read": "مشاهده شیفت‌ها", "schedule.shift.change": "مدیریت شیفت‌ها", "appointment.confirm": "تأیید نوبت", "booking_request.read": "مشاهده درخواست‌های نوبت" }, exceptionLabels = { break: "وقفه", leave: "مرخصی", override: "ظرفیت جایگزین" }, revokeLabels = { relationship_ended: "پایان همکاری", access_withdrawn: "پس گرفتن دسترسی", security_concern: "مسئله امنیتی", other: "سایر" }, inviteActionLabels = { "membership.read": "مشاهده عضویت", ...permissionLabels }, accessKindLabels = { self: "خود بیمار", caregiver: "همراه مجاز" }, accessStateLabels = { pending: "در انتظار", accepted: "پذیرفته شده", approved: "تأیید شده", rejected: "رد شده", revoked: "لغو شده", expired: "منقضی", active: "فعال" }, accessActions = { "patient.identity.read": "مشاهده هویت پرونده", "schedule.agenda.read": "مشاهده نوبت‌ها", "schedule.availability.preview": "بررسی زمان آزاد", "booking_request.create": "درخواست نوبت", "booking_request.read": "مشاهده درخواست", "booking_request.withdraw": "انصراف از درخواست", "plan.published.read": "مشاهده برنامه درمان", "occurrence.outcome.read": "مشاهده نتیجه تمرین", "occurrence.outcome.report": "ثبت نتیجه تمرین", "occurrence.outcome.amend": "اصلاح نتیجه تمرین", "clinical.progress.read": "مشاهده پیشرفت", "clinical.note.read": "مشاهده یادداشت مجاز", "conversation.read": "مشاهده گفتگو", "conversation.send": "ارسال پیام", "message.read_mark": "ثبت خوانده شدن", "reminder.manage": "یادآور", "attachment.upload_link": "پیوست", "attachment.read": "خواندن پیوست", "attachment.revoke_link": "لغو پیوست" }, describeAccess = (xs) => xs.map((x) => accessActions[x] || x).join("، "), reviewCommands = { recordLifecycle: "recordLifecycleReviewed", patientAccessInvite: "patientAccessInviteReviewed", patientAccessRevokeInvite: "patientAccessRevokeInviteReviewed", identityDecision: "identityDecisionReviewed", identityGrant: "identityGrantReviewed", identityRevokeGrant: "identityRevokeGrantReviewed", profile: "profileReviewed", serviceCreate: "serviceCreateReviewed", serviceUpdate: "serviceUpdateReviewed", providerRevoke: "providerRevokeReviewed", providerAssign: "providerAssignReviewed", seriesReschedule: "seriesRescheduleReviewed", messageAsset: "messageAssetReviewed", seriesCancel: "seriesCancelReviewed", noteShare: "noteShareReviewed", shareRevoke: "shareRevokeReviewed", exceptionCreate: "exceptionCreateReviewed", exceptionUpdate: "exceptionUpdateReviewed", exceptionRevoke: "exceptionRevokeReviewed", blockCreate: "blockCreateReviewed", blockUpdate: "blockUpdateReviewed", blockRevoke: "blockRevokeReviewed", inviteMember: "inviteMemberReviewed", revokeMember: "revokeMemberReviewed", revokeInvite: "revokeInviteReviewed", assetCreate: "assetCreateReviewed", assetLink: "assetLinkReviewed", assetRevoke: "assetRevokeReviewed", shiftCreate: "shiftCreateReviewed", shiftUpdate: "shiftUpdateReviewed", permissions: "permissionReviewed", draftEdit: "draftEditReviewed", planRenew: "planRenewReviewed" }, doseText = (d) => [d.repetitions && d.repetitions + " تکرار", d.sets && d.sets + " ست", d.durationSeconds && d.durationSeconds + " ثانیه"].filter(Boolean).join(" · ");
+var outcomeLabels = { independent: "مستقل", assisted: "با کمک", partial: "بخشی از تمرین", unable: "نتوانست", not_done: "انجام نشد" }, apptLabels = { scheduled: "رزرو شده", confirmed: "تأیید شده", in_progress: "در حال درمان", completed: "تکمیل شده", canceled: "لغو شده" }, requestLabels = { pending: "در انتظار تصمیم", approved: "تأیید شده", rejected: "رد شده", withdrawn: "پس گرفته شده", expired: "منقضی" }, kindLabels = { new: "نوبت جدید", reschedule: "تغییر زمان", cancel: "لغو نوبت" }, goalLabels = { active: "فعال", achieved: "به هدف رسیده", ended: "پایان یافته" }, weekdaysLabel = (w) => w.map((n) => ({ 1: "دوشنبه", 2: "سه‌شنبه", 3: "چهارشنبه", 4: "پنج‌شنبه", 5: "جمعه", 6: "شنبه", 7: "یکشنبه" })[n] || n).join("، "), short = (id) => id?.slice(-8) || "—", windowText = (w) => w.startsAt + " تا " + w.endsAt, timeText = (a) => displayWindow(a, a.timezone) + " (" + a.timezone + ")", movementLabels = { payment: "دریافت", refund: "بازپرداخت", receipt_correction: "اصلاح رسید" }, movementModes = { refund: "بازپرداخت", decrease: "اصلاح کاهشی", increase: "اصلاح افزایشی" }, methodLabel = (m) => m === "cash" ? "نقد" : "کارت‌خوان", permissionLabels = { "patient.record.archive_restore": "بایگانی و بازگردانی پرونده", "schedule.agenda.read": "مشاهده تقویم نوبت‌ها", "schedule.availability.preview": "بررسی ظرفیت آزاد", "schedule.shift.read": "مشاهده شیفت‌ها", "schedule.shift.change": "مدیریت شیفت‌ها", "appointment.confirm": "تأیید نوبت", "booking_request.read": "مشاهده درخواست‌های نوبت" }, exceptionLabels = { break: "وقفه", leave: "مرخصی", override: "ظرفیت جایگزین" }, revokeLabels = { relationship_ended: "پایان همکاری", access_withdrawn: "پس گرفتن دسترسی", security_concern: "مسئله امنیتی", other: "سایر" }, inviteActionLabels = { "membership.read": "مشاهده عضویت", ...permissionLabels }, accessKindLabels = { self: "خود بیمار", caregiver: "همراه مجاز" }, accessStateLabels = { pending: "در انتظار", accepted: "پذیرفته شده", approved: "تأیید شده", rejected: "رد شده", revoked: "لغو شده", expired: "منقضی", active: "فعال" }, accessActions = { "patient.identity.read": "مشاهده هویت پرونده", "schedule.agenda.read": "مشاهده نوبت‌ها", "schedule.availability.preview": "بررسی زمان آزاد", "booking_request.create": "درخواست نوبت", "booking_request.read": "مشاهده درخواست", "booking_request.withdraw": "انصراف از درخواست", "plan.published.read": "مشاهده برنامه درمان", "occurrence.outcome.read": "مشاهده نتیجه تمرین", "occurrence.outcome.report": "ثبت نتیجه تمرین", "occurrence.outcome.amend": "اصلاح نتیجه تمرین", "clinical.progress.read": "مشاهده پیشرفت", "clinical.note.read": "مشاهده یادداشت مجاز", "conversation.read": "مشاهده گفتگو", "conversation.send": "ارسال پیام", "message.read_mark": "ثبت خوانده شدن", "reminder.manage": "یادآور", "attachment.upload_link": "پیوست", "attachment.read": "خواندن پیوست", "attachment.revoke_link": "لغو پیوست" }, describeAccess = (xs) => xs.map((x) => accessActions[x] || x).join("، "), reviewCommands = { onboardingDecision: "onboardingDecisionReviewed", recordLifecycle: "recordLifecycleReviewed", patientAccessInvite: "patientAccessInviteReviewed", patientAccessRevokeInvite: "patientAccessRevokeInviteReviewed", identityDecision: "identityDecisionReviewed", identityGrant: "identityGrantReviewed", identityRevokeGrant: "identityRevokeGrantReviewed", profile: "profileReviewed", serviceCreate: "serviceCreateReviewed", serviceUpdate: "serviceUpdateReviewed", providerRevoke: "providerRevokeReviewed", providerAssign: "providerAssignReviewed", seriesReschedule: "seriesRescheduleReviewed", messageAsset: "messageAssetReviewed", seriesCancel: "seriesCancelReviewed", noteShare: "noteShareReviewed", shareRevoke: "shareRevokeReviewed", exceptionCreate: "exceptionCreateReviewed", exceptionUpdate: "exceptionUpdateReviewed", exceptionRevoke: "exceptionRevokeReviewed", blockCreate: "blockCreateReviewed", blockUpdate: "blockUpdateReviewed", blockRevoke: "blockRevokeReviewed", inviteMember: "inviteMemberReviewed", revokeMember: "revokeMemberReviewed", revokeInvite: "revokeInviteReviewed", assetCreate: "assetCreateReviewed", assetLink: "assetLinkReviewed", assetRevoke: "assetRevokeReviewed", shiftCreate: "shiftCreateReviewed", shiftUpdate: "shiftUpdateReviewed", permissions: "permissionReviewed", draftEdit: "draftEditReviewed", planRenew: "planRenewReviewed" }, doseText = (d) => [d.repetitions && d.repetitions + " تکرار", d.sets && d.sets + " ست", d.durationSeconds && d.durationSeconds + " ثانیه"].filter(Boolean).join(" · ");
 function domainScreen(c, s, f) {
   if (s.phase !== "connected" || !s.selected) return [];
   let ctx = s.selected, d = s.domain || {}, v = f.values, sections = [], patient2 = ["P", "G"].includes(ctx.role), therapist2 = ctx.role === "T", staff2 = ["T", "R", "M"].includes(ctx.role);
-  if (!patient2 && !staff2 && ctx.role !== "F") return [{ title: "دسترسی عملیاتی", text: "نقش مالی به بخش بالینی و رزرو این مرحله دسترسی ندارد." }];
+  if (!patient2 && !staff2 && !["F", "O"].includes(ctx.role)) return [{ title: "دسترسی عملیاتی", text: "نقش مالی به بخش بالینی و رزرو این مرحله دسترسی ندارد." }];
   let financial = ctx.role === "F" || ctx.role === "R" || ctx.role === "M" || therapist2 && d.workspaceKind === "private_practice", com = patient2 || therapist2, page = "schedule", add = (...cards) => sections.push(...cards.map((card2) => ({ ...card2, page }))), readPage = (kind) => ({
+    onboardingQueue: "home",
+    onboardingDecisionReview: "home",
+    archivedHistory: "home",
+    membershipAuthority: "workspace",
     recordLifecycleReview: "workspace",
     recordAccessInvitations: "workspace",
     patientAccessInviteReview: "workspace",
@@ -17949,7 +18473,51 @@ function domainScreen(c, s, f) {
     } catch {
       return !1;
     }
-  }, open = !!s.pendingCommand, writes = (items) => open ? items.filter((item) => !item.mutation) : d.adminReview ? items.filter((item) => !item.mutation || item.kind === reviewCommands[d.adminReview.kind]) : d.movementReview ? items.filter((item) => !item.mutation || ["cashRefundReviewed", "cashCorrectionReviewed"].includes(item.kind)) : items, active = (a) => ["scheduled", "confirmed"].includes(a.state), duration = (a) => (Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 6e4;
+  }, open = !!s.pendingCommand, writes = (items) => open ? items.filter((item) => !item.mutation) : d.adminReview ? items.filter((item) => !item.mutation || item.kind === reviewCommands[d.adminReview.kind]) : d.movementReview ? items.filter((item) => !item.mutation || ["cashRefundReviewed", "cashCorrectionReviewed"].includes(item.kind)) : items;
+  if (ctx.role === "O") {
+    if (page = "home", add({ title: "بررسی مستقل ثبت‌نام", text: "پنل داخلی فقط برای اپراتور آزمایشی. مدرک از fixture از پیش تأمین شده؛ متقاضی یا اپراتور نمی‌تواند مدرک جدید از این صفحه بسازد.", actions: [read("دریافت صف ثبت‌نام", "onboardingQueue")] }), d.onboardingReviews) {
+      add({ title: "درخواست‌های در انتظار", empty: d.onboardingReviews.length ? void 0 : "درخواستی در صف نیست." });
+      for (let item of d.onboardingReviews) {
+        let k = item.id, proof = item.evidence, decision = proof?.decision === "approve" ? "تأیید" : "رد";
+        add({
+          id: "onboarding-" + k,
+          title: item.name + " · " + (item.kind === "clinic" ? "کلینیک" : "کاردرمانگر"),
+          status: "در انتظار بررسی",
+          text: proof ? "مدرک آزمایشی مستقل: " + decision + " · انقضا: " + proof.expiresAt : "مدرک معتبر مستقل برای این اپراتور موجود نیست؛ تصمیم مجاز نیست.",
+          fields: proof ? [formField("onboardingReason", k, "دلیل تصمیم آزمایشی", "")] : void 0,
+          actions: proof ? [read("مرور " + decision + " ثبت‌نام", "onboardingDecisionReview", { id: k, reason: formVal("onboardingReason", k, "").trim() })] : []
+        });
+      }
+    }
+    let review = d.adminReview;
+    if (review?.kind === "onboardingDecision") {
+      let proof = review.item.evidence;
+      add({ title: "مرور نهایی تصمیم ثبت‌نام", hero: !0, text: review.item.name + " · " + (proof?.decision === "approve" ? "تأیید" : "رد") + `
+دلیل: ` + review.reason + `
+سرور اعتبار مدرک و استقلال اپراتور را مجدداً بررسی می‌کند.`, actions: [...writes([command("تأیید و ثبت تصمیم", "onboardingDecisionReviewed")]), read("انصراف", "adminReviewCancel")] });
+    }
+    return sections;
+  }
+  if (ctx.recordState === "archived") {
+    page = "home";
+    let h2 = d.archiveHistory;
+    if (add({ title: "پرونده بایگانی‌شده", text: "سوابق مجاز این پرونده فقط خواندنی هستند. رزرو، گزارش درمان، پیام و پرداخت جدید از این محیط انجام نمی‌شوند. برای پیگیری تعهد باز با مرکز یا درمانگر مربوط هماهنگ کنید.", actions: [read("مشاهده سوابق مجاز", "archivedHistory")] }), h2) {
+      if (add({ title: h2.record.displayName, status: "بایگانی‌شده", metrics: [...h2.appointments ? [{ label: "سوابق نوبت", value: h2.appointments.total }] : [], ...h2.requests ? [{ label: "درخواست‌های نوبت", value: h2.requests.total }] : [], ...h2.plans ? [{ label: "برنامه‌های منتشرشده", value: h2.plans.total }] : [], ...h2.unsettledCharges !== void 0 ? [{ label: "تعهد مالی تسویه‌نشده یا نیازمند بررسی", value: h2.unsettledCharges }] : []] }), h2.appointments) {
+        add({ title: "نوبت‌های قابل مشاهده", text: h2.appointments.total > h2.appointments.items.length ? "۲۰ مورد اخیر از " + h2.appointments.total + " نوبت" : void 0, empty: h2.appointments.items.length ? void 0 : "نوبتی وجود ندارد." });
+        for (let a of h2.appointments.items) add({ id: "archived-appt-" + a.id, title: a.serviceName, text: timeText(a) + " · " + (apptLabels[a.state] || a.state) });
+      }
+      if (h2.requests) {
+        add({ title: "درخواست‌های قبلی", text: h2.requests.total > h2.requests.items.length ? "۲۰ مورد اخیر از " + h2.requests.total : void 0, empty: h2.requests.items.length ? void 0 : "درخواستی وجود ندارد." });
+        for (let q of h2.requests.items) add({ id: "archived-req-" + q.id, title: kindLabels[q.kind] || q.kind, text: (requestLabels[q.state] || q.state) + " · " + q.createdAt });
+      }
+      if (h2.plans) {
+        add({ title: "برنامه‌های درمانی منتشرشده", text: h2.plans.total > h2.plans.items.length ? "۲۰ مورد اخیر از " + h2.plans.total : void 0, empty: h2.plans.items.length ? void 0 : "برنامه‌ای وجود ندارد." });
+        for (let p of h2.plans.items) add({ id: "archived-plan-" + p.id, title: p.title, text: p.effectiveFrom + " تا " + p.effectiveTo + " · " + p.state });
+      }
+    }
+    return sections;
+  }
+  let active = (a) => ["scheduled", "confirmed"].includes(a.state), duration = (a) => (Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 6e4;
   page = "home";
   let h = d.home, metrics = [
     ...ctx.role !== "F" ? [{ label: "نوبت‌های بازه", value: h?.appointments }, { label: "درخواست‌های در انتظار", value: h?.pendingRequests }, { label: "اعلان خوانده‌نشده", value: h?.unread }] : [],
@@ -18051,10 +18619,20 @@ function domainScreen(c, s, f) {
         if (add({ title: selected.displayName + " · " + short(selected.id), status: selected.status === "active" ? "فعال" : selected.status, text: "شعبه‌های قابل مشاهده: " + (sites.map((x) => x.name).join("، ") || "—"), choices: sites.map((x) => ({ id: x.id, label: "شعبه عضو: " + x.name, selected: x.id === site?.id, press: () => {
           d.adminReview && c.domainRead({ kind: "adminReviewCancel" }), f.set("adminSiteId", x.id), f.set("adminPermission", "");
         } })) }), selected.status === "active" && !ctx.siteId && add({ title: "لغو کامل عضویت · " + selected.displayName, text: "لغو کل رابطه همکاری و دسترسی‌ها، نه فقط یک شعبه. سرور مالک، خودِ مدیر و نقش‌های محافظت‌شده را رد می‌کند.", actions: Object.entries(revokeLabels).map(([reason, label]) => read("مرور لغو: " + label, "revokeMemberReview", { id: selected.id, reason })) }), selected.status === "active" && !ctx.siteId && site) {
-          let key2 = selected.id + ":" + site.id, actionId = delegatedActions.find((x) => x === v.adminPermission);
-          add({ title: "درخواست تغییر دسترسی · " + site.name, text: "وضعیت فعلی اعطا یا لغو در فهرست نمایش داده نمی‌شود. نقش، محدودیت شعبه و اختیارات مدیر توسط سرور بررسی می‌شوند؛ تغییر نقش یا عضویت خود مجاز نیست.", choices: delegatedActions.map((x) => ({ id: x, label: permissionLabels[x], selected: x === actionId, press: () => {
-            d.adminReview && c.domainRead({ kind: "adminReviewCancel" }), f.set("adminPermission", x);
-          } })), fields: [formField("permReason", key2, "دلیل تغییر دسترسی")], actions: actionId ? ["grant", "revoke"].map((mode) => read((mode === "grant" ? "مرور اعطا: " : "مرور لغو: ") + permissionLabels[actionId], "permissionReview", { id: selected.id, siteId: site.id, actionId, mode, reason: formVal("permReason", key2) })) : [] });
+          let key2 = selected.id + ":" + site.id, actionId = delegatedActions.find((x) => x === v.adminPermission), auth = d.memberAuthority?.id === selected.id && d.memberAuthority?.siteId === site.id ? d.memberAuthority : void 0;
+          if (add({ title: "دسترسی‌های فعلی · " + site.name, text: auth ? "نقش: " + auth.roles.map((x) => x === "T" ? "درمانگر" : "پذیرش").join("، ") + `
+مجوزهای فعال: ` + (auth.effectiveActionIds.map((x) => permissionLabels[x] || x).join("، ") || "—") : "ابتدا مجوزهای فعلی در همین شعبه را از سرور دریافت کنید.", actions: [read("مشاهده مجوزهای فعلی", "membershipAuthority", { id: selected.id, siteId: site.id })] }), auth) {
+            let a = auth.actions.find((x) => x.actionId === actionId);
+            add({
+              title: "درخواست تغییر دسترسی · " + site.name,
+              text: "فقط تغییر مجاز در همین شعبه. مجوز سراسری از اینجا قابل تغییر نیست؛ سرور اختیار و revision را دوباره بررسی می‌کند.",
+              choices: auth.actions.map((x) => ({ id: x.actionId, label: (permissionLabels[x.actionId] || x.actionId) + " · " + { none: "ندارد", site: "شعبه", workspace: "سراسری" }[x.scope], selected: x.actionId === actionId, press: () => {
+                d.adminReview && c.domainRead({ kind: "adminReviewCancel" }), f.set("adminPermission", x.actionId);
+              } })),
+              fields: [fieldAt("permissionReason", key2, "دلیل تغییر دسترسی (آزمایشی)")],
+              actions: [...a?.canGrant ? [read("مرور اعطای دسترسی", "permissionReview", { id: selected.id, siteId: site.id, actionId, mode: "grant", reason: val("permissionReason", key2) })] : [], ...a?.canRevoke ? [read("مرور لغو دسترسی", "permissionReview", { id: selected.id, siteId: site.id, actionId, mode: "revoke", reason: val("permissionReason", key2) })] : []]
+            });
+          }
         }
       }
     }
@@ -18429,7 +19007,7 @@ function webOptions(role) {
     logoutFence: { get: () => localStorage.getItem(fence) === "1", set: (value) => value ? localStorage.setItem(fence, "1") : localStorage.removeItem(fence) }
   };
 }
-var names = { P: "بیمار", G: "همراه مجاز", T: "کاردرمانگر", R: "پذیرش", M: "مدیریت کلینیک", F: "مالی کلینیک" }, roleNames = { patient: "بیمار", therapist: "کاردرمانگر", clinic: "کلینیک" }, blocked = "حالت آزمایشی وب فقط روی HTTPS محلی و مرورگر دارای قفل نشست فعال است.";
+var names = { P: "بیمار", G: "همراه مجاز", T: "کاردرمانگر", R: "پذیرش", M: "مدیریت کلینیک", F: "مالی کلینیک", O: "اپراتور مستقل" }, roleNames = { patient: "بیمار", therapist: "کاردرمانگر", clinic: "کلینیک", operator: "پنل داخلی اپراتور" }, blocked = "حالت آزمایشی وب فقط روی HTTPS محلی و مرورگر دارای قفل نشست فعال است.";
 function useIam(options) {
   let [controller] = useState2(() => new SessionController(options)), state = useSyncExternalStore(controller.subscribe, controller.snapshot, controller.snapshot);
   return useEffect2(() => {
@@ -18454,9 +19032,11 @@ function useFields() {
   let [recipient, setRecipient] = useState2("fixture-"), [otp, setOtp] = useState2(""), [name, setName] = useState2(""), [timezone, setTimezone] = useState2("Asia/Tehran"), [onboardingId, setOnboardingId] = useState2(""), [inviteId, setInviteId] = useState2(""), [inviteToken, setInviteToken] = useState2("");
   return { recipient, setRecipient, otp, setOtp, name, setName, timezone, setTimezone, onboardingId, setOnboardingId, inviteId, setInviteId, inviteToken, setInviteToken };
 }
-var scopeKey = (s) => s.phase === "connected" && s.account && s.selected ? JSON.stringify([s.account.id, s.selected.id, s.selected.role, s.selected.workspaceId, s.selected.siteId, s.selected.recordId]) : "";
-function workflowChoices(role) {
+var scopeKey = (s) => s.phase === "connected" && s.account && s.selected ? JSON.stringify([s.account.id, s.selected.id, s.selected.role, s.selected.workspaceId, s.selected.siteId, s.selected.recordId, s.selected.recordState]) : "";
+function workflowChoices(role, recordState) {
   if (!role) return [];
+  if (role === "O") return [{ id: "home", label: "صف بررسی ثبت‌نام" }];
+  if (recordState === "archived") return [{ id: "home", label: "سوابق پرونده بایگانی‌شده" }];
   let patient2 = ["P", "G"].includes(role), therapist2 = role === "T", clinic = ["R", "M", "F"].includes(role), financial = role === "F";
   return [
     { id: "home", label: "امروز" },
@@ -18474,7 +19054,7 @@ function useWorkflow(s) {
   useEffect2(() => {
     scope ? setEntry((old) => old.scope === scope ? old : { scope, page: "home" }) : s.busy || setEntry({ scope: "", page: "home" });
   }, [scope, s.busy]);
-  let choices = workflowChoices(s.selected?.role), page = entry.scope === scope && choices.some((x) => x.id === entry.page) ? entry.page : "home";
+  let choices = workflowChoices(s.selected?.role, s.selected?.recordState), page = entry.scope === scope && choices.some((x) => x.id === entry.page) ? entry.page : "home";
   return { choices, page, select: (id) => {
     scope && choices.some((x) => x.id === id) && setEntry({ scope, page: id });
   }, title: choices.find((x) => x.id === page)?.label };
@@ -18498,13 +19078,17 @@ function screen(c, s, f, options, domainFields) {
     c.reconcileCommand();
   }), ...s.canRetry ? [action("پیگیری همان درخواست", () => {
     c.retryCommand();
-  })] : []] : [] }), s.selected && domainFields && sections.push(...domainScreen(c, s, domainFields)), s.pendingCommand || (options.role !== "patient" && (sections.push({ page: "account", title: "درخواست ثبت‌نام " + roleNames[options.role], text: "درخواست به سرور ارسال می‌شود؛ نیازمند بررسی و تایید.", fields: [field("نام آزمایشی", f.name, f.setName), field("منطقه زمانی IANA", f.timezone, f.setTimezone)], actions: [action("ارسال درخواست بررسی", () => {
+  })] : []] : [] }), s.selected && domainFields && sections.push(...domainScreen(c, s, domainFields)), s.pendingCommand || (["therapist", "clinic"].includes(options.role) && (sections.push({ page: "account", title: "درخواست ثبت‌نام " + roleNames[options.role], text: "درخواست به سرور ارسال می‌شود؛ نیازمند بررسی و تایید.", fields: [field("نام آزمایشی", f.name, f.setName), field("منطقه زمانی IANA", f.timezone, f.setTimezone)], actions: [action("ارسال درخواست بررسی", () => {
     c.onboarding(f.name.trim(), f.timezone.trim());
   }), ...options.role === "therapist" ? [action("ایجاد مطب مستقل (درمانگر تاییدشده)", () => {
     c.privatePractice(f.name.trim(), f.timezone.trim());
-  })] : []] }), sections.push({ page: "account", title: "پیگیری ثبت‌نام", text: s.onboarding ? "شناسه: " + s.onboarding.id + " — وضعیت: " + s.onboarding.state : "شناسه درخواست ثبت‌شده را وارد کنید.", fields: [field("شناسه درخواست", f.onboardingId, f.setOnboardingId)], actions: [action("مشاهده وضعیت", () => {
+  })] : []] }), sections.push({ page: "account", title: "پیگیری ثبت‌نام", text: s.onboarding ? "شناسه: " + s.onboarding.id + " — وضعیت: " + s.onboarding.state : "شناسه درخواست ثبت‌شده را وارد کنید.", fields: [field("شناسه درخواست", f.onboardingId, f.setOnboardingId)], actions: [action("دریافت درخواست‌های خودم", () => {
+    c.listOnboarding();
+  }), action("مشاهده وضعیت", () => {
     c.readOnboarding(f.onboardingId.trim() || s.onboarding?.id || "");
-  })] })), sections.push({ page: "account", title: "پذیرش دعوت", text: "فقط دعوت‌نامه معتبر صادرشده توسط سرور.", fields: [field("شناسه دعوت", f.inviteId, f.setInviteId), field("توکن دعوت آزمایشی", f.inviteToken, f.setInviteToken, !0)], actions: [action("پذیرش دعوت", () => {
+  })] }), s.myOnboarding && sections.push({ page: "account", title: "درخواست‌های ثبت‌نام من", empty: s.myOnboarding.length ? void 0 : "درخواستی ثبت نشده است.", choices: s.myOnboarding.map((r) => ({ id: r.id, label: r.name + " · " + ({ pending: "در انتظار بررسی", approved: "تأییدشده", rejected: "ردشده" }[r.state] || r.state), press: () => {
+    c.readOnboarding(r.id);
+  } })) })), options.role !== "operator" && s.selected?.recordState !== "archived" && sections.push({ page: "account", title: "پذیرش دعوت", text: "فقط دعوت‌نامه معتبر صادرشده توسط سرور.", fields: [field("شناسه دعوت", f.inviteId, f.setInviteId), field("توکن دعوت آزمایشی", f.inviteToken, f.setInviteToken, !0)], actions: [action("پذیرش دعوت", () => {
     let token = f.inviteToken;
     f.setInviteToken(""), c.acceptInvitation(f.inviteId.trim(), token);
   })] }))), s.phase === "locked" && sections.push({ title: "دسترسی قفل است", text: s.logoutPending ? "لغو نشست در سرور تایید نشده است." : s.offline ? "ارتباط قطع است؛ داده‌ها پنهان شده‌اند. هیچ درخواست جدیدی ارسال نمی‌شود." : s.connectionLost ? "ارتباط با سرور قطع شد؛ ابتدا دسترسی‌ها را دوباره بررسی کنید." : "نشست یا دسترسی‌ها باید دوباره اعتبارسنجی شوند.", actions: [...s.logoutPending || s.offline ? [] : [...s.connectionLost ? [action("بررسی دوباره اتصال", () => {

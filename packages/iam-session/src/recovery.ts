@@ -6,6 +6,7 @@ export interface CommandJournal {
 }
 // Map only connected UI commands to their transaction's actual operation_record kind.
 export const commandKinds={
+  onboardingDecisionReviewed:'decideOnboarding',
   recordLifecycleReviewed:'recordLifecycleChange',
   patientAccessInviteReviewed:'invitePatient',patientAccessRevokeInviteReviewed:'revokeInvitation',identityDecisionReviewed:'decideReview',identityGrantReviewed:'verifyGrant',identityRevokeGrantReviewed:'reviewerRevokeGrant',
   profileReviewed:'updateProfile',serviceCreateReviewed:'createService',serviceUpdateReviewed:'updateService',providerRevokeReviewed:'revokeProvider',providerAssignReviewed:'assignProvider',seriesRescheduleReviewed:'schReschedule',messageAssetReviewed:'comMessageSend',seriesCancelReviewed:'schCancel',noteShareReviewed:'careShareCreate',shareRevokeReviewed:'careShareRevoke',

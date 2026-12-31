@@ -4814,6 +4814,38 @@ export const routes = {
     "binaryOut": false,
     "response": "Onboarding"
   },
+  "myOnboarding": {
+    "method": "GET",
+    "path": "/me/onboarding/requests",
+    "auth": "self",
+    "params": [
+      {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    ],
+    "body": null,
+    "bodyRequired": false,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "MyOnboardingPage"
+  },
   "readOnboarding": {
     "method": "GET",
     "path": "/onboarding/requests/{id}",
@@ -6610,6 +6642,48 @@ export const routes = {
     "binaryIn": false,
     "binaryOut": false,
     "response": "MembershipPage"
+  },
+  "membershipAuthority": {
+    "method": "GET",
+    "path": "/memberships/{id}/authority",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "siteId",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      }
+    ],
+    "body": null,
+    "bodyRequired": false,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "MembershipAuthority"
   },
   "permissions": {
     "method": "POST",
@@ -10986,6 +11060,38 @@ export const routes = {
     "binaryOut": false,
     "response": "CaseProjection"
   },
+  "archivedHistory": {
+    "method": "GET",
+    "path": "/records/{id}/archived-history",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      }
+    ],
+    "body": null,
+    "bodyRequired": false,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "ArchivedHistory"
+  },
   "recordLifecyclePreview": {
     "method": "GET",
     "path": "/records/{id}/lifecycle",
@@ -11705,6 +11811,12 @@ export const schemas = {
         "type": "string",
         "format": "uuid",
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "recordState": {
+        "enum": [
+          "archived"
+        ],
+        "type": "string"
       }
     },
     "required": [
@@ -11896,6 +12008,33 @@ export const schemas = {
       },
       "state": {
         "type": "string"
+      },
+      "evidence": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          },
+          "decision": {
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "decision",
+          "expiresAt"
+        ],
+        "additionalProperties": false
       }
     },
     "required": [
@@ -11903,6 +12042,327 @@ export const schemas = {
       "kind",
       "name",
       "state"
+    ],
+    "additionalProperties": false
+  },
+  "MyOnboardingPage": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "kind": {
+              "enum": [
+                "clinic",
+                "therapist"
+              ],
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "state": {
+              "enum": [
+                "pending",
+                "approved",
+                "rejected"
+              ],
+              "type": "string"
+            },
+            "resultId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "name",
+            "state"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "nextCursor": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "additionalProperties": false
+  },
+  "MembershipAuthority": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "siteId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "revision": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,18}$"
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "T",
+            "R"
+          ],
+          "type": "string"
+        }
+      },
+      "effectiveActionIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 100
+      },
+      "actions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "actionId": {
+              "type": "string"
+            },
+            "scope": {
+              "enum": [
+                "none",
+                "site",
+                "workspace"
+              ],
+              "type": "string"
+            },
+            "canGrant": {
+              "type": "boolean"
+            },
+            "canRevoke": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "actionId",
+            "scope",
+            "canGrant",
+            "canRevoke"
+          ],
+          "additionalProperties": false
+        },
+        "maxItems": 7
+      }
+    },
+    "required": [
+      "id",
+      "siteId",
+      "revision",
+      "roles",
+      "effectiveActionIds",
+      "actions"
+    ],
+    "additionalProperties": false
+  },
+  "ArchivedHistory": {
+    "type": "object",
+    "properties": {
+      "record": {
+        "$ref": "#/components/schemas/Record"
+      },
+      "readOnly": {
+        "type": "boolean",
+        "enum": [
+          true
+        ]
+      },
+      "appointments": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "startsAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endsAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "timezone": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "serviceName": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "startsAt",
+                "endsAt",
+                "timezone",
+                "state",
+                "serviceName"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "requests": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "kind": {
+                  "enum": [
+                    "new",
+                    "reschedule",
+                    "cancel"
+                  ],
+                  "type": "string"
+                },
+                "state": {
+                  "enum": [
+                    "pending",
+                    "approved",
+                    "rejected",
+                    "withdrawn",
+                    "expired"
+                  ],
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "state",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "plans": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "effectiveFrom": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "effectiveTo": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "state": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "effectiveFrom",
+                "effectiveTo",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "unsettledCharges": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "required": [
+      "record",
+      "readOnly"
     ],
     "additionalProperties": false
   },

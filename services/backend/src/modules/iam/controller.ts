@@ -251,6 +251,7 @@ export class IamController {
   @Post('onboarding/requests') @HttpCode(200) requestOnboarding(@Req() req:FastifyRequest) {
     return this.self(req,'requestOnboarding',{...body(req,{kind:'onboardingKind',name:'text',timezone:'zone'}),...mutation(req)})
   }
+  @Get('me/onboarding/requests') myOnboarding(@Req() req:FastifyRequest){return this.self(req,'myOnboarding',page(req))}
   @Get('onboarding/requests/:id') readOnboarding(@Req() req:FastifyRequest) {
     return this.self(req,'readOnboarding',{id:target(req)})
   }
@@ -311,6 +312,7 @@ export class IamController {
   }
   @Patch('sites/:id') updateSite(@Req() req:FastifyRequest){return this.scoped(req,'updateSite',{id:target(req),...body(req,{},{name:'text',timezone:'zone',locationType:'location'},true),...mutation(req,true)})}
   @Get('workspaces/:id/memberships') memberships(@Req() req:FastifyRequest){return this.scoped(req,'memberships',{id:target(req),...page(req)})}
+  @Get('memberships/:id/authority') membershipAuthority(@Req() req:FastifyRequest){const q=(req.query??{}) as Json;if(Object.keys(q).length!==1||!check(q.siteId,'uuid'))fail(400);return this.scoped(req,'membershipAuthority',{id:target(req),siteId:q.siteId})}
   @Post('memberships/:id/permissions') @HttpCode(200) permissions(@Req() req:FastifyRequest){
     return this.scoped(req,'membershipPermissions',{id:target(req),...body(req,{siteIds:'uuids',reason:'text'},{grantActionIds:'actions',revokeActionIds:'actions'}),...mutation(req,true)})
   }
@@ -407,6 +409,7 @@ export class IamController {
   @Get('notification-preferences') notificationPreferences(@Req() req:FastifyRequest){page(req);return this.scoped(req,'comPreferenceList')}
   @Put('notification-preferences') notificationPreference(@Req() req:FastifyRequest){return this.scoped(req,'comPreferenceUpdate',{...body(req,{eventType:'careShort',channel:'notificationChannel',enabled:'boolean'}),...mutation(req,true)})}
   @Get('cases/:id') readCase(@Req() req:FastifyRequest){return this.scoped(req,'case',{id:target(req)})}
+  @Get('records/:id/archived-history') archivedHistory(@Req() req:FastifyRequest){return this.scoped(req,'archivedHistory',{id:target(req)})}
   @Get('records/:id/lifecycle') recordLifecyclePreview(@Req() req:FastifyRequest){return this.scoped(req,'recordLifecyclePreview',{id:target(req)})}
   @Post('records/:id/lifecycle') @HttpCode(200) recordLifecycleChange(@Req() req:FastifyRequest){return this.scoped(req,'recordLifecycleChange',{id:target(req),...body(req,{targetState:'recordState',reviewToken:'reviewToken',acknowledged:'boolean',reason:'lifecycleReason'}),...mutation(req,true)})}
   @Get('records/:id/access-invitations') recordAccessInvitations(@Req() req:FastifyRequest){return this.scoped(req,'recordAccessInvitations',{id:target(req),...page(req)})}

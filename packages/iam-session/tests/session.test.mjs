@@ -694,13 +694,14 @@ test('B08-05d scoped clinic permission requires selected member and site, never 
  data.fail=(p,init,body)=>{
   if(p.endsWith('/sites'))return json({items:[fixtureSite]})
   if(p.endsWith('/memberships'))return json({items:[member]})
+  if(p.endsWith('/authority'))return json({id:member.id,siteId:fixtureSite.id,revision:'3',roles:['T'],effectiveActionIds:['workspace.read'],actions:[{actionId:'schedule.shift.change',scope:'none',canGrant:true,canRevoke:false}]})
   if(p.endsWith('/permissions')){assert.equal(init.headers['If-Match'],'"3"');assert.deepEqual(body,{siteIds:[fixtureSite.id],reason,grantActionIds:['schedule.shift.change']});assert.equal(JSON.parse(records.get(account.id)).kind,'membershipPermissions');assert(!records.get(account.id).includes(reason));return json({...member,revision:'4'})}
  }
  const load=async()=>{await c.domainRead({kind:'sites'});await c.domainRead({kind:'memberships'})}
  const review={kind:'permissionReview',id:member.id,siteId:fixtureSite.id,actionId:'schedule.shift.change',mode:'grant',reason}
  await load();await c.domainRead({...review,siteId:uuid(99)});assert(!c.snapshot().domain?.adminReview)
  await load();await c.domainRead({...review,actionId:'membership.grant_revoke'});assert(!c.snapshot().domain?.adminReview)
- await load();await c.domainRead(review);assert.equal(c.snapshot().domain.adminReview.kind,'permissions');assert(!history.some(x=>x.p.endsWith('/permissions')))
+ await load();await c.domainRead({kind:'membershipAuthority',id:member.id,siteId:fixtureSite.id});await c.domainRead(review);assert.equal(c.snapshot().domain.adminReview.kind,'permissions');assert(!history.some(x=>x.p.endsWith('/permissions')))
  await c.domainMutate({kind:'permissionReviewed'});assert.equal(history.filter(x=>x.p.endsWith('/permissions')).length,1);assert(!records.size);assert(!c.snapshot().domain.memberships)
 })
 test('B08-05d edit one draft item preserves other dose/metadata; renewal preserves versioned exercise items',async()=>{
@@ -1117,4 +1118,39 @@ test('administrative record demographics allow date or age snapshot and only fix
  await readSite();await c.domainMutate({kind:'createRecord',name:'Synthetic',ageMonths:42,ageAsOf:'2026-12-31',contact:'invalid-contact'});assert.equal(writes,0)
  await readSite();await c.domainMutate({kind:'createRecord',name:'Synthetic age',ageMonths:42,ageAsOf:'2026-12-31',contact:'fixture-contact-demo'});assert.equal(writes,1)
  await c.domainMutate({kind:'updateRecord',birthDate:'2023-01-01'});assert.equal(writes,2);assert.equal(c.snapshot().domain.record.birthDate,'2023-01-01');assert(!records.size)
+})
+test('B08-06a3 operator alone selects O, reviews exact evidence and persists only an opaque recovery key',async()=>{
+ const {c,data,history,records}=mock('operator','web')
+ await c.restore();assert.deepEqual(c.snapshot().contexts.map(x=>x.role),['O'])
+ await c.select(contexts[6].id)
+ const pending={id:uuid(173),kind:'clinic',name:'Synthetic clinic applicant',state:'pending'}
+ const evidence={id:uuid(174),decision:'approve',expiresAt:'2027-01-03T00:00:00Z'}
+ let proof=false
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/onboarding/requests')&&init.method==='GET')return json({items:[proof?{...pending,evidence}:pending]})
+  if(p.endsWith('/decide')){assert.deepEqual(body,{decision:'approve',evidenceRef:evidence.id,reason:'Synthetic approval'});assert(!records.get(account.id).includes(evidence.id));return json({id:pending.id,kind:pending.kind,state:'approved',resultId:uuid(175)})}
+ }
+ await c.domainRead({kind:'onboardingQueue'})
+ await c.domainRead({kind:'onboardingDecisionReview',id:pending.id,reason:'Synthetic approval'})
+ await c.domainMutate({kind:'onboardingDecisionReviewed'})
+ assert(!history.some(x=>x.p.endsWith('/decide')))
+ proof=true;await c.domainRead({kind:'onboardingQueue'})
+ await c.domainRead({kind:'onboardingDecisionReview',id:pending.id,reason:'Synthetic approval'})
+ assert.equal(c.snapshot().domain.adminReview.kind,'onboardingDecision')
+ await c.domainMutate({kind:'onboardingDecisionReviewed'})
+ assert.equal(history.filter(x=>x.p.endsWith('/decide')).length,1);assert(!records.size)
+})
+test('B08-06a3 applicant reads only matching own requests; archived patient cannot issue new commands',async()=>{
+ const applicant=mock('therapist')
+ applicant.data.contexts=[];await applicant.c.restore();await applicant.login()
+ applicant.data.fail=p=>p.endsWith('/me/onboarding/requests')?json({items:[{id:uuid(175),kind:'clinic',name:'Synthetic clinic',state:'pending'},{id:uuid(176),kind:'therapist',name:'Synthetic OT',state:'pending'}]}):undefined
+ await applicant.c.listOnboarding();assert.deepEqual(applicant.c.snapshot().myOnboarding.map(x=>x.id),[uuid(176)])
+ await applicant.c.logout();assert(!applicant.c.snapshot().myOnboarding)
+ const {c,data,history,login}=mock('patient')
+ const ctx={id:uuid(2),role:'P',label:'Synthetic patient',workspaceId:uuid(177),recordId:uuid(178),recordState:'archived'}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ data.fail=p=>p.endsWith('/archived-history')?json({record:{id:ctx.recordId,revision:'1',displayName:'Synthetic patient',state:'archived'},readOnly:true,unsettledCharges:1}):undefined
+ await c.domainRead({kind:'archivedHistory'});assert.equal(c.snapshot().domain?.archiveHistory?.unsettledCharges,1,JSON.stringify(c.snapshot()))
+ const n=history.length;await c.domainMutate({kind:'onboardingDecisionReviewed'});assert(!history.slice(n).some(x=>x.p.endsWith('/decide')))
+ data.contexts=[{...ctx,recordState:undefined}];await c.revalidate();assert(!c.snapshot().selected);assert(!c.snapshot().domain)
 })

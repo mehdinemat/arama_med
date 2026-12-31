@@ -138,3 +138,5 @@ pnpm test
 [B08-06a1 دعوت و دسترسی بیمار/همراه](docs/backend/B08-06a1-PATIENT-ACCESS-WORKFLOW.md): M030، ۱۷۲ operation، گردش دعوت، review مستقل و grant/revoke در پنل مشترک synthetic؛ ادامه B08-06a2 برای چرخه پرونده و P0 باقی‌مانده.
 
 [B08-06a2 چرخه پرونده و اطلاعات اداری](docs/backend/B08-06a2-RECORD-LIFECYCLE.md): M031، ۱۷۴ operation، بایگانی/بازگردانی با مرور تعهدها و مجوز تمام شعب، فرم تاریخ تولد/سن/تماس fixture؛ B08-06a3 برای باقی P0.
+
+[B08-06a3 ثبت‌نام مستقل، اختیار اعضا و سابقه بایگانی](docs/backend/B08-06a3-ONBOARDING-AUTHORITY-HISTORY.md): M032، ۱۷۷ operation، پنل O مستقل و سابقه P/G فقط‌خواندنی؛ B08-06a4 پیشنهادی؛ PSP واقعی معوق.

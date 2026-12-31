@@ -32,3 +32,5 @@
 [B08-06a1 دعوت بیمار/همراه و بررسی مستقل](B08-06a1-PATIENT-ACCESS-WORKFLOW.md) — local synthetic، M030، ۱۷۲ operation، آزمون backend و browser موفق؛ B08-06a2 (archive/restore و triage P0) پیشنهادی، PSP/export معوق.
 
 [B08-06a2 چرخه پرونده](B08-06a2-RECORD-LIFECYCLE.md) — M031، ۱۷۴ operation، archive/restore، مرور اثر، فرم اداری synthetic؛ B08-06a3 پیشنهادی، PSP/export و گیت تولید معوق.
+
+[B08-06a3 ثبت‌نام مستقل، اختیار اعضا و سابقه بایگانی](B08-06a3-ONBOARDING-AUTHORITY-HISTORY.md): M032، ۱۷۷ operation، پنل O مستقل و سابقه P/G فقط‌خواندنی؛ B08-06a4 پیشنهادی؛ PSP واقعی معوق.

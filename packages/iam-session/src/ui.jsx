@@ -14,8 +14,8 @@ export function webOptions(role){
     journal:{get:async accountId=>localStorage.getItem(journalKey(accountId)),put:async(accountId,value)=>localStorage.setItem(journalKey(accountId),value),clear:async accountId=>localStorage.removeItem(journalKey(accountId))},
     logoutFence:{get:()=>localStorage.getItem(fence)==='1',set:value=>value?localStorage.setItem(fence,'1'):localStorage.removeItem(fence)}}
 }
-export const names={P:'بیمار',G:'همراه مجاز',T:'کاردرمانگر',R:'پذیرش',M:'مدیریت کلینیک',F:'مالی کلینیک'}
-export const roleNames={patient:'بیمار',therapist:'کاردرمانگر',clinic:'کلینیک'}
+export const names={P:'بیمار',G:'همراه مجاز',T:'کاردرمانگر',R:'پذیرش',M:'مدیریت کلینیک',F:'مالی کلینیک',O:'اپراتور مستقل'}
+export const roleNames={patient:'بیمار',therapist:'کاردرمانگر',clinic:'کلینیک',operator:'پنل داخلی اپراتور'}
 export const blocked='حالت آزمایشی وب فقط روی HTTPS محلی و مرورگر دارای قفل نشست فعال است.'
 export function useIam(options){
   const [controller]=useState(()=>new SessionController(options))
@@ -44,9 +44,11 @@ export function useFields(){
   return {recipient,setRecipient,otp,setOtp,name,setName,timezone,setTimezone,onboardingId,setOnboardingId,inviteId,setInviteId,inviteToken,setInviteToken}
 }
 // Same tuple used by the controller; no persisted route or form state.
-export const scopeKey=s=>s.phase==='connected'&&s.account&&s.selected?JSON.stringify([s.account.id,s.selected.id,s.selected.role,s.selected.workspaceId,s.selected.siteId,s.selected.recordId]):''
-export function workflowChoices(role){
+export const scopeKey=s=>s.phase==='connected'&&s.account&&s.selected?JSON.stringify([s.account.id,s.selected.id,s.selected.role,s.selected.workspaceId,s.selected.siteId,s.selected.recordId,s.selected.recordState]):''
+export function workflowChoices(role,recordState){
  if(!role)return []
+ if(role==='O')return [{id:'home',label:'صف بررسی ثبت‌نام'}]
+ if(recordState==='archived')return [{id:'home',label:'سوابق پرونده بایگانی‌شده'}]
  const patient=['P','G'].includes(role),therapist=role==='T',clinic=['R','M','F'].includes(role),financial=role==='F'
  return [
   {id:'home',label:'امروز'},
@@ -63,7 +65,7 @@ export function useWorkflow(s){
   const scope=scopeKey(s)
   const [entry,setEntry]=useState({scope:'',page:'home'})
   useEffect(()=>{if(scope)setEntry(old=>old.scope===scope?old:{scope,page:'home'});else if(!s.busy)setEntry({scope:'',page:'home'})},[scope,s.busy])
-  const choices=workflowChoices(s.selected?.role)
+  const choices=workflowChoices(s.selected?.role,s.selected?.recordState)
   const page=entry.scope===scope&&choices.some(x=>x.id===entry.page)?entry.page:'home'
   const select=id=>{if(scope&&choices.some(x=>x.id===id))setEntry({scope,page:id})}
   return {choices,page,select,title:choices.find(x=>x.id===page)?.label}
@@ -84,11 +86,12 @@ export function screen(c,s,f,options,domainFields){
     if(s.pendingCommand)sections.push({title:'نتیجه نامشخص عملیات',text:s.recoveryAvailable?'برای جلوگیری از تکرار، ابتدا از سرور بررسی کنید. اگر عملیات هنوز ثبت نشده باشد، سرور کلید قبلی را می‌بندد. هیچ داده یا پرداختی خودکار دوباره ارسال نمی‌شود.':'محیط اولیه را انتخاب کنید. اگر دسترسی آن لغو شده است، نتیجه نامشخص باقی می‌ماند.',actions:s.recoveryAvailable?[action('بررسی نتیجه و بستن کلید قبلی',()=>void c.reconcileCommand()),...(s.canRetry?[action('پیگیری همان درخواست',()=>void c.retryCommand())]:[])]:[]})
     if(s.selected&&domainFields)sections.push(...domainScreen(c,s,domainFields))
     if(!s.pendingCommand){
-      if(options.role!=='patient'){
+      if(['therapist','clinic'].includes(options.role)){
         sections.push({page:'account',title:'درخواست ثبت‌نام '+roleNames[options.role],text:'درخواست به سرور ارسال می‌شود؛ نیازمند بررسی و تایید.',fields:[field('نام آزمایشی',f.name,f.setName),field('منطقه زمانی IANA',f.timezone,f.setTimezone)],actions:[action('ارسال درخواست بررسی',()=>void c.onboarding(f.name.trim(),f.timezone.trim())),...(options.role==='therapist'?[action('ایجاد مطب مستقل (درمانگر تاییدشده)',()=>void c.privatePractice(f.name.trim(),f.timezone.trim()))]:[])]})
-        sections.push({page:'account',title:'پیگیری ثبت‌نام',text:s.onboarding?'شناسه: '+s.onboarding.id+' — وضعیت: '+s.onboarding.state:'شناسه درخواست ثبت‌شده را وارد کنید.',fields:[field('شناسه درخواست',f.onboardingId,f.setOnboardingId)],actions:[action('مشاهده وضعیت',()=>void c.readOnboarding(f.onboardingId.trim()||s.onboarding?.id||''))]})
+        sections.push({page:'account',title:'پیگیری ثبت‌نام',text:s.onboarding?'شناسه: '+s.onboarding.id+' — وضعیت: '+s.onboarding.state:'شناسه درخواست ثبت‌شده را وارد کنید.',fields:[field('شناسه درخواست',f.onboardingId,f.setOnboardingId)],actions:[action('دریافت درخواست‌های خودم',()=>void c.listOnboarding()),action('مشاهده وضعیت',()=>void c.readOnboarding(f.onboardingId.trim()||s.onboarding?.id||''))]})
+        if(s.myOnboarding)sections.push({page:'account',title:'درخواست‌های ثبت‌نام من',empty:!s.myOnboarding.length?'درخواستی ثبت نشده است.':undefined,choices:s.myOnboarding.map(r=>({id:r.id,label:r.name+' · '+({pending:'در انتظار بررسی',approved:'تأییدشده',rejected:'ردشده'}[r.state]||r.state),press:()=>void c.readOnboarding(r.id)}))})
       }
-      sections.push({page:'account',title:'پذیرش دعوت',text:'فقط دعوت‌نامه معتبر صادرشده توسط سرور.',fields:[field('شناسه دعوت',f.inviteId,f.setInviteId),field('توکن دعوت آزمایشی',f.inviteToken,f.setInviteToken,true)],actions:[action('پذیرش دعوت',()=>{const token=f.inviteToken;f.setInviteToken('');void c.acceptInvitation(f.inviteId.trim(),token)})]})
+      if(options.role!=='operator'&&s.selected?.recordState!=='archived')sections.push({page:'account',title:'پذیرش دعوت',text:'فقط دعوت‌نامه معتبر صادرشده توسط سرور.',fields:[field('شناسه دعوت',f.inviteId,f.setInviteId),field('توکن دعوت آزمایشی',f.inviteToken,f.setInviteToken,true)],actions:[action('پذیرش دعوت',()=>{const token=f.inviteToken;f.setInviteToken('');void c.acceptInvitation(f.inviteId.trim(),token)})]})
     }
   }
   if(s.phase==='locked')sections.push({title:'دسترسی قفل است',text:s.logoutPending?'لغو نشست در سرور تایید نشده است.':s.offline?'ارتباط قطع است؛ داده‌ها پنهان شده‌اند. هیچ درخواست جدیدی ارسال نمی‌شود.':s.connectionLost?'ارتباط با سرور قطع شد؛ ابتدا دسترسی‌ها را دوباره بررسی کنید.': 'نشست یا دسترسی‌ها باید دوباره اعتبارسنجی شوند.',actions:[...(s.logoutPending||s.offline?[]:[...(s.connectionLost?[action('بررسی دوباره اتصال',()=>void c.reconnect())]:[]),action('بررسی نشست',()=>void c.restore())]),...(s.offline&&s.logoutPending?[]:[action(s.logoutPending?'پیگیری خروج':'خروج از نشست',()=>void c.logout())]),...(s.logoutPending&&options.kind==='native'?[action('بازگشت محلی (لغو سرور تایید نشده)',()=>void c.abandonLocal())]:[])]})

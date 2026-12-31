@@ -30,17 +30,17 @@ const accessKindLabels={self:'خود بیمار',caregiver:'همراه مجاز'
 const accessStateLabels={pending:'در انتظار',accepted:'پذیرفته شده',approved:'تأیید شده',rejected:'رد شده',revoked:'لغو شده',expired:'منقضی',active:'فعال'}
 const accessActions={'patient.identity.read':'مشاهده هویت پرونده','schedule.agenda.read':'مشاهده نوبت‌ها','schedule.availability.preview':'بررسی زمان آزاد','booking_request.create':'درخواست نوبت','booking_request.read':'مشاهده درخواست','booking_request.withdraw':'انصراف از درخواست','plan.published.read':'مشاهده برنامه درمان','occurrence.outcome.read':'مشاهده نتیجه تمرین','occurrence.outcome.report':'ثبت نتیجه تمرین','occurrence.outcome.amend':'اصلاح نتیجه تمرین','clinical.progress.read':'مشاهده پیشرفت','clinical.note.read':'مشاهده یادداشت مجاز','conversation.read':'مشاهده گفتگو','conversation.send':'ارسال پیام','message.read_mark':'ثبت خوانده شدن','reminder.manage':'یادآور','attachment.upload_link':'پیوست','attachment.read':'خواندن پیوست','attachment.revoke_link':'لغو پیوست'}
 const describeAccess=xs=>xs.map(x=>accessActions[x]||x).join('، ')
-const reviewCommands={recordLifecycle:'recordLifecycleReviewed',patientAccessInvite:'patientAccessInviteReviewed',patientAccessRevokeInvite:'patientAccessRevokeInviteReviewed',identityDecision:'identityDecisionReviewed',identityGrant:'identityGrantReviewed',identityRevokeGrant:'identityRevokeGrantReviewed',profile:'profileReviewed',serviceCreate:'serviceCreateReviewed',serviceUpdate:'serviceUpdateReviewed',providerRevoke:'providerRevokeReviewed',providerAssign:'providerAssignReviewed',seriesReschedule:'seriesRescheduleReviewed',messageAsset:'messageAssetReviewed',seriesCancel:'seriesCancelReviewed',noteShare:'noteShareReviewed',shareRevoke:'shareRevokeReviewed',exceptionCreate:'exceptionCreateReviewed',exceptionUpdate:'exceptionUpdateReviewed',exceptionRevoke:'exceptionRevokeReviewed',blockCreate:'blockCreateReviewed',blockUpdate:'blockUpdateReviewed',blockRevoke:'blockRevokeReviewed',inviteMember:'inviteMemberReviewed',revokeMember:'revokeMemberReviewed',revokeInvite:'revokeInviteReviewed',assetCreate:'assetCreateReviewed',assetLink:'assetLinkReviewed',assetRevoke:'assetRevokeReviewed',shiftCreate:'shiftCreateReviewed',shiftUpdate:'shiftUpdateReviewed',permissions:'permissionReviewed',draftEdit:'draftEditReviewed',planRenew:'planRenewReviewed'}
+const reviewCommands={onboardingDecision:'onboardingDecisionReviewed',recordLifecycle:'recordLifecycleReviewed',patientAccessInvite:'patientAccessInviteReviewed',patientAccessRevokeInvite:'patientAccessRevokeInviteReviewed',identityDecision:'identityDecisionReviewed',identityGrant:'identityGrantReviewed',identityRevokeGrant:'identityRevokeGrantReviewed',profile:'profileReviewed',serviceCreate:'serviceCreateReviewed',serviceUpdate:'serviceUpdateReviewed',providerRevoke:'providerRevokeReviewed',providerAssign:'providerAssignReviewed',seriesReschedule:'seriesRescheduleReviewed',messageAsset:'messageAssetReviewed',seriesCancel:'seriesCancelReviewed',noteShare:'noteShareReviewed',shareRevoke:'shareRevokeReviewed',exceptionCreate:'exceptionCreateReviewed',exceptionUpdate:'exceptionUpdateReviewed',exceptionRevoke:'exceptionRevokeReviewed',blockCreate:'blockCreateReviewed',blockUpdate:'blockUpdateReviewed',blockRevoke:'blockRevokeReviewed',inviteMember:'inviteMemberReviewed',revokeMember:'revokeMemberReviewed',revokeInvite:'revokeInviteReviewed',assetCreate:'assetCreateReviewed',assetLink:'assetLinkReviewed',assetRevoke:'assetRevokeReviewed',shiftCreate:'shiftCreateReviewed',shiftUpdate:'shiftUpdateReviewed',permissions:'permissionReviewed',draftEdit:'draftEditReviewed',planRenew:'planRenewReviewed'}
 const doseText=d=>[d.repetitions&&d.repetitions+' تکرار',d.sets&&d.sets+' ست',d.durationSeconds&&d.durationSeconds+' ثانیه'].filter(Boolean).join(' · ')
 export function domainScreen(c,s,f){
  if(s.phase!=='connected'||!s.selected)return []
  const ctx=s.selected,d=s.domain||{},v=f.values,sections=[],patient=['P','G'].includes(ctx.role),therapist=ctx.role==='T',staff=['T','R','M'].includes(ctx.role)
- if(!patient&&!staff&&ctx.role!=='F')return [{title:'دسترسی عملیاتی',text:'نقش مالی به بخش بالینی و رزرو این مرحله دسترسی ندارد.'}]
+ if(!patient&&!staff&&!['F','O'].includes(ctx.role))return [{title:'دسترسی عملیاتی',text:'نقش مالی به بخش بالینی و رزرو این مرحله دسترسی ندارد.'}]
  const financial=ctx.role==='F'||ctx.role==='R'||ctx.role==='M'||(therapist&&d.workspaceKind==='private_practice'),com=patient||therapist
  let page='schedule'
  const add=(...cards)=>sections.push(...cards.map(card=>({...card,page})))
  const readPage=kind=>({
-  recordLifecycleReview:'workspace',recordAccessInvitations:'workspace',patientAccessInviteReview:'workspace',patientAccessRevokeInviteReview:'workspace',accessReviewQueue:'account',identityDecisionReview:'account',identityGrantReview:'account',identityRevokeGrantReview:'account',
+  onboardingQueue:'home',onboardingDecisionReview:'home',archivedHistory:'home',membershipAuthority:'workspace',recordLifecycleReview:'workspace',recordAccessInvitations:'workspace',patientAccessInviteReview:'workspace',patientAccessRevokeInviteReview:'workspace',accessReviewQueue:'account',identityDecisionReview:'account',identityGrantReview:'account',identityRevokeGrantReview:'account',
   ownProfile:'workspace',profileReview:'workspace',adminServices:'workspace',adminService:'workspace',adminProviders:'workspace',providerCandidates:'workspace',providerAssignReview:'workspace',seriesRescheduleReview:'schedule',assetMessageStart:'messages',assetMessageReview:'messages',serviceCreateReview:'workspace',serviceUpdateReview:'workspace',providerRevokeReview:'workspace',seriesCancelReview:'schedule',noteShareOptions:'care',noteShareReview:'care',shareRevokeReview:'care',sharedNoteCases:'care',sharedNotes:'care',
   home:'home',todayList:'home',todayPlan:'training',bookingStart:'booking',bookingCheckout:'finance',bookingSite:'booking',bookingSearch:'booking',bookingRecord:'booking',bookingService:'booking',bookingPreview:'booking',bookingReview:'booking',bookingBack:'booking',cashReview:'finance',cashReviewCancel:'finance',movementReview:'finance',movementReviewCancel:'finance',agenda:'schedule',requests:'requests',bookingOptions:'requests',preview:'schedule',shifts:'schedule',blocks:'schedule',
   memberships:'workspace',permissionReview:'workspace',inviteReview:'workspace',revokeMemberReview:'workspace',revokeInviteReview:'workspace',exceptions:'schedule',exceptionReview:'schedule',blockReview:'schedule',shiftCreateReview:'schedule',shiftUpdateReview:'schedule',draftEditReview:'care',planRenewReview:'care',
@@ -81,6 +81,35 @@ export function domainScreen(c,s,f){
  const open=!!s.pendingCommand
  // While a command is unknown, review server projections but do not show mutation buttons.
  const writes=items=>open?items.filter(item=>!item.mutation):d.adminReview?items.filter(item=>!item.mutation||item.kind===reviewCommands[d.adminReview.kind]):d.movementReview?items.filter(item=>!item.mutation||['cashRefundReviewed','cashCorrectionReviewed'].includes(item.kind)):items
+ if(ctx.role==='O'){
+  page='home'
+  add({title:'بررسی مستقل ثبت‌نام',text:'پنل داخلی فقط برای اپراتور آزمایشی. مدرک از fixture از پیش تأمین شده؛ متقاضی یا اپراتور نمی‌تواند مدرک جدید از این صفحه بسازد.',actions:[read('دریافت صف ثبت‌نام','onboardingQueue')]})
+  if(d.onboardingReviews){add({title:'درخواست‌های در انتظار',empty:!d.onboardingReviews.length?'درخواستی در صف نیست.':undefined})
+   for(const item of d.onboardingReviews){
+    const k=item.id,proof=item.evidence,decision=proof?.decision==='approve'?'تأیید':'رد'
+    add({id:'onboarding-'+k,title:item.name+' · '+(item.kind==='clinic'?'کلینیک':'کاردرمانگر'),status:'در انتظار بررسی',text:proof?'مدرک آزمایشی مستقل: '+decision+' · انقضا: '+proof.expiresAt:'مدرک معتبر مستقل برای این اپراتور موجود نیست؛ تصمیم مجاز نیست.',
+      fields:proof?[formField('onboardingReason',k,'دلیل تصمیم آزمایشی','')]:undefined,
+      actions:proof?[read('مرور '+decision+' ثبت‌نام','onboardingDecisionReview',{id:k,reason:formVal('onboardingReason',k,'').trim()})]:[]})
+   }
+  }
+  const review=d.adminReview
+  if(review?.kind==='onboardingDecision'){
+   const proof=review.item.evidence
+   add({title:'مرور نهایی تصمیم ثبت‌نام',hero:true,text:review.item.name+' · '+(proof?.decision==='approve'?'تأیید':'رد')+'\nدلیل: '+review.reason+'\nسرور اعتبار مدرک و استقلال اپراتور را مجدداً بررسی می‌کند.',actions:[...writes([command('تأیید و ثبت تصمیم','onboardingDecisionReviewed')]),read('انصراف','adminReviewCancel')]})
+  }
+  return sections
+ }
+ if(ctx.recordState==='archived'){
+  page='home';const h=d.archiveHistory
+  add({title:'پرونده بایگانی‌شده',text:'سوابق مجاز این پرونده فقط خواندنی هستند. رزرو، گزارش درمان، پیام و پرداخت جدید از این محیط انجام نمی‌شوند. برای پیگیری تعهد باز با مرکز یا درمانگر مربوط هماهنگ کنید.',actions:[read('مشاهده سوابق مجاز','archivedHistory')]})
+  if(h){
+   add({title:h.record.displayName,status:'بایگانی‌شده',metrics:[...(h.appointments?[{label:'سوابق نوبت',value:h.appointments.total}]:[]),...(h.requests?[{label:'درخواست‌های نوبت',value:h.requests.total}]:[]),...(h.plans?[{label:'برنامه‌های منتشرشده',value:h.plans.total}]:[]),...(h.unsettledCharges!==undefined?[{label:'تعهد مالی تسویه‌نشده یا نیازمند بررسی',value:h.unsettledCharges}]:[])]})
+   if(h.appointments){add({title:'نوبت‌های قابل مشاهده',text:h.appointments.total>h.appointments.items.length?'۲۰ مورد اخیر از '+h.appointments.total+' نوبت':undefined,empty:!h.appointments.items.length?'نوبتی وجود ندارد.':undefined});for(const a of h.appointments.items)add({id:'archived-appt-'+a.id,title:a.serviceName,text:timeText(a)+' · '+(apptLabels[a.state]||a.state)})}
+   if(h.requests){add({title:'درخواست‌های قبلی',text:h.requests.total>h.requests.items.length?'۲۰ مورد اخیر از '+h.requests.total:undefined,empty:!h.requests.items.length?'درخواستی وجود ندارد.':undefined});for(const q of h.requests.items)add({id:'archived-req-'+q.id,title:kindLabels[q.kind]||q.kind,text:(requestLabels[q.state]||q.state)+' · '+q.createdAt})}
+   if(h.plans){add({title:'برنامه‌های درمانی منتشرشده',text:h.plans.total>h.plans.items.length?'۲۰ مورد اخیر از '+h.plans.total:undefined,empty:!h.plans.items.length?'برنامه‌ای وجود ندارد.':undefined});for(const p of h.plans.items)add({id:'archived-plan-'+p.id,title:p.title,text:p.effectiveFrom+' تا '+p.effectiveTo+' · '+p.state})}
+  }
+  return sections
+ }
  const active=a=>['scheduled','confirmed'].includes(a.state)
  const duration=a=>(Date.parse(a.endsAt)-Date.parse(a.startsAt))/60000
  page='home'
@@ -204,7 +233,12 @@ export function domainScreen(c,s,f){
     if(selected.status==='active'&&!ctx.siteId)add({title:'لغو کامل عضویت · '+selected.displayName,text:'لغو کل رابطه همکاری و دسترسی‌ها، نه فقط یک شعبه. سرور مالک، خودِ مدیر و نقش‌های محافظت‌شده را رد می‌کند.',actions:Object.entries(revokeLabels).map(([reason,label])=>read('مرور لغو: '+label,'revokeMemberReview',{id:selected.id,reason}))})
     if(selected.status==='active'&&!ctx.siteId&&site){
      const key=selected.id+':'+site.id,actionId=delegatedActions.find(x=>x===v.adminPermission)
-     add({title:'درخواست تغییر دسترسی · '+site.name,text:'وضعیت فعلی اعطا یا لغو در فهرست نمایش داده نمی‌شود. نقش، محدودیت شعبه و اختیارات مدیر توسط سرور بررسی می‌شوند؛ تغییر نقش یا عضویت خود مجاز نیست.',choices:delegatedActions.map(x=>({id:x,label:permissionLabels[x],selected:x===actionId,press:()=>{if(d.adminReview)void c.domainRead({kind:'adminReviewCancel'});f.set('adminPermission',x)}})),fields:[formField('permReason',key,'دلیل تغییر دسترسی')],actions:actionId?['grant','revoke'].map(mode=>read((mode==='grant'?'مرور اعطا: ':'مرور لغو: ')+permissionLabels[actionId],'permissionReview',{id:selected.id,siteId:site.id,actionId,mode,reason:formVal('permReason',key)})):[]})
+     const auth=d.memberAuthority?.id===selected.id&&d.memberAuthority?.siteId===site.id?d.memberAuthority:undefined
+     add({title:'دسترسی‌های فعلی · '+site.name,text:auth?'نقش: '+auth.roles.map(x=>x==='T'?'درمانگر':'پذیرش').join('، ')+'\nمجوزهای فعال: '+(auth.effectiveActionIds.map(x=>permissionLabels[x]||x).join('، ')||'—'):'ابتدا مجوزهای فعلی در همین شعبه را از سرور دریافت کنید.',actions:[read('مشاهده مجوزهای فعلی','membershipAuthority',{id:selected.id,siteId:site.id})]})
+     if(auth){const a=auth.actions.find(x=>x.actionId===actionId)
+      add({title:'درخواست تغییر دسترسی · '+site.name,text:'فقط تغییر مجاز در همین شعبه. مجوز سراسری از اینجا قابل تغییر نیست؛ سرور اختیار و revision را دوباره بررسی می‌کند.',choices:auth.actions.map(x=>({id:x.actionId,label:(permissionLabels[x.actionId]||x.actionId)+' · '+({none:'ندارد',site:'شعبه',workspace:'سراسری'}[x.scope]),selected:x.actionId===actionId,press:()=>{if(d.adminReview)void c.domainRead({kind:'adminReviewCancel'});f.set('adminPermission',x.actionId)}})),
+        fields:[fieldAt('permissionReason',key,'دلیل تغییر دسترسی (آزمایشی)')],actions:[...(a?.canGrant?[read('مرور اعطای دسترسی','permissionReview',{id:selected.id,siteId:site.id,actionId,mode:'grant',reason:val('permissionReason',key)})]:[]),...(a?.canRevoke?[read('مرور لغو دسترسی','permissionReview',{id:selected.id,siteId:site.id,actionId,mode:'revoke',reason:val('permissionReason',key)})]:[])]})
+     }
     }
    }
   }
