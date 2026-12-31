@@ -1163,6 +1163,20 @@
       "status": "implemented-reconciled"
     },
     {
+      "method": "GET",
+      "path": "/records/{id}/access-invitations",
+      "operationId": "recordAccessInvitations",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
+      "path": "/identity-reviews",
+      "operationId": "accessReviewQueue",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
       "method": "POST",
       "path": "/records/{id}/access-invitations",
       "operationId": "invitePatient",

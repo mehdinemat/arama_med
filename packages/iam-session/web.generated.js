@@ -11068,6 +11068,100 @@ var routes = {
     binaryOut: !1,
     response: "CaseProjection"
   },
+  recordAccessInvitations: {
+    method: "GET",
+    path: "/records/{id}/access-invitations",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "limit",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "RecordAccessInvitationPage"
+  },
+  accessReviewQueue: {
+    method: "GET",
+    path: "/identity-reviews",
+    auth: "scoped",
+    params: [
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "limit",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "AccessReviewQueuePage"
+  },
   invitePatient: {
     method: "POST",
     path: "/records/{id}/access-invitations",
@@ -11815,6 +11909,210 @@ var routes = {
       "id",
       "state",
       "expiresAt"
+    ],
+    additionalProperties: !1
+  },
+  RecordAccessInvitationPage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: {
+              type: "string",
+              format: "uuid",
+              pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            kind: {
+              enum: [
+                "self",
+                "caregiver"
+              ],
+              type: "string"
+            },
+            state: {
+              type: "string"
+            },
+            expiresAt: {
+              type: "string",
+              format: "date-time"
+            },
+            actionIds: {
+              type: "array",
+              items: {
+                type: "string",
+                minLength: 1,
+                maxLength: 100
+              },
+              minItems: 0,
+              maxItems: 100,
+              uniqueItems: !0
+            },
+            canRevoke: {
+              type: "boolean"
+            }
+          },
+          required: [
+            "id",
+            "kind",
+            "state",
+            "expiresAt",
+            "actionIds",
+            "canRevoke"
+          ],
+          additionalProperties: !1
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
+    ],
+    additionalProperties: !1
+  },
+  AccessReviewQueuePage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: {
+              type: "string",
+              format: "uuid",
+              pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            recordId: {
+              type: "string",
+              format: "uuid",
+              pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            invitationId: {
+              type: "string",
+              format: "uuid",
+              pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            kind: {
+              enum: [
+                "self",
+                "caregiver"
+              ],
+              type: "string"
+            },
+            state: {
+              enum: [
+                "pending",
+                "approved",
+                "rejected"
+              ],
+              type: "string"
+            },
+            createdAt: {
+              type: "string",
+              format: "date-time"
+            },
+            actionIds: {
+              type: "array",
+              items: {
+                type: "string",
+                minLength: 1,
+                maxLength: 100
+              },
+              minItems: 0,
+              maxItems: 100,
+              uniqueItems: !0
+            },
+            canGrant: {
+              type: "boolean"
+            },
+            evidence: {
+              type: "object",
+              properties: {
+                id: {
+                  type: "string",
+                  format: "uuid",
+                  pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                decision: {
+                  enum: [
+                    "approve",
+                    "reject"
+                  ],
+                  type: "string"
+                },
+                expiresAt: {
+                  type: "string",
+                  format: "date-time"
+                }
+              },
+              required: [
+                "id",
+                "decision",
+                "expiresAt"
+              ],
+              additionalProperties: !1
+            },
+            grant: {
+              type: "object",
+              properties: {
+                id: {
+                  type: "string",
+                  format: "uuid",
+                  pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                revision: {
+                  type: "string",
+                  pattern: "^[1-9][0-9]{0,18}$"
+                },
+                state: {
+                  enum: [
+                    "active",
+                    "expired",
+                    "revoked"
+                  ],
+                  type: "string"
+                },
+                canRevoke: {
+                  type: "boolean"
+                }
+              },
+              required: [
+                "id",
+                "revision",
+                "state",
+                "canRevoke"
+              ],
+              additionalProperties: !1
+            }
+          },
+          required: [
+            "id",
+            "recordId",
+            "invitationId",
+            "kind",
+            "state",
+            "createdAt",
+            "actionIds",
+            "canGrant"
+          ],
+          additionalProperties: !1
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
     ],
     additionalProperties: !1
   },
@@ -15536,7 +15834,10 @@ function movementReviewAmount(amount, reason, cap) {
 var movementCap = (r, mode) => mode === "refund" ? r.refundAvailableMinor : mode === "decrease" ? r.correctionDecreaseAvailableMinor : r.correctionIncreaseAvailableMinor;
 
 // packages/iam-session/src/domain.ts
-var delegatedActions = ["schedule.agenda.read", "schedule.availability.preview", "schedule.shift.read", "schedule.shift.change", "appointment.confirm", "booking_request.read"], fixtureText = "ARAMA SYNTHETIC FIXTURE", fixtureBytes = () => Uint8Array.from(Array.from(fixtureText, (x) => x.charCodeAt(0))), pngBytes = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 96, 168, 175, 7, 0, 1, 129, 0, 255, 125, 67, 218, 24, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130], equalBytes = (b, x) => b.length === x.length && b.every((v, i) => v === x[i]), patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T", finance = (c) => staff(c) || c.role === "F", communications = (c) => patient(c) || therapist(c);
+var delegatedActions = ["schedule.agenda.read", "schedule.availability.preview", "schedule.shift.read", "schedule.shift.change", "appointment.confirm", "booking_request.read"], fixtureText = "ARAMA SYNTHETIC FIXTURE", fixtureBytes = () => Uint8Array.from(Array.from(fixtureText, (x) => x.charCodeAt(0))), pngBytes = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 96, 168, 175, 7, 0, 1, 129, 0, 255, 125, 67, 218, 24, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130], equalBytes = (b, x) => b.length === x.length && b.every((v, i) => v === x[i]), patientAccessScopes = {
+  identity: ["patient.identity.read"],
+  booking: ["patient.identity.read", "schedule.agenda.read", "schedule.availability.preview", "booking_request.create", "booking_request.read", "booking_request.withdraw"]
+}, patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T", finance = (c) => staff(c) || c.role === "F", communications = (c) => patient(c) || therapist(c);
 function need(value) {
   if (value == null) throw new ApiError("invalid_input");
   return value;
@@ -15650,7 +15951,7 @@ function caseId(d) {
   return need(d.careCase).id;
 }
 function cleanRecord(d, record) {
-  return { ...d, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, checkoutAnchor: void 0, lastCashReceipt: void 0, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, shareOptions: void 0, preview: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0, checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
+  return { ...d, recordInvitations: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, checkoutAnchor: void 0, lastCashReceipt: void 0, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, shareOptions: void 0, preview: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0, checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
 }
 function cleanCase(d, careCase) {
   return { ...d, careCase, goals: void 0, drafts: void 0, draft: void 0, notes: void 0, shareOptions: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0 };
@@ -15671,6 +15972,41 @@ async function readDomain(api, c, d, i, guard = () => {
 }) {
   let contextId = c.id;
   switch (permit(patient(c) || finance(c)), d = { ...d, adminReview: void 0, ...["noteShareOptions", "noteShareReview", "shareRevokeReview", "adminReviewCancel"].includes(i.kind) ? {} : { shareOptions: void 0 }, ...i.kind !== "adminReviewCancel" && !i.kind.startsWith("asset") && i.kind !== "attachmentList" ? { attachments: void 0 } : {} }, (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind !== "movementReview" && i.kind !== "movementReviewCancel" && (d = { ...d, movementReview: void 0 }), i.kind !== "cashDayReceipts" && (d = { ...d, dayReceiptView: void 0 }), i.kind) {
+    case "recordAccessInvitations": {
+      permit(staff(c));
+      let record = need(d.record);
+      permit(record.state === "active");
+      let items = await pages((q) => (guard(), api.call("recordAccessInvitations", { contextId, id: record.id, query: q })));
+      return guard(), { ...d, recordInvitations: { recordId: record.id, items } };
+    }
+    case "accessReviewQueue": {
+      permit(staff(c));
+      let accessReviews = await pages((q) => (guard(), api.call("accessReviewQueue", { contextId, query: q })));
+      return guard(), { ...d, accessReviews };
+    }
+    case "patientAccessInviteReview": {
+      permit(staff(c));
+      let r = need(d.record), list = need(d.recordInvitations);
+      permit(r.state === "active" && r.id === list.recordId);
+      let actions = patientAccessScopes[i.scope];
+      if (!Object.hasOwn(patientAccessScopes, i.scope) || !actions || !/^fixture-[a-z0-9-]{1,60}$/.test(i.recipient) || !["self", "caregiver"].includes(i.accessKind)) throw new ApiError("invalid_input");
+      return { ...d, adminReview: { kind: "patientAccessInvite", recordId: r.id, body: { recipient: i.recipient, kind: i.accessKind, actionIds: [...actions] } } };
+    }
+    case "patientAccessRevokeInviteReview": {
+      permit(staff(c));
+      let r = need(d.record), list = need(d.recordInvitations);
+      permit(r.id === list.recordId && r.state === "active");
+      let invitation = checked(list.items, i.id);
+      return permit(invitation.state === "pending" && invitation.canRevoke), { ...d, adminReview: { kind: "patientAccessRevokeInvite", recordId: r.id, invitation } };
+    }
+    case "identityDecisionReview":
+    case "identityGrantReview":
+    case "identityRevokeGrantReview": {
+      permit(staff(c));
+      let item = checked(d.accessReviews, i.id), reason = i.reason.trim();
+      if (i.kind !== "identityGrantReview" && (!reason || reason.length > 200)) throw new ApiError("invalid_input");
+      return i.kind === "identityDecisionReview" && permit(item.state === "pending" && !!item.evidence), i.kind === "identityGrantReview" && permit(item.state === "approved" && item.canGrant && !item.grant), i.kind === "identityRevokeGrantReview" && permit(item.state === "approved" && !!item.grant?.canRevoke && item.grant.state !== "revoked"), { ...d, adminReview: { kind: i.kind === "identityDecisionReview" ? "identityDecision" : i.kind === "identityGrantReview" ? "identityGrant" : "identityRevokeGrant", item, reason } };
+    }
     case "bookingStart": {
       permit(staff(c));
       let sites = await pages((q) => (guard(), api.call("sites", { contextId, id: need(c.workspaceId), query: q })));
@@ -16233,8 +16569,47 @@ async function readDomain(api, c, d, i, guard = () => {
   }
 }
 function prepareDomain(c, d, i) {
-  let contextId = c.id, done = (patch, receipt) => ({ ...d, adminReview: void 0, shareOptions: void 0, attachments: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
+  let contextId = c.id, done = (patch, receipt) => ({ ...d, adminReview: void 0, recordInvitations: void 0, accessReviews: void 0, shareOptions: void 0, attachments: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
   switch (permit(patient(c) || finance(c)), i.kind) {
+    case "patientAccessInviteReviewed":
+    case "patientAccessRevokeInviteReviewed": {
+      permit(staff(c));
+      let review = need(d.adminReview), record = need(d.record), list = need(d.recordInvitations);
+      if (review.kind !== "patientAccessInvite" && review.kind !== "patientAccessRevokeInvite") throw new ApiError("invalid_input");
+      if (permit(i.kind === review.kind + "Reviewed" && review.recordId === record.id && list.recordId === record.id && record.state === "active"), review.kind === "patientAccessInvite") {
+        let body = { ...review.body, actionIds: [...review.body.actionIds] };
+        return async (api, key) => {
+          let x = await api.call("invitePatient", { contextId, id: record.id, idempotencyKey: key, body });
+          return x.state !== "pending" && unknownResponse(), done({}, "دعوت آزمایشی ثبت شد: " + x.id + "؛ دسترسی هنوز فعال نیست. فهرست دعوت‌ها را تازه کنید.");
+        };
+      }
+      let inv = checked(list.items, review.invitation.id);
+      return permit(inv.canRevoke && inv.state === "pending" && JSON.stringify(inv) === JSON.stringify(review.invitation)), async (api, key) => ((await api.call("revokeInvitation", { contextId, id: inv.id, idempotencyKey: key, body: { reason: "issuer_cancelled" } })).id !== inv.id && unknownResponse(), done({}, "دعوت آزمایشی لغو شد؛ فهرست را تازه کنید."));
+    }
+    case "identityDecisionReviewed":
+    case "identityGrantReviewed":
+    case "identityRevokeGrantReviewed": {
+      permit(staff(c));
+      let r = need(d.adminReview);
+      if (r.kind !== "identityDecision" && r.kind !== "identityGrant" && r.kind !== "identityRevokeGrant") throw new ApiError("invalid_input");
+      permit(i.kind === r.kind + "Reviewed");
+      let item = checked(d.accessReviews, r.item.id);
+      if (permit(JSON.stringify(item) === JSON.stringify(r.item)), r.kind === "identityDecision") {
+        permit(item.state === "pending");
+        let e = need(item.evidence), body = { decision: e.decision, evidenceRef: e.id, reason: r.reason };
+        return async (api, key) => ((await api.call("decideReview", { contextId, id: item.id, idempotencyKey: key, body })).id !== item.id && unknownResponse(), done({}, "تصمیم آزمایشی ثبت شد؛ تأیید، به‌تنهایی دسترسی ایجاد نمی‌کند. صف را تازه کنید."));
+      }
+      if (r.kind === "identityGrant") {
+        permit(item.state === "approved" && item.canGrant && !item.grant);
+        let body = { invitationId: item.invitationId, reviewId: item.id, actionIds: [...item.actionIds] };
+        return async (api, key) => (await api.call("verifyGrant", { contextId, id: item.recordId, idempotencyKey: key, body }), done({}, "دسترسی محدود آزمایشی توسط سرور ثبت شد؛ صف را تازه کنید."));
+      }
+      let g = need(item.grant);
+      return permit(item.state === "approved" && g.canRevoke && g.state !== "revoked"), async (api, key) => {
+        let x = await api.call("revokeGrant", { contextId, id: g.id, revision: g.revision, idempotencyKey: key, body: { reason: r.reason } });
+        return (x.id !== g.id || x.revision === g.revision) && unknownResponse(), done({}, "دسترسی آزمایشی لغو شد؛ صف را تازه کنید.");
+      };
+    }
     case "profileReviewed": {
       permit(therapist(c));
       let r = need(d.adminReview);
@@ -16732,6 +17107,11 @@ function prepareDomain(c, d, i) {
 
 // packages/iam-session/src/recovery.ts
 var commandKinds = {
+  patientAccessInviteReviewed: "invitePatient",
+  patientAccessRevokeInviteReviewed: "revokeInvitation",
+  identityDecisionReviewed: "decideReview",
+  identityGrantReviewed: "verifyGrant",
+  identityRevokeGrantReviewed: "reviewerRevokeGrant",
   profileReviewed: "updateProfile",
   serviceCreateReviewed: "createService",
   serviceUpdateReviewed: "updateService",
@@ -17219,12 +17599,19 @@ function useDomainFields(scope) {
     setEntry((old) => old.scope === scope ? old : { scope, values: initial() });
   }, [scope]), { values: entry.scope === scope ? entry.values : initial(), set: (key, value) => setEntry((old) => ({ scope, values: { ...old.scope === scope ? old.values : initial(), [key]: value } })) };
 }
-var outcomeLabels = { independent: "مستقل", assisted: "با کمک", partial: "بخشی از تمرین", unable: "نتوانست", not_done: "انجام نشد" }, apptLabels = { scheduled: "رزرو شده", confirmed: "تأیید شده", in_progress: "در حال درمان", completed: "تکمیل شده", canceled: "لغو شده" }, requestLabels = { pending: "در انتظار تصمیم", approved: "تأیید شده", rejected: "رد شده", withdrawn: "پس گرفته شده", expired: "منقضی" }, kindLabels = { new: "نوبت جدید", reschedule: "تغییر زمان", cancel: "لغو نوبت" }, goalLabels = { active: "فعال", achieved: "به هدف رسیده", ended: "پایان یافته" }, weekdaysLabel = (w) => w.map((n) => ({ 1: "دوشنبه", 2: "سه‌شنبه", 3: "چهارشنبه", 4: "پنج‌شنبه", 5: "جمعه", 6: "شنبه", 7: "یکشنبه" })[n] || n).join("، "), short = (id) => id?.slice(-8) || "—", windowText = (w) => w.startsAt + " تا " + w.endsAt, timeText = (a) => displayWindow(a, a.timezone) + " (" + a.timezone + ")", movementLabels = { payment: "دریافت", refund: "بازپرداخت", receipt_correction: "اصلاح رسید" }, movementModes = { refund: "بازپرداخت", decrease: "اصلاح کاهشی", increase: "اصلاح افزایشی" }, methodLabel = (m) => m === "cash" ? "نقد" : "کارت‌خوان", permissionLabels = { "schedule.agenda.read": "مشاهده تقویم نوبت‌ها", "schedule.availability.preview": "بررسی ظرفیت آزاد", "schedule.shift.read": "مشاهده شیفت‌ها", "schedule.shift.change": "مدیریت شیفت‌ها", "appointment.confirm": "تأیید نوبت", "booking_request.read": "مشاهده درخواست‌های نوبت" }, exceptionLabels = { break: "وقفه", leave: "مرخصی", override: "ظرفیت جایگزین" }, revokeLabels = { relationship_ended: "پایان همکاری", access_withdrawn: "پس گرفتن دسترسی", security_concern: "مسئله امنیتی", other: "سایر" }, inviteActionLabels = { "membership.read": "مشاهده عضویت", ...permissionLabels }, reviewCommands = { profile: "profileReviewed", serviceCreate: "serviceCreateReviewed", serviceUpdate: "serviceUpdateReviewed", providerRevoke: "providerRevokeReviewed", providerAssign: "providerAssignReviewed", seriesReschedule: "seriesRescheduleReviewed", messageAsset: "messageAssetReviewed", seriesCancel: "seriesCancelReviewed", noteShare: "noteShareReviewed", shareRevoke: "shareRevokeReviewed", exceptionCreate: "exceptionCreateReviewed", exceptionUpdate: "exceptionUpdateReviewed", exceptionRevoke: "exceptionRevokeReviewed", blockCreate: "blockCreateReviewed", blockUpdate: "blockUpdateReviewed", blockRevoke: "blockRevokeReviewed", inviteMember: "inviteMemberReviewed", revokeMember: "revokeMemberReviewed", revokeInvite: "revokeInviteReviewed", assetCreate: "assetCreateReviewed", assetLink: "assetLinkReviewed", assetRevoke: "assetRevokeReviewed", shiftCreate: "shiftCreateReviewed", shiftUpdate: "shiftUpdateReviewed", permissions: "permissionReviewed", draftEdit: "draftEditReviewed", planRenew: "planRenewReviewed" }, doseText = (d) => [d.repetitions && d.repetitions + " تکرار", d.sets && d.sets + " ست", d.durationSeconds && d.durationSeconds + " ثانیه"].filter(Boolean).join(" · ");
+var outcomeLabels = { independent: "مستقل", assisted: "با کمک", partial: "بخشی از تمرین", unable: "نتوانست", not_done: "انجام نشد" }, apptLabels = { scheduled: "رزرو شده", confirmed: "تأیید شده", in_progress: "در حال درمان", completed: "تکمیل شده", canceled: "لغو شده" }, requestLabels = { pending: "در انتظار تصمیم", approved: "تأیید شده", rejected: "رد شده", withdrawn: "پس گرفته شده", expired: "منقضی" }, kindLabels = { new: "نوبت جدید", reschedule: "تغییر زمان", cancel: "لغو نوبت" }, goalLabels = { active: "فعال", achieved: "به هدف رسیده", ended: "پایان یافته" }, weekdaysLabel = (w) => w.map((n) => ({ 1: "دوشنبه", 2: "سه‌شنبه", 3: "چهارشنبه", 4: "پنج‌شنبه", 5: "جمعه", 6: "شنبه", 7: "یکشنبه" })[n] || n).join("، "), short = (id) => id?.slice(-8) || "—", windowText = (w) => w.startsAt + " تا " + w.endsAt, timeText = (a) => displayWindow(a, a.timezone) + " (" + a.timezone + ")", movementLabels = { payment: "دریافت", refund: "بازپرداخت", receipt_correction: "اصلاح رسید" }, movementModes = { refund: "بازپرداخت", decrease: "اصلاح کاهشی", increase: "اصلاح افزایشی" }, methodLabel = (m) => m === "cash" ? "نقد" : "کارت‌خوان", permissionLabels = { "schedule.agenda.read": "مشاهده تقویم نوبت‌ها", "schedule.availability.preview": "بررسی ظرفیت آزاد", "schedule.shift.read": "مشاهده شیفت‌ها", "schedule.shift.change": "مدیریت شیفت‌ها", "appointment.confirm": "تأیید نوبت", "booking_request.read": "مشاهده درخواست‌های نوبت" }, exceptionLabels = { break: "وقفه", leave: "مرخصی", override: "ظرفیت جایگزین" }, revokeLabels = { relationship_ended: "پایان همکاری", access_withdrawn: "پس گرفتن دسترسی", security_concern: "مسئله امنیتی", other: "سایر" }, inviteActionLabels = { "membership.read": "مشاهده عضویت", ...permissionLabels }, accessKindLabels = { self: "خود بیمار", caregiver: "همراه مجاز" }, accessStateLabels = { pending: "در انتظار", accepted: "پذیرفته شده", approved: "تأیید شده", rejected: "رد شده", revoked: "لغو شده", expired: "منقضی", active: "فعال" }, accessActions = { "patient.identity.read": "مشاهده هویت پرونده", "schedule.agenda.read": "مشاهده نوبت‌ها", "schedule.availability.preview": "بررسی زمان آزاد", "booking_request.create": "درخواست نوبت", "booking_request.read": "مشاهده درخواست", "booking_request.withdraw": "انصراف از درخواست", "plan.published.read": "مشاهده برنامه درمان", "occurrence.outcome.read": "مشاهده نتیجه تمرین", "occurrence.outcome.report": "ثبت نتیجه تمرین", "occurrence.outcome.amend": "اصلاح نتیجه تمرین", "clinical.progress.read": "مشاهده پیشرفت", "clinical.note.read": "مشاهده یادداشت مجاز", "conversation.read": "مشاهده گفتگو", "conversation.send": "ارسال پیام", "message.read_mark": "ثبت خوانده شدن", "reminder.manage": "یادآور", "attachment.upload_link": "پیوست", "attachment.read": "خواندن پیوست", "attachment.revoke_link": "لغو پیوست" }, describeAccess = (xs) => xs.map((x) => accessActions[x] || x).join("، "), reviewCommands = { patientAccessInvite: "patientAccessInviteReviewed", patientAccessRevokeInvite: "patientAccessRevokeInviteReviewed", identityDecision: "identityDecisionReviewed", identityGrant: "identityGrantReviewed", identityRevokeGrant: "identityRevokeGrantReviewed", profile: "profileReviewed", serviceCreate: "serviceCreateReviewed", serviceUpdate: "serviceUpdateReviewed", providerRevoke: "providerRevokeReviewed", providerAssign: "providerAssignReviewed", seriesReschedule: "seriesRescheduleReviewed", messageAsset: "messageAssetReviewed", seriesCancel: "seriesCancelReviewed", noteShare: "noteShareReviewed", shareRevoke: "shareRevokeReviewed", exceptionCreate: "exceptionCreateReviewed", exceptionUpdate: "exceptionUpdateReviewed", exceptionRevoke: "exceptionRevokeReviewed", blockCreate: "blockCreateReviewed", blockUpdate: "blockUpdateReviewed", blockRevoke: "blockRevokeReviewed", inviteMember: "inviteMemberReviewed", revokeMember: "revokeMemberReviewed", revokeInvite: "revokeInviteReviewed", assetCreate: "assetCreateReviewed", assetLink: "assetLinkReviewed", assetRevoke: "assetRevokeReviewed", shiftCreate: "shiftCreateReviewed", shiftUpdate: "shiftUpdateReviewed", permissions: "permissionReviewed", draftEdit: "draftEditReviewed", planRenew: "planRenewReviewed" }, doseText = (d) => [d.repetitions && d.repetitions + " تکرار", d.sets && d.sets + " ست", d.durationSeconds && d.durationSeconds + " ثانیه"].filter(Boolean).join(" · ");
 function domainScreen(c, s, f) {
   if (s.phase !== "connected" || !s.selected) return [];
   let ctx = s.selected, d = s.domain || {}, v = f.values, sections = [], patient2 = ["P", "G"].includes(ctx.role), therapist2 = ctx.role === "T", staff2 = ["T", "R", "M"].includes(ctx.role);
   if (!patient2 && !staff2 && ctx.role !== "F") return [{ title: "دسترسی عملیاتی", text: "نقش مالی به بخش بالینی و رزرو این مرحله دسترسی ندارد." }];
   let financial = ctx.role === "F" || ctx.role === "R" || ctx.role === "M" || therapist2 && d.workspaceKind === "private_practice", com = patient2 || therapist2, page = "schedule", add = (...cards) => sections.push(...cards.map((card2) => ({ ...card2, page }))), readPage = (kind) => ({
+    recordAccessInvitations: "workspace",
+    patientAccessInviteReview: "workspace",
+    patientAccessRevokeInviteReview: "workspace",
+    accessReviewQueue: "account",
+    identityDecisionReview: "account",
+    identityGrantReview: "account",
+    identityRevokeGrantReview: "account",
     ownProfile: "workspace",
     profileReview: "workspace",
     adminServices: "workspace",
@@ -17468,7 +17855,59 @@ function domainScreen(c, s, f) {
       }, "workspace")] });
     }
   }
-  if (staff2 && d.site && add({ title: "شعبه انتخاب‌شده: " + d.site.name, text: d.site.timezone, fields: [field("q", "جستجوی نام مراجع آزمایشی")], actions: [read("مراجعان این شعبه", "records", { q: v.q }), read("خدمت‌های این شعبه", "services"), read("شیفت‌های مجاز", "shifts")] }), ctx.role === "F" && d.site && add({ title: d.site.name, actions: [read("خدمت‌های مجاز", "services")] }), staff2 && d.site && add({ title: "مراجع جدید آزمایشی", text: "ثبت در همین شعبه و محیط کاری؛ اطلاعات واقعی وارد نکنید.", fields: [fieldAt("recordName", d.site.id, "نام مراجع آزمایشی"), fieldAt("ageMonths", d.site.id, "سن گزارش‌شده (ماه؛ اختیاری)", !0), fieldAt("ageAsOf", d.site.id, "تاریخ گزارش سن YYYY-MM-DD")], actions: writes([command("ایجاد پرونده", "createRecord", { name: val("recordName", d.site.id), ...val("ageMonths", d.site.id) ? { ageMonths: Number(val("ageMonths", d.site.id)), ageAsOf: val("ageAsOf", d.site.id) } : {} })]) }), d.records && add({ title: "فهرست مراجعان مجاز", empty: d.records.length ? void 0 : "نتیجه‌ای یافت نشد.", choices: d.records.map((r) => choice(r, r.displayName, "record", d.record?.id)) }), patient2 && (page = "account", add({ title: "پرونده من", text: "فقط اطلاعات اداری مجاز این پرونده.", actions: [read("پرونده خودم", "ownRecord")] })), d.record && (add({ title: "پرونده: " + d.record.displayName, text: [d.record.state, d.record.reportedAgeMonths !== void 0 ? d.record.reportedAgeMonths + " ماه" : void 0, d.record.birthDate, d.record.contact].filter(Boolean).join(" · "), actions: therapist2 ? [read("پرونده‌های درمانی مجاز", "cases"), read("برنامه‌های منتشرشده", "plans"), read("خلاصه پیشرفت", "progress", { range })] : [] }), staff2 && add({ title: "ویرایش اداری پرونده", fields: [fieldAt("updateName", d.record.id, "نام جدید آزمایشی")], actions: writes([command("ذخیره نام", "updateRecord", { name: val("updateName", d.record.id) })]) }), therapist2 && add({ title: "ایجاد پرونده درمانی", text: "دسترسی درمانی مستقل بر اساس انتساب تأییدشده سرور.", fields: [fieldAt("caseCategory", d.record.id, "دسته درمان")], actions: writes([command("ایجاد پرونده درمانی", "createCase", { category: val("caseCategory", d.record.id) })]) })), page = "workspace", d.services && add({ title: "خدمات قابل انتخاب", empty: d.services.length ? void 0 : "خدمت فعالی وجود ندارد.", choices: d.services.map((svc) => choice(svc, svc.name + " · " + short(svc.id), "service", d.service?.id)) }), staff2 && d.service && add({ title: "خدمت انتخاب‌شده: " + d.service.name, text: "مدت‌های مجاز: " + d.service.durationsMinutes.join("، ") + " دقیقه", fields: [field("duration", "مدت جلسه (دقیقه)", !0)], actions: [read("درمانگران واجد شرایط", "providers")] }), d.providers && add({ title: "درمانگران مجاز خدمت", empty: d.providers.length ? void 0 : "درمانگر فعالی برای این خدمت وجود ندارد.", text: "شناسه‌های برگردانده‌شده سرور: " + d.providers.filter((p) => !p.revokedAt).map((p) => short(p.practitionerId)).join("، "), actions: d.record ? d.providers.filter((p) => !p.revokedAt).map((p) => read("بررسی ظرفیت رزرو · " + short(p.practitionerId), "preview", { purpose: "book", practitionerId: p.practitionerId, duration: Number(v.duration), range })) : [] }), therapist2 && (add({ title: "پروفایل حرفه‌ای من", text: "عنوان حرفه‌ای تأییدشده تغییرپذیر نیست؛ فقط تخصص‌ها را ویرایش کنید.", actions: [read("دریافت پروفایل خودم", "ownProfile")] }), d.profile)) {
+  if (staff2 && d.site && add({ title: "شعبه انتخاب‌شده: " + d.site.name, text: d.site.timezone, fields: [field("q", "جستجوی نام مراجع آزمایشی")], actions: [read("مراجعان این شعبه", "records", { q: v.q }), read("خدمت‌های این شعبه", "services"), read("شیفت‌های مجاز", "shifts")] }), ctx.role === "F" && d.site && add({ title: d.site.name, actions: [read("خدمت‌های مجاز", "services")] }), staff2 && d.site && add({ title: "مراجع جدید آزمایشی", text: "ثبت در همین شعبه و محیط کاری؛ اطلاعات واقعی وارد نکنید.", fields: [fieldAt("recordName", d.site.id, "نام مراجع آزمایشی"), fieldAt("ageMonths", d.site.id, "سن گزارش‌شده (ماه؛ اختیاری)", !0), fieldAt("ageAsOf", d.site.id, "تاریخ گزارش سن YYYY-MM-DD")], actions: writes([command("ایجاد پرونده", "createRecord", { name: val("recordName", d.site.id), ...val("ageMonths", d.site.id) ? { ageMonths: Number(val("ageMonths", d.site.id)), ageAsOf: val("ageAsOf", d.site.id) } : {} })]) }), d.records && add({ title: "فهرست مراجعان مجاز", empty: d.records.length ? void 0 : "نتیجه‌ای یافت نشد.", choices: d.records.map((r) => choice(r, r.displayName, "record", d.record?.id)) }), patient2 && (page = "account", add({ title: "پرونده من", text: "فقط اطلاعات اداری مجاز این پرونده.", actions: [read("پرونده خودم", "ownRecord")] })), d.record) {
+    if (add({ title: "پرونده: " + d.record.displayName, text: [d.record.state, d.record.reportedAgeMonths !== void 0 ? d.record.reportedAgeMonths + " ماه" : void 0, d.record.birthDate, d.record.contact].filter(Boolean).join(" · "), actions: therapist2 ? [read("پرونده‌های درمانی مجاز", "cases"), read("برنامه‌های منتشرشده", "plans"), read("خلاصه پیشرفت", "progress", { range })] : [] }), staff2 && d.record.state === "active") {
+      let rec = d.record, k = rec.id, list = d.recordInvitations;
+      if (add({ title: "دعوت و دسترسی بیمار / همراه", text: "دعوت به معنی ایجاد حساب یا دسترسی نیست؛ گیرنده باید دعوت را بپذیرد و فرد مستقل مجاز آن را بررسی کند.", actions: [read("مشاهده دعوت‌های خودم", "recordAccessInvitations")] }), list?.recordId === k) {
+        let accessKind = formVal("patientAccessKind", k, "self"), scope = formVal("patientAccessScope", k, "identity");
+        add({
+          title: "دعوت جدید آزمایشی",
+          text: "فقط شناسه fixture-* و حداقل دسترسی لازم؛ هیچ شماره یا اطلاعات واقعی وارد نکنید.",
+          fields: [formField("patientAccessRecipient", k, "شناسه آزمایشی گیرنده", "fixture-")],
+          choices: [
+            ...Object.entries(accessKindLabels).map(([id, label]) => ({ id: "kind-" + id, label, selected: id === accessKind, press: () => {
+              d.adminReview && c.domainRead({ kind: "adminReviewCancel" }), f.set(at("patientAccessKind", k), id);
+            } })),
+            ...Object.entries(patientAccessScopes).map(([id, acts]) => ({ id: "scope-" + id, label: id === "identity" ? "فقط هویت پرونده" : "هویت و مدیریت درخواست نوبت", selected: id === scope, press: () => {
+              d.adminReview && c.domainRead({ kind: "adminReviewCancel" }), f.set(at("patientAccessScope", k), id);
+            } }))
+          ],
+          actions: [read("مرور دعوت بیمار / همراه", "patientAccessInviteReview", { recipient: formVal("patientAccessRecipient", k, "fixture-").trim(), accessKind, scope })]
+        }), add({ title: "دعوت‌های صادرشده توسط شما", empty: list.items.length ? void 0 : "دعوتی ثبت نشده است." });
+        for (let inv of list.items) add({ id: "patient-invitation-" + inv.id, title: accessKindLabels[inv.kind] + " · " + accessStateLabels[inv.state], text: "شناسه دعوت: " + inv.id + `
+انقضا: ` + inv.expiresAt + `
+مجوزها: ` + describeAccess(inv.actionIds), actions: inv.canRevoke ? [read("مرور لغو دعوت", "patientAccessRevokeInviteReview", { id: inv.id })] : [] });
+        let r = d.adminReview;
+        (r?.kind === "patientAccessInvite" || r?.kind === "patientAccessRevokeInvite") && add({ title: r.kind === "patientAccessInvite" ? "مرور نهایی دعوت آزمایشی" : "مرور لغو دعوت بیمار / همراه", hero: !0, text: r.kind === "patientAccessInvite" ? rec.displayName + " · " + r.body.recipient + " · " + accessKindLabels[r.body.kind] + `
+مجوزها: ` + describeAccess(r.body.actionIds) + `
+تا بررسی مستقل، دسترسی فعال نیست.` : "دعوت " + r.invitation.id + " لغو می‌شود؛ هیچ دسترسی فعال حذف نمی‌شود.", actions: [...writes([command(r.kind === "patientAccessInvite" ? "ثبت دعوت بیمار / همراه" : "تأیید لغو دعوت", reviewCommands[r.kind])]), action("انصراف", () => {
+          c.domainRead({ kind: "adminReviewCancel" });
+        }, "workspace")] });
+      }
+    }
+    staff2 && add({ title: "ویرایش اداری پرونده", fields: [fieldAt("updateName", d.record.id, "نام جدید آزمایشی")], actions: writes([command("ذخیره نام", "updateRecord", { name: val("updateName", d.record.id) })]) }), therapist2 && add({ title: "ایجاد پرونده درمانی", text: "دسترسی درمانی مستقل بر اساس انتساب تأییدشده سرور.", fields: [fieldAt("caseCategory", d.record.id, "دسته درمان")], actions: writes([command("ایجاد پرونده درمانی", "createCase", { category: val("caseCategory", d.record.id) })]) });
+  }
+  if (staff2 && (page = "account", add({ title: "بررسی مستقل دعوت بیمار و همراه", text: "فقط بررسی‌های مجاز این محیط کاری؛ صادرکننده و گیرنده دعوت نمی‌توانند آن را تأیید کنند. مدرک صرفاً از اپراتور fixture تأمین می‌شود.", actions: [read("مشاهده صف بررسی مستقل", "accessReviewQueue")] }), d.accessReviews)) {
+    add({ title: "صف بررسی مستقل", empty: d.accessReviews.length ? void 0 : "بررسی مجازی برای شما وجود ندارد." });
+    for (let item of d.accessReviews) {
+      let k = item.id, e = item.evidence, g = item.grant, actions = [];
+      item.state === "pending" && e && actions.push(read("مرور تصمیم مستقل", "identityDecisionReview", { id: k, reason: formVal("identityReason", k) })), item.canGrant && actions.push(read("مرور اعطای دسترسی", "identityGrantReview", { id: k, reason: "" })), g?.canRevoke && actions.push(read("مرور لغو دسترسی", "identityRevokeGrantReview", { id: k, reason: formVal("identityReason", k) })), add({
+        id: "access-review-" + k,
+        title: "پرونده " + short(item.recordId) + " · " + accessKindLabels[item.kind],
+        status: accessStateLabels[item.state],
+        text: ["بررسی " + short(k), "دعوت " + short(item.invitationId), "مجوزهای دقیق: " + describeAccess(item.actionIds), item.state === "pending" ? e ? "مدرک اپراتور آزمایشی: " + (e.decision === "approve" ? "تأیید" : "رد") : "مدرک معتبر آزمایشی هنوز آماده نیست." : void 0, g ? "دسترسی: " + accessStateLabels[g.state] : void 0].filter(Boolean).join(`
+`),
+        fields: e || g?.canRevoke ? [formField("identityReason", k, "دلیل تصمیم یا لغو (آزمایشی)")] : void 0,
+        actions
+      });
+    }
+    let r = d.adminReview;
+    r && ["identityDecision", "identityGrant", "identityRevokeGrant"].includes(r.kind) && add({ title: r.kind === "identityDecision" ? "مرور تصمیم مستقل" : r.kind === "identityGrant" ? "مرور اعطای محدود دسترسی" : "مرور لغو دسترسی", hero: !0, text: ["پرونده " + short(r.item.recordId), accessKindLabels[r.item.kind], describeAccess(r.item.actionIds), r.kind === "identityDecision" ? "تصمیم: " + (r.item.evidence.decision === "approve" ? "تأیید" : "رد") + "؛ دسترسی هنوز اعطا نمی‌شود." : r.kind === "identityGrant" ? "تنها همین مجوزهای دعوت پس از بررسی سرور اعطا می‌شوند." : "دسترسی و نشست‌های وابسته لغو می‌شوند.", r.reason].filter(Boolean).join(`
+`), actions: [...writes([command("تأیید و ثبت", reviewCommands[r.kind])]), action("انصراف", () => {
+      c.domainRead({ kind: "adminReviewCancel" });
+    }, "account")] });
+  }
+  if (page = "workspace", d.services && add({ title: "خدمات قابل انتخاب", empty: d.services.length ? void 0 : "خدمت فعالی وجود ندارد.", choices: d.services.map((svc) => choice(svc, svc.name + " · " + short(svc.id), "service", d.service?.id)) }), staff2 && d.service && add({ title: "خدمت انتخاب‌شده: " + d.service.name, text: "مدت‌های مجاز: " + d.service.durationsMinutes.join("، ") + " دقیقه", fields: [field("duration", "مدت جلسه (دقیقه)", !0)], actions: [read("درمانگران واجد شرایط", "providers")] }), d.providers && add({ title: "درمانگران مجاز خدمت", empty: d.providers.length ? void 0 : "درمانگر فعالی برای این خدمت وجود ندارد.", text: "شناسه‌های برگردانده‌شده سرور: " + d.providers.filter((p) => !p.revokedAt).map((p) => short(p.practitionerId)).join("، "), actions: d.record ? d.providers.filter((p) => !p.revokedAt).map((p) => read("بررسی ظرفیت رزرو · " + short(p.practitionerId), "preview", { purpose: "book", practitionerId: p.practitionerId, duration: Number(v.duration), range })) : [] }), therapist2 && (add({ title: "پروفایل حرفه‌ای من", text: "عنوان حرفه‌ای تأییدشده تغییرپذیر نیست؛ فقط تخصص‌ها را ویرایش کنید.", actions: [read("دریافت پروفایل خودم", "ownProfile")] }), d.profile)) {
     let p = d.profile, raw = formVal("specialties", p.id, p.specialties.join("، "));
     add({ title: p.displayName, text: "عنوان حرفه‌ای: " + p.profession, fields: [formField("specialties", p.id, "تخصص‌ها، جداشده با کاما", p.specialties.join("، "))], actions: [read("مرور تغییر تخصص‌ها", "profileReview", { specialties: specials(raw) })] });
   }

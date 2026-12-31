@@ -2963,13 +2963,37 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * record Access Invitations
+         * @description Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.
+         */
+        get: operations["recordAccessInvitations"];
         put?: never;
         /**
          * invite Patient
          * @description Synthetic local API only. Server enforces current entitlement and domain constraints. B05 reference: post_records_recordId_access_invitations.
          */
         post: operations["invitePatient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/identity-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * access Review Queue
+         * @description Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.
+         */
+        get: operations["accessReviewQueue"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3163,6 +3187,57 @@ export interface components {
             state: string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        RecordAccessInvitationPage: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "self" | "caregiver";
+                state: string;
+                /** Format: date-time */
+                expiresAt: string;
+                actionIds: string[];
+                canRevoke: boolean;
+            }[];
+            /** Format: uuid */
+            nextCursor?: string;
+        };
+        AccessReviewQueuePage: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                recordId: string;
+                /** Format: uuid */
+                invitationId: string;
+                /** @enum {string} */
+                kind: "self" | "caregiver";
+                /** @enum {string} */
+                state: "pending" | "approved" | "rejected";
+                /** Format: date-time */
+                createdAt: string;
+                actionIds: string[];
+                canGrant: boolean;
+                evidence?: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {string} */
+                    decision: "approve" | "reject";
+                    /** Format: date-time */
+                    expiresAt: string;
+                };
+                grant?: {
+                    /** Format: uuid */
+                    id: string;
+                    revision: string;
+                    /** @enum {string} */
+                    state: "active" | "expired" | "revoked";
+                    canRevoke: boolean;
+                };
+            }[];
+            /** Format: uuid */
+            nextCursor?: string;
         };
         Practitioner: {
             /** Format: uuid */
@@ -11485,6 +11560,45 @@ export interface operations {
             503: components["responses"]["SafeError"];
         };
     };
+    recordAccessInvitations: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header: {
+                "X-Context-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful synthetic response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordAccessInvitationPage"];
+                };
+            };
+            400: components["responses"]["SafeError"];
+            401: components["responses"]["SafeError"];
+            403: components["responses"]["SafeError"];
+            404: components["responses"]["SafeError"];
+            409: components["responses"]["SafeError"];
+            412: components["responses"]["SafeError"];
+            413: components["responses"]["SafeError"];
+            415: components["responses"]["SafeError"];
+            422: components["responses"]["SafeError"];
+            429: components["responses"]["SafeError"];
+            500: components["responses"]["SafeError"];
+            503: components["responses"]["SafeError"];
+        };
+    };
     invitePatient: {
         parameters: {
             query?: never;
@@ -11517,6 +11631,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Invite"];
+                };
+            };
+            400: components["responses"]["SafeError"];
+            401: components["responses"]["SafeError"];
+            403: components["responses"]["SafeError"];
+            404: components["responses"]["SafeError"];
+            409: components["responses"]["SafeError"];
+            412: components["responses"]["SafeError"];
+            413: components["responses"]["SafeError"];
+            415: components["responses"]["SafeError"];
+            422: components["responses"]["SafeError"];
+            429: components["responses"]["SafeError"];
+            500: components["responses"]["SafeError"];
+            503: components["responses"]["SafeError"];
+        };
+    };
+    accessReviewQueue: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header: {
+                "X-Context-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful synthetic response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessReviewQueuePage"];
                 };
             };
             400: components["responses"]["SafeError"];

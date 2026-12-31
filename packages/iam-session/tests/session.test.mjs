@@ -1003,3 +1003,65 @@ test('B08-05g new conversation message attaches accepted fixture atomically with
  assert(!history.some(x=>x.p.endsWith('/messages')&&x.init.method==='POST'))
  await c.domainMutate({kind:'messageAssetReviewed'});assert(c.snapshot().domain.receipt.includes('هم‌زمان'));assert(!records.size);assert(!c.snapshot().domain.attachments);assert(!history.some(x=>x.p.endsWith('/links')))
 })
+
+test('B08-06a1 patient invitation uses selected active record, explicit scope, review and opaque recovery',async()=>{
+ const {c,data,login,history,records}=mock('clinic');const ctx={id:uuid(6),role:'M',label:'Synthetic manager',workspaceId:uuid(70)};data.contexts=[ctx]
+ const record={id:fixtureAppt.recordId,revision:'1',displayName:'Synthetic',state:'active'},inv={id:uuid(201),state:'pending',expiresAt:'2027-01-03T00:00:00Z'}
+ const actions=['patient.identity.read','schedule.agenda.read','schedule.availability.preview','booking_request.create','booking_request.read','booking_request.withdraw']
+ let sent=false
+ const invitePath='/records/'+record.id+'/access-invitations'
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/records'))return json({items:[record]})
+  if(p.endsWith('/records/'+record.id))return json(record)
+  if(p.endsWith(invitePath)&&init.method==='GET')return json({items:sent?[{...inv,kind:'caregiver',actionIds:actions,canRevoke:true}]:[]})
+  if(p.endsWith(invitePath)&&init.method==='POST'){
+   assert.deepEqual(body,{recipient:'fixture-invited',kind:'caregiver',actionIds:actions})
+   const marker=JSON.parse(records.get(account.id));assert.equal(marker.kind,'invitePatient');assert(!records.get(account.id).includes(record.id));assert(!records.get(account.id).includes(body.recipient))
+   sent=true;return json(inv)
+  }
+  if(p.endsWith('/invitations/'+inv.id+'/revoke')){assert.equal(JSON.parse(records.get(account.id)).kind,'revokeInvitation');assert.deepEqual(body,{reason:'issuer_cancelled'});sent=false;return json({id:inv.id})}
+ }
+ await c.restore();await login();await c.select(ctx.id)
+ const read=(kind,extra={})=>c.domainRead({kind,...extra})
+ await read('sites');await read('site',{id:fixtureSite.id});await read('records');await read('record',{id:record.id})
+ await read('recordAccessInvitations')
+ await read('patientAccessInviteReview',{recipient:'+49123456',accessKind:'caregiver',scope:'booking'});assert(!c.snapshot().domain?.adminReview)
+ await read('sites');await read('site',{id:fixtureSite.id});await read('records');await read('record',{id:record.id});await read('recordAccessInvitations')
+ await read('patientAccessInviteReview',{recipient:'fixture-invited',accessKind:'caregiver',scope:'booking'})
+ assert.deepEqual(c.snapshot().domain.adminReview.body.actionIds,actions)
+ assert(!history.some(x=>x.p.endsWith(invitePath)&&x.init.method==='POST'))
+ await c.domainMutate({kind:'patientAccessInviteReviewed'});assert(sent);assert(!records.size);assert(!c.snapshot().domain.recordInvitations)
+ await read('recordAccessInvitations');await read('patientAccessRevokeInviteReview',{id:inv.id});await c.domainMutate({kind:'patientAccessRevokeInviteReviewed'});assert(!sent);assert(!records.size)
+})
+
+test('B08-06a1 independent review has no writes without evidence, exact grant scope and revision-bound revocation',async()=>{
+ const {c,data,login,history,records}=mock('clinic');const ctx={id:uuid(6),role:'M',label:'Synthetic reviewer',workspaceId:uuid(70)};data.contexts=[ctx]
+ const actions=['patient.identity.read','schedule.agenda.read'],evidence={id:uuid(302),decision:'approve',expiresAt:'2027-01-03T00:00:00Z'},grant={id:uuid(303),revision:'1',state:'active',canRevoke:true}
+ let item={id:uuid(301),recordId:fixtureAppt.recordId,invitationId:uuid(304),kind:'caregiver',state:'pending',createdAt:'2026-12-30T00:00:00Z',actionIds:actions,canGrant:false}
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/identity-reviews')&&init.method==='GET')return json({items:[item]})
+  if(p.endsWith('/identity-reviews/'+item.id+'/decide')){
+   assert.deepEqual(body,{decision:'approve',evidenceRef:evidence.id,reason:'fixture decision'});assert.equal(JSON.parse(records.get(account.id)).kind,'decideReview');assert(!records.get(account.id).includes(evidence.id))
+   item={...item,state:'approved',evidence:undefined,canGrant:true};return json({id:item.id})
+  }
+  if(p.endsWith('/records/'+item.recordId+'/access-grants')){
+   assert.deepEqual(body,{invitationId:item.invitationId,reviewId:item.id,actionIds:actions});assert.equal(JSON.parse(records.get(account.id)).kind,'verifyGrant')
+   item={...item,grant,canGrant:false};return json({id:grant.id,revision:grant.revision})
+  }
+  if(p.endsWith('/access-grants/'+grant.id+'/revoke')){
+   assert.equal(init.headers['If-Match'],'"1"');assert.equal(JSON.parse(records.get(account.id)).kind,'reviewerRevokeGrant')
+   item={...item,grant:{...grant,state:'revoked',canRevoke:false,revision:'2'}};return json({id:grant.id,revision:'2'})
+  }
+ }
+ await c.restore();await login();await c.select(ctx.id)
+ const read=(kind,extra={})=>c.domainRead({kind,...extra})
+ await read('accessReviewQueue');await read('identityDecisionReview',{id:item.id,reason:'fixture decision'})
+ assert(!c.snapshot().domain?.adminReview)
+ await c.domainMutate({kind:'identityDecisionReviewed'});assert(!history.some(x=>x.p.endsWith('/decide')))
+ item={...item,evidence};await read('accessReviewQueue');await read('identityDecisionReview',{id:item.id,reason:'fixture decision'});await c.domainMutate({kind:'identityDecisionReviewed'})
+ assert.equal(item.state,'approved');assert(!records.size)
+ await read('accessReviewQueue');await read('identityGrantReview',{id:item.id,reason:''});await c.domainMutate({kind:'identityGrantReviewed'});assert.equal(item.grant.id,grant.id)
+ await read('accessReviewQueue');await read('identityRevokeGrantReview',{id:item.id,reason:'fixture withdrawal'});await c.domainMutate({kind:'identityRevokeGrantReviewed'});assert.equal(item.grant.state,'revoked');assert(!records.size)
+ await read('accessReviewQueue');await read('identityRevokeGrantReview',{id:item.id,reason:'fixture repeat'});assert(!c.snapshot().domain?.adminReview)
+})

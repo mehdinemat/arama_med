@@ -10,7 +10,7 @@ try{
     const clinic=app==='clinic'
     const html=await readFile(clinic?resolve(clinicDir,'index.html'):new URL('../../../apps/'+app+'/dist/Arama'+(app==='patient'?'-Patient':'')+'.html',import.meta.url),'utf8')
     const ctx=await browser.newContext({serviceWorkers:'block'})
-    const page=await ctx.newPage();let logged=false,requests=0,mutations=0,checkoutMutations=0,comMutations=0,adminMutations=0,assetMutations=0,catalogMutations=0,shareMutations=0,seriesMutations=0,showSecond=false
+    const page=await ctx.newPage();let logged=false,requests=0,mutations=0,checkoutMutations=0,comMutations=0,adminMutations=0,assetMutations=0,catalogMutations=0,shareMutations=0,seriesMutations=0,accessMutations=0,patientInviteSent=false,showSecond=false
     const site={id:id(5),revision:'1',name:'Synthetic site',timezone:'Asia/Tehran',locationType:'physical'}
     const service={id:id(6),name:'Synthetic service',modality:'in_person',durationsMinutes:[45]}
     const practitioner={id:id(7),displayName:'Synthetic practitioner',profession:'occupational_therapy',specialties:[],revision:'1'}
@@ -22,6 +22,8 @@ try{
     const exception={id:id(63),revision:'2',siteId:site.id,practitionerId:practitioner.id,kind:'break',startsAt:'2027-01-03T09:00:00+03:30',endsAt:'2027-01-03T10:00:00+03:30'}
     const block={id:id(64),revision:'2',startsAt:'2027-01-03T09:00:00Z',endsAt:'2027-01-03T10:00:00Z'}
     const invite={id:id(65),state:'pending',expiresAt:'2027-01-03T00:00:00Z'}
+    const accessInvite={id:id(91),state:'pending',expiresAt:invite.expiresAt}
+    let accessReview={id:id(92),recordId:id(9),invitationId:id(93),kind:'caregiver',state:'pending',createdAt:'2027-01-01T08:00:00Z',actionIds:['patient.identity.read'],canGrant:false,evidence:{id:id(94),decision:'approve',expiresAt:invite.expiresAt}}
     const fixtureBody=Buffer.from('ARAMA SYNTHETIC FIXTURE'),assetId=id(66),link={id:id(67),assetId,state:'accepted'}
     const noteCase={id:id(71),revision:'1',recordId:id(9),category:'Synthetic note case',state:'active'}
     const privateNote={id:id(72),revision:'1',revisionId:id(73),version:1,authorLabel:practitioner.displayName,recordedAt:'2027-01-01T08:00:00Z',kind:'clinical',body:'Synthetic private body not shared'}
@@ -89,6 +91,16 @@ try{
       else if(path.endsWith('/memberships')){assert.equal(role,'M');value={items:[member]}}
       else if(path.endsWith('/memberships/'+member.id+'/permissions')){assert.equal(role,'M');assert.equal(r.request().headers()['if-match'],'"3"');assert.deepEqual(r.request().postDataJSON(),{siteIds:[site.id],reason:'Synthetic reason',grantActionIds:['schedule.shift.change']});adminMutations++;value={...member,revision:'4'}}
       else if(path.endsWith('/sites')){assert.notEqual(role,'P');value={items:[site]}}
+      else if(path.endsWith('/records/'+id(9)+'/access-invitations')){
+        assert.equal(role,'M')
+        if(r.request().method()==='GET')value={items:patientInviteSent?[{...accessInvite,kind:'caregiver',actionIds:['patient.identity.read'],canRevoke:true}]:[]}
+        else{assert.deepEqual(r.request().postDataJSON(),{recipient:'fixture-browser-patient',kind:'caregiver',actionIds:['patient.identity.read']});assert(r.request().headers()['idempotency-key']);accessMutations++;patientInviteSent=true;value=accessInvite}
+      }
+      else if(path.endsWith('/invitations/'+accessInvite.id+'/revoke')){assert.equal(role,'M');assert.deepEqual(r.request().postDataJSON(),{reason:'issuer_cancelled'});patientInviteSent=false;accessMutations++;value={id:accessInvite.id}}
+      else if(path==='/v1/identity-reviews'){assert.equal(role,'M');value={items:[accessReview]}}
+      else if(path.endsWith('/identity-reviews/'+accessReview.id+'/decide')){assert.deepEqual(r.request().postDataJSON(),{decision:'approve',evidenceRef:accessReview.evidence.id,reason:'Synthetic browser decision'});accessMutations++;value={id:accessReview.id};accessReview={...accessReview,state:'approved',evidence:undefined,canGrant:true}}
+      else if(path.endsWith('/records/'+id(9)+'/access-grants')){assert.deepEqual(r.request().postDataJSON(),{invitationId:accessReview.invitationId,reviewId:accessReview.id,actionIds:accessReview.actionIds});accessMutations++;value={id:id(95),revision:'1'};accessReview={...accessReview,canGrant:false,grant:{...value,state:'active',canRevoke:true}}}
+      else if(path.endsWith('/access-grants/'+id(95)+'/revoke')){assert.equal(r.request().headers()['if-match'],'"1"');accessMutations++;value={id:id(95),revision:'2'};accessReview={...accessReview,grant:{...value,state:'revoked',canRevoke:false}}}
       else if(path.endsWith('/records/'+id(9))){assert.notEqual(role,'P');value={id:id(9),revision:'1',displayName:'Synthetic linked record',state:'active'}}
       else if(path==='/v1/booking-requests'&&r.request().method()==='POST'){
         assert.equal(role,'P');assert.equal(r.request().headers()['x-context-id'],id(3));assert(r.request().headers()['idempotency-key'])
@@ -335,6 +347,36 @@ try{
       assert.equal(catalogMutations,1)
       await page.getByRole('button',{name:'تأیید انتساب درمانگر',exact:true}).click()
       await page.getByText('انتساب درمانگر ثبت شد؛ فهرست را دوباره دریافت کنید.',{exact:true}).waitFor();assert.equal(catalogMutations,2)
+      await page.getByRole('button',{name:'نوبت‌ها',exact:true}).click()
+      await page.getByRole('button',{name:'دریافت تقویم',exact:true}).click()
+      await page.getByRole('button',{name:'پرونده مراجع',exact:true}).click()
+      await page.getByRole('button',{name:'مشاهده دعوت‌های خودم',exact:true}).click()
+      await page.getByRole('button',{name:'همراه مجاز',exact:true}).click()
+      await page.getByLabel('شناسه آزمایشی گیرنده',{exact:true}).last().fill('fixture-browser-patient')
+      await page.getByRole('button',{name:'مرور دعوت بیمار / همراه',exact:true}).click()
+      assert.equal(accessMutations,0)
+      await page.getByRole('button',{name:'ثبت دعوت بیمار / همراه',exact:true}).click()
+      await page.getByText(/دعوت آزمایشی ثبت شد: /).waitFor();assert.equal(accessMutations,1)
+      await page.getByRole('button',{name:'مشاهده دعوت‌های خودم',exact:true}).click()
+      await page.getByRole('button',{name:'مرور لغو دعوت',exact:true}).click()
+      await page.getByRole('button',{name:'تأیید لغو دعوت',exact:true}).click()
+      await page.getByText('دعوت آزمایشی لغو شد؛ فهرست را تازه کنید.',{exact:true}).waitFor();assert.equal(accessMutations,2)
+      await page.getByRole('button',{name:'حساب و دعوت',exact:true}).click()
+      await page.getByRole('button',{name:'مشاهده صف بررسی مستقل',exact:true}).click()
+      await page.getByLabel('دلیل تصمیم یا لغو (آزمایشی)').fill('Synthetic browser decision')
+      await page.getByRole('button',{name:'مرور تصمیم مستقل',exact:true}).click()
+      assert.equal(accessMutations,2)
+      await page.getByRole('button',{name:'تأیید و ثبت',exact:true}).click()
+      await page.getByText(/تصمیم آزمایشی ثبت شد/).waitFor();assert.equal(accessMutations,3)
+      await page.getByRole('button',{name:'مشاهده صف بررسی مستقل',exact:true}).click()
+      await page.getByRole('button',{name:'مرور اعطای دسترسی',exact:true}).click()
+      await page.getByRole('button',{name:'تأیید و ثبت',exact:true}).click()
+      await page.getByText(/دسترسی محدود آزمایشی توسط سرور ثبت شد/).waitFor();assert.equal(accessMutations,4)
+      await page.getByRole('button',{name:'مشاهده صف بررسی مستقل',exact:true}).click()
+      await page.getByLabel('دلیل تصمیم یا لغو (آزمایشی)').fill('Synthetic withdrawal')
+      await page.getByRole('button',{name:'مرور لغو دسترسی',exact:true}).click()
+      await page.getByRole('button',{name:'تأیید و ثبت',exact:true}).click()
+      await page.getByText(/دسترسی آزمایشی لغو شد/).waitFor();assert.equal(accessMutations,5)
     }else if(role==='R'){
       await page.getByRole('button',{name:'نوبت‌ها',exact:true}).click()
       await page.getByRole('button',{name:'دریافت تقویم',exact:true}).click()

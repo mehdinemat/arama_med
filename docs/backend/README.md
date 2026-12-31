@@ -28,3 +28,5 @@
 [B08-05f کاتالوگ، سری، اشتراک یادداشت و فایل درمان](B08-05f-CATALOG-SERIES-SHARING.md) — local synthetic، M028 و ۱۶۸ operation؛ export P1 طراحی/معوق، PSP واقعی معوق، B08-05g پیشنهادی.
 
 [B08-05g انتساب درمانگر، تغییر سری، پیوست اتمیک پیام و inventory P0](B08-05g-PROVIDER-SERIES-COM.md) — local synthetic، M029 و ۱۷۰ operation؛ راهنمای شکاف‌های P0 و B08-06a پیشنهادی. PSP و export P1 معوق.
+
+[B08-06a1 دعوت بیمار/همراه و بررسی مستقل](B08-06a1-PATIENT-ACCESS-WORKFLOW.md) — local synthetic، M030، ۱۷۲ operation، آزمون backend و browser موفق؛ B08-06a2 (archive/restore و triage P0) پیشنهادی، PSP/export معوق.

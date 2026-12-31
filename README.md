@@ -134,3 +134,5 @@ pnpm test
 [B08-05c رسید و اصلاح حضوری](docs/backend/B08-05c-FINANCE-RECEIPTS.md): سقف مجاز از سرور، مرور و ثبت آزمایشی، بازیابی عملیات و دفتر خواندنی صندوق؛ M025، بدون درگاه واقعی.
 
 [B08-05g انتساب درمانگر، مرور تغییر سری، پیام+پیوست و inventory P0](docs/backend/B08-05g-PROVIDER-SERIES-COM.md): M029، API و client هماهنگ (۱۷۰ operation)، صرفاً synthetic؛ برای ادامه از inventory و HANDOFF استفاده کنید. B08-06a پس از تایید مالک؛ PSP و export واقعی معوق.
+
+[B08-06a1 دعوت و دسترسی بیمار/همراه](docs/backend/B08-06a1-PATIENT-ACCESS-WORKFLOW.md): M030، ۱۷۲ operation، گردش دعوت، review مستقل و grant/revoke در پنل مشترک synthetic؛ ادامه B08-06a2 برای چرخه پرونده و P0 باقی‌مانده.

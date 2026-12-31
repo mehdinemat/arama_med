@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {delegatedActions} from './domain'
+import {delegatedActions,patientAccessScopes} from './domain'
 import {cashReviewAmounts,dayAt,displayDay,displayTime,displayWindow,latinDigits,localWindow,movementCap,movementReviewAmount} from './flow-format'
 const date=(n=0)=>new Date(Date.now()+n*86400000).toISOString().slice(0,10)
 const localDay=timezone=>{try{const parts=new Intl.DateTimeFormat('en-GB',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const get=k=>parts.find(p=>p.type===k)?.value;return [get('year'),get('month'),get('day')].join('-')}catch{return ''}}
@@ -26,7 +26,11 @@ const permissionLabels={'schedule.agenda.read':'مشاهده تقویم نوبت
 const exceptionLabels={break:'وقفه',leave:'مرخصی',override:'ظرفیت جایگزین'}
 const revokeLabels={relationship_ended:'پایان همکاری',access_withdrawn:'پس گرفتن دسترسی',security_concern:'مسئله امنیتی',other:'سایر'}
 const inviteActionLabels={'membership.read':'مشاهده عضویت',...permissionLabels}
-const reviewCommands={profile:'profileReviewed',serviceCreate:'serviceCreateReviewed',serviceUpdate:'serviceUpdateReviewed',providerRevoke:'providerRevokeReviewed',providerAssign:'providerAssignReviewed',seriesReschedule:'seriesRescheduleReviewed',messageAsset:'messageAssetReviewed',seriesCancel:'seriesCancelReviewed',noteShare:'noteShareReviewed',shareRevoke:'shareRevokeReviewed',exceptionCreate:'exceptionCreateReviewed',exceptionUpdate:'exceptionUpdateReviewed',exceptionRevoke:'exceptionRevokeReviewed',blockCreate:'blockCreateReviewed',blockUpdate:'blockUpdateReviewed',blockRevoke:'blockRevokeReviewed',inviteMember:'inviteMemberReviewed',revokeMember:'revokeMemberReviewed',revokeInvite:'revokeInviteReviewed',assetCreate:'assetCreateReviewed',assetLink:'assetLinkReviewed',assetRevoke:'assetRevokeReviewed',shiftCreate:'shiftCreateReviewed',shiftUpdate:'shiftUpdateReviewed',permissions:'permissionReviewed',draftEdit:'draftEditReviewed',planRenew:'planRenewReviewed'}
+const accessKindLabels={self:'خود بیمار',caregiver:'همراه مجاز'}
+const accessStateLabels={pending:'در انتظار',accepted:'پذیرفته شده',approved:'تأیید شده',rejected:'رد شده',revoked:'لغو شده',expired:'منقضی',active:'فعال'}
+const accessActions={'patient.identity.read':'مشاهده هویت پرونده','schedule.agenda.read':'مشاهده نوبت‌ها','schedule.availability.preview':'بررسی زمان آزاد','booking_request.create':'درخواست نوبت','booking_request.read':'مشاهده درخواست','booking_request.withdraw':'انصراف از درخواست','plan.published.read':'مشاهده برنامه درمان','occurrence.outcome.read':'مشاهده نتیجه تمرین','occurrence.outcome.report':'ثبت نتیجه تمرین','occurrence.outcome.amend':'اصلاح نتیجه تمرین','clinical.progress.read':'مشاهده پیشرفت','clinical.note.read':'مشاهده یادداشت مجاز','conversation.read':'مشاهده گفتگو','conversation.send':'ارسال پیام','message.read_mark':'ثبت خوانده شدن','reminder.manage':'یادآور','attachment.upload_link':'پیوست','attachment.read':'خواندن پیوست','attachment.revoke_link':'لغو پیوست'}
+const describeAccess=xs=>xs.map(x=>accessActions[x]||x).join('، ')
+const reviewCommands={patientAccessInvite:'patientAccessInviteReviewed',patientAccessRevokeInvite:'patientAccessRevokeInviteReviewed',identityDecision:'identityDecisionReviewed',identityGrant:'identityGrantReviewed',identityRevokeGrant:'identityRevokeGrantReviewed',profile:'profileReviewed',serviceCreate:'serviceCreateReviewed',serviceUpdate:'serviceUpdateReviewed',providerRevoke:'providerRevokeReviewed',providerAssign:'providerAssignReviewed',seriesReschedule:'seriesRescheduleReviewed',messageAsset:'messageAssetReviewed',seriesCancel:'seriesCancelReviewed',noteShare:'noteShareReviewed',shareRevoke:'shareRevokeReviewed',exceptionCreate:'exceptionCreateReviewed',exceptionUpdate:'exceptionUpdateReviewed',exceptionRevoke:'exceptionRevokeReviewed',blockCreate:'blockCreateReviewed',blockUpdate:'blockUpdateReviewed',blockRevoke:'blockRevokeReviewed',inviteMember:'inviteMemberReviewed',revokeMember:'revokeMemberReviewed',revokeInvite:'revokeInviteReviewed',assetCreate:'assetCreateReviewed',assetLink:'assetLinkReviewed',assetRevoke:'assetRevokeReviewed',shiftCreate:'shiftCreateReviewed',shiftUpdate:'shiftUpdateReviewed',permissions:'permissionReviewed',draftEdit:'draftEditReviewed',planRenew:'planRenewReviewed'}
 const doseText=d=>[d.repetitions&&d.repetitions+' تکرار',d.sets&&d.sets+' ست',d.durationSeconds&&d.durationSeconds+' ثانیه'].filter(Boolean).join(' · ')
 export function domainScreen(c,s,f){
  if(s.phase!=='connected'||!s.selected)return []
@@ -36,6 +40,7 @@ export function domainScreen(c,s,f){
  let page='schedule'
  const add=(...cards)=>sections.push(...cards.map(card=>({...card,page})))
  const readPage=kind=>({
+  recordAccessInvitations:'workspace',patientAccessInviteReview:'workspace',patientAccessRevokeInviteReview:'workspace',accessReviewQueue:'account',identityDecisionReview:'account',identityGrantReview:'account',identityRevokeGrantReview:'account',
   ownProfile:'workspace',profileReview:'workspace',adminServices:'workspace',adminService:'workspace',adminProviders:'workspace',providerCandidates:'workspace',providerAssignReview:'workspace',seriesRescheduleReview:'schedule',assetMessageStart:'messages',assetMessageReview:'messages',serviceCreateReview:'workspace',serviceUpdateReview:'workspace',providerRevokeReview:'workspace',seriesCancelReview:'schedule',noteShareOptions:'care',noteShareReview:'care',shareRevokeReview:'care',sharedNoteCases:'care',sharedNotes:'care',
   home:'home',todayList:'home',todayPlan:'training',bookingStart:'booking',bookingCheckout:'finance',bookingSite:'booking',bookingSearch:'booking',bookingRecord:'booking',bookingService:'booking',bookingPreview:'booking',bookingReview:'booking',bookingBack:'booking',cashReview:'finance',cashReviewCancel:'finance',movementReview:'finance',movementReviewCancel:'finance',agenda:'schedule',requests:'requests',bookingOptions:'requests',preview:'schedule',shifts:'schedule',blocks:'schedule',
   memberships:'workspace',permissionReview:'workspace',inviteReview:'workspace',revokeMemberReview:'workspace',revokeInviteReview:'workspace',exceptions:'schedule',exceptionReview:'schedule',blockReview:'schedule',shiftCreateReview:'schedule',shiftUpdateReview:'schedule',draftEditReview:'care',planRenewReview:'care',
@@ -215,8 +220,42 @@ export function domainScreen(c,s,f){
  if(patient){page='account';add({title:'پرونده من',text:'فقط اطلاعات اداری مجاز این پرونده.',actions:[read('پرونده خودم','ownRecord')]})}
  if(d.record){
   add({title:'پرونده: '+d.record.displayName,text:[d.record.state,d.record.reportedAgeMonths!==undefined?d.record.reportedAgeMonths+' ماه':undefined,d.record.birthDate,d.record.contact].filter(Boolean).join(' · '),actions:therapist?[read('پرونده‌های درمانی مجاز','cases'),read('برنامه‌های منتشرشده','plans'),read('خلاصه پیشرفت','progress',{range})]:[]})
+  if(staff&&d.record.state==='active'){
+   const rec=d.record,k=rec.id,list=d.recordInvitations
+   add({title:'دعوت و دسترسی بیمار / همراه',text:'دعوت به معنی ایجاد حساب یا دسترسی نیست؛ گیرنده باید دعوت را بپذیرد و فرد مستقل مجاز آن را بررسی کند.',actions:[read('مشاهده دعوت‌های خودم','recordAccessInvitations')]})
+   if(list?.recordId===k){
+    const accessKind=formVal('patientAccessKind',k,'self'),scope=formVal('patientAccessScope',k,'identity')
+    add({title:'دعوت جدید آزمایشی',text:'فقط شناسه fixture-* و حداقل دسترسی لازم؛ هیچ شماره یا اطلاعات واقعی وارد نکنید.',fields:[formField('patientAccessRecipient',k,'شناسه آزمایشی گیرنده','fixture-')],choices:[
+      ...Object.entries(accessKindLabels).map(([id,label])=>({id:'kind-'+id,label,selected:id===accessKind,press:()=>{if(d.adminReview)void c.domainRead({kind:'adminReviewCancel'});f.set(at('patientAccessKind',k),id)}})),
+      ...Object.entries(patientAccessScopes).map(([id,acts])=>({id:'scope-'+id,label:id==='identity'?'فقط هویت پرونده':'هویت و مدیریت درخواست نوبت',selected:id===scope,press:()=>{if(d.adminReview)void c.domainRead({kind:'adminReviewCancel'});f.set(at('patientAccessScope',k),id)}}))],
+     actions:[read('مرور دعوت بیمار / همراه','patientAccessInviteReview',{recipient:formVal('patientAccessRecipient',k,'fixture-').trim(),accessKind,scope})]})
+    add({title:'دعوت‌های صادرشده توسط شما',empty:!list.items.length?'دعوتی ثبت نشده است.':undefined})
+    for(const inv of list.items)add({id:'patient-invitation-'+inv.id,title:accessKindLabels[inv.kind]+' · '+accessStateLabels[inv.state],text:'شناسه دعوت: '+inv.id+'\nانقضا: '+inv.expiresAt+'\nمجوزها: '+describeAccess(inv.actionIds),actions:inv.canRevoke?[read('مرور لغو دعوت','patientAccessRevokeInviteReview',{id:inv.id})]:[]})
+    const r=d.adminReview
+    if(r?.kind==='patientAccessInvite'||r?.kind==='patientAccessRevokeInvite')add({title:r.kind==='patientAccessInvite'?'مرور نهایی دعوت آزمایشی':'مرور لغو دعوت بیمار / همراه',hero:true,text:r.kind==='patientAccessInvite'?rec.displayName+' · '+r.body.recipient+' · '+accessKindLabels[r.body.kind]+'\nمجوزها: '+describeAccess(r.body.actionIds)+'\nتا بررسی مستقل، دسترسی فعال نیست.':'دعوت '+r.invitation.id+' لغو می‌شود؛ هیچ دسترسی فعال حذف نمی‌شود.',actions:[...writes([command(r.kind==='patientAccessInvite'?'ثبت دعوت بیمار / همراه':'تأیید لغو دعوت',reviewCommands[r.kind])]),action('انصراف',()=>void c.domainRead({kind:'adminReviewCancel'}),'workspace')]})
+   }
+  }
   if(staff)add({title:'ویرایش اداری پرونده',fields:[fieldAt('updateName',d.record.id,'نام جدید آزمایشی')],actions:writes([command('ذخیره نام','updateRecord',{name:val('updateName',d.record.id)})])})
   if(therapist)add({title:'ایجاد پرونده درمانی',text:'دسترسی درمانی مستقل بر اساس انتساب تأییدشده سرور.',fields:[fieldAt('caseCategory',d.record.id,'دسته درمان')],actions:writes([command('ایجاد پرونده درمانی','createCase',{category:val('caseCategory',d.record.id)})])})
+ }
+ if(staff){
+  page='account'
+  add({title:'بررسی مستقل دعوت بیمار و همراه',text:'فقط بررسی‌های مجاز این محیط کاری؛ صادرکننده و گیرنده دعوت نمی‌توانند آن را تأیید کنند. مدرک صرفاً از اپراتور fixture تأمین می‌شود.',actions:[read('مشاهده صف بررسی مستقل','accessReviewQueue')]})
+  if(d.accessReviews){
+   add({title:'صف بررسی مستقل',empty:!d.accessReviews.length?'بررسی مجازی برای شما وجود ندارد.':undefined})
+   for(const item of d.accessReviews){
+    const k=item.id,e=item.evidence,g=item.grant
+    const actions=[]
+    if(item.state==='pending'&&e)actions.push(read('مرور تصمیم مستقل','identityDecisionReview',{id:k,reason:formVal('identityReason',k)}))
+    if(item.canGrant)actions.push(read('مرور اعطای دسترسی','identityGrantReview',{id:k,reason:''}))
+    if(g?.canRevoke)actions.push(read('مرور لغو دسترسی','identityRevokeGrantReview',{id:k,reason:formVal('identityReason',k)}))
+    add({id:'access-review-'+k,title:'پرونده '+short(item.recordId)+' · '+accessKindLabels[item.kind],status:accessStateLabels[item.state],
+     text:['بررسی '+short(k),'دعوت '+short(item.invitationId),'مجوزهای دقیق: '+describeAccess(item.actionIds),item.state==='pending'?(e?'مدرک اپراتور آزمایشی: '+(e.decision==='approve'?'تأیید':'رد'):'مدرک معتبر آزمایشی هنوز آماده نیست.'):undefined,g?'دسترسی: '+accessStateLabels[g.state]:undefined].filter(Boolean).join('\n'),
+     fields:(e||g?.canRevoke)?[formField('identityReason',k,'دلیل تصمیم یا لغو (آزمایشی)')]:undefined,actions})
+   }
+   const r=d.adminReview
+   if(r&&['identityDecision','identityGrant','identityRevokeGrant'].includes(r.kind))add({title:r.kind==='identityDecision'?'مرور تصمیم مستقل':r.kind==='identityGrant'?'مرور اعطای محدود دسترسی':'مرور لغو دسترسی',hero:true,text:['پرونده '+short(r.item.recordId),accessKindLabels[r.item.kind],describeAccess(r.item.actionIds),r.kind==='identityDecision'?'تصمیم: '+(r.item.evidence.decision==='approve'?'تأیید':'رد')+'؛ دسترسی هنوز اعطا نمی‌شود.':r.kind==='identityGrant'?'تنها همین مجوزهای دعوت پس از بررسی سرور اعطا می‌شوند.':'دسترسی و نشست‌های وابسته لغو می‌شوند.',r.reason].filter(Boolean).join('\n'),actions:[...writes([command('تأیید و ثبت',reviewCommands[r.kind])]),action('انصراف',()=>void c.domainRead({kind:'adminReviewCancel'}),'account')]})
+  }
  }
  page='workspace'
  if(d.services)add({title:'خدمات قابل انتخاب',empty:!d.services.length?'خدمت فعالی وجود ندارد.':undefined,choices:d.services.map(svc=>choice(svc,svc.name+' · '+short(svc.id),'service',d.service?.id))})

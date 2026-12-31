@@ -36,7 +36,16 @@ const fixtureText='ARAMA SYNTHETIC FIXTURE'
 const fixtureBytes=()=>Uint8Array.from(Array.from(fixtureText,x=>x.charCodeAt(0)))
 const pngBytes=[137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 96, 168, 175, 7, 0, 1, 129, 0, 255, 125, 67, 218, 24, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130]
 const equalBytes=(b:Uint8Array,x:ArrayLike<number>)=>b.length===x.length&&b.every((v,i)=>v===x[i])
+export const patientAccessScopes={
+ identity:['patient.identity.read'],
+ booking:['patient.identity.read','schedule.agenda.read','schedule.availability.preview','booking_request.create','booking_request.read','booking_request.withdraw']
+} as const
+type AccessInvitation=Result<'recordAccessInvitations'>['items'][number]
+type AccessReview=Result<'accessReviewQueue'>['items'][number]
 type AdminReview=
+ |{kind:'patientAccessInvite';recordId:string;body:CallOptions<'invitePatient'>['body']}
+ |{kind:'patientAccessRevokeInvite';recordId:string;invitation:AccessInvitation}
+ |{kind:'identityDecision'|'identityGrant'|'identityRevokeGrant';item:AccessReview;reason:string}
  |{kind:'profile';id:string;revision:string;body:CallOptions<'updateProfile'>['body']}
  |{kind:'serviceCreate';siteId:string;body:ServiceFields}
  |{kind:'serviceUpdate';siteId:string;id:string;revision:string;body:ServiceUpdate;impact:Result<'serviceImpact'>}
@@ -62,6 +71,7 @@ type AdminReview=
  |{kind:'draftEdit';id:string;revision:string;body:PlanBody}
  |{kind:'planRenew';id:string;revision:string;body:PlanBody}
 export type DomainState={
+  recordInvitations?:{recordId:string;items:AccessInvitation[]};accessReviews?:AccessReview[];
   profile?:Result<'ownProfile'>;adminServices?:Item<'services'>[];adminService?:Item<'services'>;adminProviders?:Item<'providers'>[];providerCandidates?:Result<'providerCandidates'>['items'];shareOptions?:ShareOptions;sharedNoteCases?:Result<'sharedNoteCases'>['items'];sharedNoteCaseId?:string;adminReview?:AdminReview;exceptions?:Item<'scheduleExceptions'>[];attachments?:AttachmentFlow;lastInvite?:Result<'inviteMembership'>;memberships?:Item<'memberships'>[];booking?:BookingFlow;cashReview?:CashReview;movementReview?:MovementReview;dayReceiptView?:{day:Item<'finCashList'>;items:Item<'finDayReceipts'>[]};checkoutAnchor?:{appointmentId:string;chargeId:string};lastCashReceipt?:Result<'finPayment'>;todayPlans?:Item<'plans'>[];home?:HomeSnapshot;range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
   agenda?:Item<'agenda'>[];requests?:Item<'bookingRequests'>[];services?:Item<'services'>[];service?:Item<'services'>;providers?:Item<'providers'>[];
   bookingOptions?:Item<'patientBookingOptions'>[];preview?:Preview;shifts?:Item<'scheduleShifts'>[];blocks?:Item<'scheduleBlocks'>[];
@@ -75,6 +85,10 @@ export type DomainState={
   progress?:Result<'progress'>;notes?:Item<'notes'>[];receipt?:string;
 }
 export type ReadIntent=
+ |{kind:'recordAccessInvitations'|'accessReviewQueue'}
+ |{kind:'patientAccessInviteReview';recipient:string;accessKind:'self'|'caregiver';scope:keyof typeof patientAccessScopes}
+ |{kind:'patientAccessRevokeInviteReview';id:string}
+ |{kind:'identityDecisionReview'|'identityGrantReview'|'identityRevokeGrantReview';id:string;reason:string}
  |{kind:'ownProfile'|'adminServices'|'adminProviders'|'providerCandidates'|'sharedNoteCases'}
  |{kind:'adminService'|'providerRevokeReview'|'noteShareOptions'|'sharedNotes';id:string}
  |{kind:'profileReview';specialties:string[]}
@@ -125,6 +139,7 @@ export type ReadIntent=
  |{kind:'refreshProjection';projectionKey:'agenda'|'notifications'|'conversations'|'finance.charges'|'finance.cash'}
  |{kind:'preview';purpose:'book'|'reschedule'|'approve';practitionerId?:string;targetId?:string;range:DateRange;duration:Duration}
 export type Mutation=
+ |{kind:'patientAccessInviteReviewed'|'patientAccessRevokeInviteReviewed'|'identityDecisionReviewed'|'identityGrantReviewed'|'identityRevokeGrantReviewed'}
  |{kind:'profileReviewed'|'serviceCreateReviewed'|'serviceUpdateReviewed'|'providerRevokeReviewed'|'providerAssignReviewed'|'seriesRescheduleReviewed'|'messageAssetReviewed'|'seriesCancelReviewed'|'noteShareReviewed'|'shareRevokeReviewed'}
  |{kind:'exceptionCreateReviewed'|'exceptionUpdateReviewed'|'exceptionRevokeReviewed'|'blockCreateReviewed'|'blockUpdateReviewed'|'blockRevokeReviewed'|'inviteMemberReviewed'|'revokeMemberReviewed'|'revokeInviteReviewed'|'assetCreateReviewed'|'assetLinkReviewed'|'assetRevokeReviewed'}
  |{kind:'shiftCreateReviewed'|'shiftUpdateReviewed'|'permissionReviewed'|'draftEditReviewed'|'planRenewReviewed'}
@@ -252,7 +267,7 @@ function recordId(c:Context,d:DomainState){return patient(c)?need(c.recordId):ne
 function siteId(d:DomainState){return need(d.site).id}
 function caseId(d:DomainState){return need(d.careCase).id}
 function cleanRecord(d:DomainState,record:Result<'record'>):DomainState{
- return {...d,home:undefined,booking:undefined,cashReview:undefined,movementReview:undefined,dayReceiptView:undefined,checkoutAnchor:undefined,lastCashReceipt:undefined,record,cases:undefined,careCase:undefined,goals:undefined,drafts:undefined,draft:undefined,plans:undefined,plan:undefined,occurrences:undefined,progress:undefined,notes:undefined,shareOptions:undefined,preview:undefined,receipt:undefined,talkCaseId:undefined,conversation:undefined,conversations:undefined,peers:undefined,messages:undefined,checkout:undefined,checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}
+ return {...d,recordInvitations:undefined,home:undefined,booking:undefined,cashReview:undefined,movementReview:undefined,dayReceiptView:undefined,checkoutAnchor:undefined,lastCashReceipt:undefined,record,cases:undefined,careCase:undefined,goals:undefined,drafts:undefined,draft:undefined,plans:undefined,plan:undefined,occurrences:undefined,progress:undefined,notes:undefined,shareOptions:undefined,preview:undefined,receipt:undefined,talkCaseId:undefined,conversation:undefined,conversations:undefined,peers:undefined,messages:undefined,checkout:undefined,checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}
 }
 function cleanCase(d:DomainState,careCase:Item<'recordCases'>):DomainState{
  return {...d,careCase,goals:undefined,drafts:undefined,draft:undefined,notes:undefined,shareOptions:undefined,receipt:undefined,talkCaseId:undefined,conversation:undefined,conversations:undefined,peers:undefined,messages:undefined}
@@ -275,6 +290,33 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
  if(i.kind!=='movementReview'&&i.kind!=='movementReviewCancel')d={...d,movementReview:undefined}
  if(i.kind!=='cashDayReceipts')d={...d,dayReceiptView:undefined}
  switch(i.kind){
+  case 'recordAccessInvitations':{
+   permit(staff(c));const record=need(d.record);permit(record.state==='active')
+   const items=await pages(q=>{guard();return api.call('recordAccessInvitations',{contextId,id:record.id,query:q})});guard()
+   return {...d,recordInvitations:{recordId:record.id,items}}
+  }
+  case 'accessReviewQueue':{
+   permit(staff(c));const accessReviews=await pages(q=>{guard();return api.call('accessReviewQueue',{contextId,query:q})});guard()
+   return {...d,accessReviews}
+  }
+  case 'patientAccessInviteReview':{
+   permit(staff(c));const r=need(d.record),list=need(d.recordInvitations);permit(r.state==='active'&&r.id===list.recordId)
+   const actions=patientAccessScopes[i.scope];if(!Object.hasOwn(patientAccessScopes,i.scope)||!actions||!/^fixture-[a-z0-9-]{1,60}$/.test(i.recipient)||!['self','caregiver'].includes(i.accessKind))throw new ApiError('invalid_input')
+   return {...d,adminReview:{kind:'patientAccessInvite',recordId:r.id,body:{recipient:i.recipient,kind:i.accessKind,actionIds:[...actions]}}}
+  }
+  case 'patientAccessRevokeInviteReview':{
+   permit(staff(c));const r=need(d.record),list=need(d.recordInvitations);permit(r.id===list.recordId&&r.state==='active')
+   const invitation=checked(list.items,i.id);permit(invitation.state==='pending'&&invitation.canRevoke)
+   return {...d,adminReview:{kind:'patientAccessRevokeInvite',recordId:r.id,invitation}}
+  }
+  case 'identityDecisionReview':case 'identityGrantReview':case 'identityRevokeGrantReview':{
+   permit(staff(c));const item=checked(d.accessReviews,i.id),reason=i.reason.trim()
+   if(i.kind!=='identityGrantReview'&&(!reason||reason.length>200))throw new ApiError('invalid_input')
+   if(i.kind==='identityDecisionReview')permit(item.state==='pending'&&!!item.evidence)
+   if(i.kind==='identityGrantReview')permit(item.state==='approved'&&item.canGrant&&!item.grant)
+   if(i.kind==='identityRevokeGrantReview')permit(item.state==='approved'&&!!item.grant?.canRevoke&&item.grant.state!=='revoked')
+   return {...d,adminReview:{kind:i.kind==='identityDecisionReview'?'identityDecision':i.kind==='identityGrantReview'?'identityGrant':'identityRevokeGrant',item,reason}}
+  }
   case 'bookingStart':{
    permit(staff(c));const sites=await pages(q=>{guard();return api.call('sites',{contextId,id:need(c.workspaceId),query:q})});guard()
    return {booking:{step:'site',sites},workspaceKind:d.workspaceKind}
@@ -684,9 +726,35 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
 // session's pending command closure. No new key on retry, no optimistic projection changes.
 export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClient,key:string)=>Promise<DomainState>{
  const contextId=c.id
- const done=(patch:Partial<DomainState>,receipt:string):DomainState=>({...d,adminReview:undefined,shareOptions:undefined,attachments:undefined,home:undefined,booking:undefined,cashReview:undefined,movementReview:undefined,dayReceiptView:undefined,lastCashReceipt:undefined,preview:undefined,...patch,receipt})
+ const done=(patch:Partial<DomainState>,receipt:string):DomainState=>({...d,adminReview:undefined,recordInvitations:undefined,accessReviews:undefined,shareOptions:undefined,attachments:undefined,home:undefined,booking:undefined,cashReview:undefined,movementReview:undefined,dayReceiptView:undefined,lastCashReceipt:undefined,preview:undefined,...patch,receipt})
  permit(patient(c)||finance(c))
  switch(i.kind){
+  case 'patientAccessInviteReviewed':case 'patientAccessRevokeInviteReviewed':{
+   permit(staff(c));const review=need(d.adminReview),record=need(d.record),list=need(d.recordInvitations)
+   if(review.kind!=='patientAccessInvite'&&review.kind!=='patientAccessRevokeInvite')throw new ApiError('invalid_input')
+   permit(i.kind===review.kind+'Reviewed'&&review.recordId===record.id&&list.recordId===record.id&&record.state==='active')
+   if(review.kind==='patientAccessInvite'){
+    const body={...review.body,actionIds:[...review.body.actionIds]}
+    return async(api,key)=>{const x=await api.call('invitePatient',{contextId,id:record.id,idempotencyKey:key,body});if(x.state!=='pending')unknownResponse();return done({},'دعوت آزمایشی ثبت شد: '+x.id+'؛ دسترسی هنوز فعال نیست. فهرست دعوت‌ها را تازه کنید.')}
+   }
+   const inv=checked(list.items,review.invitation.id);permit(inv.canRevoke&&inv.state==='pending'&&JSON.stringify(inv)===JSON.stringify(review.invitation))
+   return async(api,key)=>{const x=await api.call('revokeInvitation',{contextId,id:inv.id,idempotencyKey:key,body:{reason:'issuer_cancelled'}});if(x.id!==inv.id)unknownResponse();return done({},'دعوت آزمایشی لغو شد؛ فهرست را تازه کنید.')}
+  }
+  case 'identityDecisionReviewed':case 'identityGrantReviewed':case 'identityRevokeGrantReviewed':{
+   permit(staff(c));const r=need(d.adminReview)
+   if(r.kind!=='identityDecision'&&r.kind!=='identityGrant'&&r.kind!=='identityRevokeGrant')throw new ApiError('invalid_input')
+   permit(i.kind===r.kind+'Reviewed');const item=checked(d.accessReviews,r.item.id);permit(JSON.stringify(item)===JSON.stringify(r.item))
+   if(r.kind==='identityDecision'){
+    permit(item.state==='pending');const e=need(item.evidence),body={decision:e.decision,evidenceRef:e.id,reason:r.reason}
+    return async(api,key)=>{const x=await api.call('decideReview',{contextId,id:item.id,idempotencyKey:key,body});if(x.id!==item.id)unknownResponse();return done({},'تصمیم آزمایشی ثبت شد؛ تأیید، به‌تنهایی دسترسی ایجاد نمی‌کند. صف را تازه کنید.')}
+   }
+   if(r.kind==='identityGrant'){
+    permit(item.state==='approved'&&item.canGrant&&!item.grant);const body={invitationId:item.invitationId,reviewId:item.id,actionIds:[...item.actionIds]}
+    return async(api,key)=>{await api.call('verifyGrant',{contextId,id:item.recordId,idempotencyKey:key,body});return done({},'دسترسی محدود آزمایشی توسط سرور ثبت شد؛ صف را تازه کنید.')}
+   }
+   const g=need(item.grant);permit(item.state==='approved'&&g.canRevoke&&g.state!=='revoked')
+   return async(api,key)=>{const x=await api.call('revokeGrant',{contextId,id:g.id,revision:g.revision,idempotencyKey:key,body:{reason:r.reason}});if(x.id!==g.id||x.revision===g.revision)unknownResponse();return done({},'دسترسی آزمایشی لغو شد؛ صف را تازه کنید.')}
+  }
   case 'profileReviewed':{
    permit(therapist(c));const r=need(d.adminReview);if(r.kind!=='profile')throw new ApiError('invalid_input');const p=need(d.profile);permit(p.id===r.id&&p.revision===r.revision)
    return async(api,key)=>{const x=await api.call('updateProfile',{contextId,id:r.id,revision:r.revision,idempotencyKey:key,body:r.body})

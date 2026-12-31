@@ -10991,6 +10991,100 @@ var routes = {
     binaryOut: !1,
     response: "CaseProjection"
   },
+  recordAccessInvitations: {
+    method: "GET",
+    path: "/records/{id}/access-invitations",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "limit",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "RecordAccessInvitationPage"
+  },
+  accessReviewQueue: {
+    method: "GET",
+    path: "/identity-reviews",
+    auth: "scoped",
+    params: [
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "limit",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "AccessReviewQueuePage"
+  },
   invitePatient: {
     method: "POST",
     path: "/records/{id}/access-invitations",
@@ -11738,6 +11832,210 @@ var routes = {
       "id",
       "state",
       "expiresAt"
+    ],
+    additionalProperties: !1
+  },
+  RecordAccessInvitationPage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: {
+              type: "string",
+              format: "uuid",
+              pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            kind: {
+              enum: [
+                "self",
+                "caregiver"
+              ],
+              type: "string"
+            },
+            state: {
+              type: "string"
+            },
+            expiresAt: {
+              type: "string",
+              format: "date-time"
+            },
+            actionIds: {
+              type: "array",
+              items: {
+                type: "string",
+                minLength: 1,
+                maxLength: 100
+              },
+              minItems: 0,
+              maxItems: 100,
+              uniqueItems: !0
+            },
+            canRevoke: {
+              type: "boolean"
+            }
+          },
+          required: [
+            "id",
+            "kind",
+            "state",
+            "expiresAt",
+            "actionIds",
+            "canRevoke"
+          ],
+          additionalProperties: !1
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
+    ],
+    additionalProperties: !1
+  },
+  AccessReviewQueuePage: {
+    type: "object",
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: {
+              type: "string",
+              format: "uuid",
+              pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            recordId: {
+              type: "string",
+              format: "uuid",
+              pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            invitationId: {
+              type: "string",
+              format: "uuid",
+              pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            kind: {
+              enum: [
+                "self",
+                "caregiver"
+              ],
+              type: "string"
+            },
+            state: {
+              enum: [
+                "pending",
+                "approved",
+                "rejected"
+              ],
+              type: "string"
+            },
+            createdAt: {
+              type: "string",
+              format: "date-time"
+            },
+            actionIds: {
+              type: "array",
+              items: {
+                type: "string",
+                minLength: 1,
+                maxLength: 100
+              },
+              minItems: 0,
+              maxItems: 100,
+              uniqueItems: !0
+            },
+            canGrant: {
+              type: "boolean"
+            },
+            evidence: {
+              type: "object",
+              properties: {
+                id: {
+                  type: "string",
+                  format: "uuid",
+                  pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                decision: {
+                  enum: [
+                    "approve",
+                    "reject"
+                  ],
+                  type: "string"
+                },
+                expiresAt: {
+                  type: "string",
+                  format: "date-time"
+                }
+              },
+              required: [
+                "id",
+                "decision",
+                "expiresAt"
+              ],
+              additionalProperties: !1
+            },
+            grant: {
+              type: "object",
+              properties: {
+                id: {
+                  type: "string",
+                  format: "uuid",
+                  pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                revision: {
+                  type: "string",
+                  pattern: "^[1-9][0-9]{0,18}$"
+                },
+                state: {
+                  enum: [
+                    "active",
+                    "expired",
+                    "revoked"
+                  ],
+                  type: "string"
+                },
+                canRevoke: {
+                  type: "boolean"
+                }
+              },
+              required: [
+                "id",
+                "revision",
+                "state",
+                "canRevoke"
+              ],
+              additionalProperties: !1
+            }
+          },
+          required: [
+            "id",
+            "recordId",
+            "invitationId",
+            "kind",
+            "state",
+            "createdAt",
+            "actionIds",
+            "canGrant"
+          ],
+          additionalProperties: !1
+        }
+      },
+      nextCursor: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      }
+    },
+    required: [
+      "items"
     ],
     additionalProperties: !1
   },
@@ -15438,7 +15736,10 @@ function movementReviewAmount(amount, reason, cap) {
 var movementCap = (r, mode) => mode === "refund" ? r.refundAvailableMinor : mode === "decrease" ? r.correctionDecreaseAvailableMinor : r.correctionIncreaseAvailableMinor;
 
 // packages/iam-session/src/domain.ts
-var delegatedActions = ["schedule.agenda.read", "schedule.availability.preview", "schedule.shift.read", "schedule.shift.change", "appointment.confirm", "booking_request.read"], fixtureText = "ARAMA SYNTHETIC FIXTURE", fixtureBytes = () => Uint8Array.from(Array.from(fixtureText, (x) => x.charCodeAt(0))), pngBytes = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 96, 168, 175, 7, 0, 1, 129, 0, 255, 125, 67, 218, 24, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130], equalBytes = (b, x) => b.length === x.length && b.every((v, i) => v === x[i]), patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T", finance = (c) => staff(c) || c.role === "F", communications = (c) => patient(c) || therapist(c);
+var delegatedActions = ["schedule.agenda.read", "schedule.availability.preview", "schedule.shift.read", "schedule.shift.change", "appointment.confirm", "booking_request.read"], fixtureText = "ARAMA SYNTHETIC FIXTURE", fixtureBytes = () => Uint8Array.from(Array.from(fixtureText, (x) => x.charCodeAt(0))), pngBytes = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 96, 168, 175, 7, 0, 1, 129, 0, 255, 125, 67, 218, 24, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130], equalBytes = (b, x) => b.length === x.length && b.every((v, i) => v === x[i]), patientAccessScopes = {
+  identity: ["patient.identity.read"],
+  booking: ["patient.identity.read", "schedule.agenda.read", "schedule.availability.preview", "booking_request.create", "booking_request.read", "booking_request.withdraw"]
+}, patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T", finance = (c) => staff(c) || c.role === "F", communications = (c) => patient(c) || therapist(c);
 function need(value) {
   if (value == null) throw new ApiError("invalid_input");
   return value;
@@ -15552,7 +15853,7 @@ function caseId(d) {
   return need(d.careCase).id;
 }
 function cleanRecord(d, record) {
-  return { ...d, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, checkoutAnchor: void 0, lastCashReceipt: void 0, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, shareOptions: void 0, preview: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0, checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
+  return { ...d, recordInvitations: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, checkoutAnchor: void 0, lastCashReceipt: void 0, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, shareOptions: void 0, preview: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0, checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
 }
 function cleanCase(d, careCase) {
   return { ...d, careCase, goals: void 0, drafts: void 0, draft: void 0, notes: void 0, shareOptions: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0 };
@@ -15573,6 +15874,41 @@ async function readDomain(api, c, d, i, guard = () => {
 }) {
   let contextId = c.id;
   switch (permit(patient(c) || finance(c)), d = { ...d, adminReview: void 0, ...["noteShareOptions", "noteShareReview", "shareRevokeReview", "adminReviewCancel"].includes(i.kind) ? {} : { shareOptions: void 0 }, ...i.kind !== "adminReviewCancel" && !i.kind.startsWith("asset") && i.kind !== "attachmentList" ? { attachments: void 0 } : {} }, (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind !== "movementReview" && i.kind !== "movementReviewCancel" && (d = { ...d, movementReview: void 0 }), i.kind !== "cashDayReceipts" && (d = { ...d, dayReceiptView: void 0 }), i.kind) {
+    case "recordAccessInvitations": {
+      permit(staff(c));
+      let record = need(d.record);
+      permit(record.state === "active");
+      let items = await pages((q) => (guard(), api.call("recordAccessInvitations", { contextId, id: record.id, query: q })));
+      return guard(), { ...d, recordInvitations: { recordId: record.id, items } };
+    }
+    case "accessReviewQueue": {
+      permit(staff(c));
+      let accessReviews = await pages((q) => (guard(), api.call("accessReviewQueue", { contextId, query: q })));
+      return guard(), { ...d, accessReviews };
+    }
+    case "patientAccessInviteReview": {
+      permit(staff(c));
+      let r = need(d.record), list = need(d.recordInvitations);
+      permit(r.state === "active" && r.id === list.recordId);
+      let actions = patientAccessScopes[i.scope];
+      if (!Object.hasOwn(patientAccessScopes, i.scope) || !actions || !/^fixture-[a-z0-9-]{1,60}$/.test(i.recipient) || !["self", "caregiver"].includes(i.accessKind)) throw new ApiError("invalid_input");
+      return { ...d, adminReview: { kind: "patientAccessInvite", recordId: r.id, body: { recipient: i.recipient, kind: i.accessKind, actionIds: [...actions] } } };
+    }
+    case "patientAccessRevokeInviteReview": {
+      permit(staff(c));
+      let r = need(d.record), list = need(d.recordInvitations);
+      permit(r.id === list.recordId && r.state === "active");
+      let invitation = checked(list.items, i.id);
+      return permit(invitation.state === "pending" && invitation.canRevoke), { ...d, adminReview: { kind: "patientAccessRevokeInvite", recordId: r.id, invitation } };
+    }
+    case "identityDecisionReview":
+    case "identityGrantReview":
+    case "identityRevokeGrantReview": {
+      permit(staff(c));
+      let item = checked(d.accessReviews, i.id), reason = i.reason.trim();
+      if (i.kind !== "identityGrantReview" && (!reason || reason.length > 200)) throw new ApiError("invalid_input");
+      return i.kind === "identityDecisionReview" && permit(item.state === "pending" && !!item.evidence), i.kind === "identityGrantReview" && permit(item.state === "approved" && item.canGrant && !item.grant), i.kind === "identityRevokeGrantReview" && permit(item.state === "approved" && !!item.grant?.canRevoke && item.grant.state !== "revoked"), { ...d, adminReview: { kind: i.kind === "identityDecisionReview" ? "identityDecision" : i.kind === "identityGrantReview" ? "identityGrant" : "identityRevokeGrant", item, reason } };
+    }
     case "bookingStart": {
       permit(staff(c));
       let sites = await pages((q) => (guard(), api.call("sites", { contextId, id: need(c.workspaceId), query: q })));
@@ -16135,8 +16471,47 @@ async function readDomain(api, c, d, i, guard = () => {
   }
 }
 function prepareDomain(c, d, i) {
-  let contextId = c.id, done = (patch, receipt) => ({ ...d, adminReview: void 0, shareOptions: void 0, attachments: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
+  let contextId = c.id, done = (patch, receipt) => ({ ...d, adminReview: void 0, recordInvitations: void 0, accessReviews: void 0, shareOptions: void 0, attachments: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
   switch (permit(patient(c) || finance(c)), i.kind) {
+    case "patientAccessInviteReviewed":
+    case "patientAccessRevokeInviteReviewed": {
+      permit(staff(c));
+      let review = need(d.adminReview), record = need(d.record), list = need(d.recordInvitations);
+      if (review.kind !== "patientAccessInvite" && review.kind !== "patientAccessRevokeInvite") throw new ApiError("invalid_input");
+      if (permit(i.kind === review.kind + "Reviewed" && review.recordId === record.id && list.recordId === record.id && record.state === "active"), review.kind === "patientAccessInvite") {
+        let body = { ...review.body, actionIds: [...review.body.actionIds] };
+        return async (api, key) => {
+          let x = await api.call("invitePatient", { contextId, id: record.id, idempotencyKey: key, body });
+          return x.state !== "pending" && unknownResponse(), done({}, "دعوت آزمایشی ثبت شد: " + x.id + "؛ دسترسی هنوز فعال نیست. فهرست دعوت‌ها را تازه کنید.");
+        };
+      }
+      let inv = checked(list.items, review.invitation.id);
+      return permit(inv.canRevoke && inv.state === "pending" && JSON.stringify(inv) === JSON.stringify(review.invitation)), async (api, key) => ((await api.call("revokeInvitation", { contextId, id: inv.id, idempotencyKey: key, body: { reason: "issuer_cancelled" } })).id !== inv.id && unknownResponse(), done({}, "دعوت آزمایشی لغو شد؛ فهرست را تازه کنید."));
+    }
+    case "identityDecisionReviewed":
+    case "identityGrantReviewed":
+    case "identityRevokeGrantReviewed": {
+      permit(staff(c));
+      let r = need(d.adminReview);
+      if (r.kind !== "identityDecision" && r.kind !== "identityGrant" && r.kind !== "identityRevokeGrant") throw new ApiError("invalid_input");
+      permit(i.kind === r.kind + "Reviewed");
+      let item = checked(d.accessReviews, r.item.id);
+      if (permit(JSON.stringify(item) === JSON.stringify(r.item)), r.kind === "identityDecision") {
+        permit(item.state === "pending");
+        let e = need(item.evidence), body = { decision: e.decision, evidenceRef: e.id, reason: r.reason };
+        return async (api, key) => ((await api.call("decideReview", { contextId, id: item.id, idempotencyKey: key, body })).id !== item.id && unknownResponse(), done({}, "تصمیم آزمایشی ثبت شد؛ تأیید، به‌تنهایی دسترسی ایجاد نمی‌کند. صف را تازه کنید."));
+      }
+      if (r.kind === "identityGrant") {
+        permit(item.state === "approved" && item.canGrant && !item.grant);
+        let body = { invitationId: item.invitationId, reviewId: item.id, actionIds: [...item.actionIds] };
+        return async (api, key) => (await api.call("verifyGrant", { contextId, id: item.recordId, idempotencyKey: key, body }), done({}, "دسترسی محدود آزمایشی توسط سرور ثبت شد؛ صف را تازه کنید."));
+      }
+      let g = need(item.grant);
+      return permit(item.state === "approved" && g.canRevoke && g.state !== "revoked"), async (api, key) => {
+        let x = await api.call("revokeGrant", { contextId, id: g.id, revision: g.revision, idempotencyKey: key, body: { reason: r.reason } });
+        return (x.id !== g.id || x.revision === g.revision) && unknownResponse(), done({}, "دسترسی آزمایشی لغو شد؛ صف را تازه کنید.");
+      };
+    }
     case "profileReviewed": {
       permit(therapist(c));
       let r = need(d.adminReview);
@@ -16634,6 +17009,11 @@ function prepareDomain(c, d, i) {
 
 // packages/iam-session/src/recovery.ts
 var commandKinds = {
+  patientAccessInviteReviewed: "invitePatient",
+  patientAccessRevokeInviteReviewed: "revokeInvitation",
+  identityDecisionReviewed: "decideReview",
+  identityGrantReviewed: "verifyGrant",
+  identityRevokeGrantReviewed: "reviewerRevokeGrant",
   profileReviewed: "updateProfile",
   serviceCreateReviewed: "createService",
   serviceUpdateReviewed: "updateService",

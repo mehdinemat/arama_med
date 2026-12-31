@@ -157,3 +157,7 @@ No schema or contract changes. The fixture launcher smoke now publishes a privat
 ### B08-05g: provider assignment, series reschedule and atomic fixture message attachment
 
 [Migration M029, discovery and P0 inventory](../../docs/backend/B08-05g-PROVIDER-SERIES-COM.md). Upgrade API and generated clients together. Candidate discovery uses current assignment authorization, reviewed series impact is advisory, and reviewedIds guards the exact set in the mutation; no new grants. Conversation fixture attachment uses the existing atomic message transaction. 170 operations; no PSP, real upload, export or deployment.
+
+### B08-06a1: patient/caregiver invitation and independent review
+
+[M030 patient access workflow](../../docs/backend/B08-06a1-PATIENT-ACCESS-WORKFLOW.md). Upgrade API and generated clients together (172 operations). Current authorization and exact issuer/reviewer context gate bounded projections and recovery; synthetic pre-provisioned evidence remains mandatory; no production identity proof or PSP. B08-06a2 is still open.

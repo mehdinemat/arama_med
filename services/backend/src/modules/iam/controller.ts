@@ -404,6 +404,8 @@ export class IamController {
   @Get('notification-preferences') notificationPreferences(@Req() req:FastifyRequest){page(req);return this.scoped(req,'comPreferenceList')}
   @Put('notification-preferences') notificationPreference(@Req() req:FastifyRequest){return this.scoped(req,'comPreferenceUpdate',{...body(req,{eventType:'careShort',channel:'notificationChannel',enabled:'boolean'}),...mutation(req,true)})}
   @Get('cases/:id') readCase(@Req() req:FastifyRequest){return this.scoped(req,'case',{id:target(req)})}
+  @Get('records/:id/access-invitations') recordAccessInvitations(@Req() req:FastifyRequest){return this.scoped(req,'recordAccessInvitations',{id:target(req),...page(req)})}
+  @Get('identity-reviews') accessReviewQueue(@Req() req:FastifyRequest){return this.scoped(req,'accessReviewQueue',page(req))}
   @Post('records/:id/access-invitations') @HttpCode(200) async invitePatient(@Req() req:FastifyRequest){
     return this.iam.invite(await this.iam.credential(req),req.headers['x-context-id'],{id:target(req),...body(req,{recipient:'text',kind:'kind',actionIds:'actions'}),...mutation(req)},req.id)
   }
