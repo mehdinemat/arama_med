@@ -367,6 +367,11 @@ export class SessionController {
     this.assertConnection(generation)
     this.set({domain:undefined,notice:result.state==='committed'?'سرور ثبت عملیات قبلی را تأیید کرد؛ اطلاعات را دوباره دریافت کنید.':'سرور کلید قبلی را بست؛ عملیات قبلی ثبت نشده و دیگر قابل اجرا نیست. پس از بررسی اطلاعات می‌توانید درخواست تازه بسازید.'})
   })
+  updateAccount=(displayName:string,revision:string)=>this.exclusive(async()=>{
+    const account=this.state.account,name=displayName.trim()
+    if(this.state.phase!=='connected'||!account||account.revision!==revision||!name||name.length>200||name===account.displayName)throw new ApiError('invalid_input')
+    await this.command('updateMe',async key=>{const result=await this.client.call('updateMe',{revision,idempotencyKey:key,body:{displayName:name}});if(result.id!==account.id||result.displayName!==name)throw new ApiError('invalid_response',undefined,undefined,undefined,undefined,true)})
+  })
   privatePractice=(name:string,timezone:string)=>this.exclusive(async()=>{
     if(this.options.role!=='therapist')return
     await this.command('privatePractice',async key=>{await this.client.call('privatePractice',{idempotencyKey:key,body:{name,timezone}})})

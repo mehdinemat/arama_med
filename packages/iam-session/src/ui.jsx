@@ -41,7 +41,8 @@ export function useFields(){
   const [onboardingId,setOnboardingId]=useState('')
   const [inviteId,setInviteId]=useState('')
   const [inviteToken,setInviteToken]=useState('')
-  return {recipient,setRecipient,otp,setOtp,name,setName,timezone,setTimezone,onboardingId,setOnboardingId,inviteId,setInviteId,inviteToken,setInviteToken}
+  const [accountEdit,setAccountEdit]=useState(null)
+  return {recipient,setRecipient,otp,setOtp,name,setName,timezone,setTimezone,onboardingId,setOnboardingId,inviteId,setInviteId,inviteToken,setInviteToken,accountEdit,setAccountEdit}
 }
 // Same tuple used by the controller; no persisted route or form state.
 export const scopeKey=s=>s.phase==='connected'&&s.account&&s.selected?JSON.stringify([s.account.id,s.selected.id,s.selected.role,s.selected.workspaceId,s.selected.siteId,s.selected.recordId,s.selected.recordState]):''
@@ -81,6 +82,10 @@ export function screen(c,s,f,options,domainFields){
   }
   if(s.phase==='connected'){
     sections.push({title:s.account.displayName,text:'نشست تأییدشده سرور. انتخاب نقش و محیط کاری از مجوزهای سرور انجام می‌شود.',choices:s.contexts.map(context=>({id:context.id,label:context.label+' — '+names[context.role],selected:context.id===s.selected?.id,press:()=>void c.select(context.id)})),empty:s.contexts.length===0?'هنوز دسترسی فعال برای این اپ وجود ندارد.':undefined,actions:[action('بررسی دوباره دسترسی‌ها',()=>void c.revalidate()),action('تازه‌سازی نشست',()=>void c.restore()),action('خروج',()=>void c.logout())]})
+    if(options.role!=='operator'&&s.selected?.recordState!=='archived'){
+      const edit=f.accountEdit?.id===s.account.id&&f.accountEdit.revision===s.account.revision?f.accountEdit:null
+      sections.push({page:'account',title:'نام حساب آزمایشی',text:'فقط نام نمایشی حساب فعلی. شماره تماس و هویت واقعی تغییر نمی‌کنند.',fields:[field('نام نمایشی',edit?.name??s.account.displayName,name=>f.setAccountEdit({id:s.account.id,revision:s.account.revision,name}))],actions:!s.pendingCommand&&edit?[action('ثبت نام نمایشی',()=>{f.setAccountEdit(null);void c.updateAccount(edit.name,edit.revision)})]:[]})
+    }
     if(s.selected)sections.push({title:'محیط انتخاب‌شده',text:s.selected.label+' — '+names[s.selected.role]+'؛ داده‌های این بخش فقط از سرور آزمایشی دریافت می‌شوند.'})
     if(s.domain?.receipt)sections.push({title:'نتیجه آخرین عملیات',text:s.domain.receipt})
     if(s.pendingCommand)sections.push({title:'نتیجه نامشخص عملیات',text:s.recoveryAvailable?'برای جلوگیری از تکرار، ابتدا از سرور بررسی کنید. اگر عملیات هنوز ثبت نشده باشد، سرور کلید قبلی را می‌بندد. هیچ داده یا پرداختی خودکار دوباره ارسال نمی‌شود.':'محیط اولیه را انتخاب کنید. اگر دسترسی آن لغو شده است، نتیجه نامشخص باقی می‌ماند.',actions:s.recoveryAvailable?[action('بررسی نتیجه و بستن کلید قبلی',()=>void c.reconcileCommand()),...(s.canRetry?[action('پیگیری همان درخواست',()=>void c.retryCommand())]:[])]:[]})

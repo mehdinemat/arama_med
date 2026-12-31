@@ -11084,6 +11084,29 @@ export const routes = {
           "format": "uuid",
           "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
+      },
+      {
+        "name": "section",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "enum": [
+            "appointments",
+            "requests",
+            "plans"
+          ],
+          "type": "string"
+        }
+      },
+      {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
       }
     ],
     "body": null,
@@ -12238,6 +12261,11 @@ export const schemas = {
               "additionalProperties": false
             },
             "maxItems": 20
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
           }
         },
         "required": [
@@ -12284,17 +12312,31 @@ export const schemas = {
                 "createdAt": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "revision": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,18}$"
+                },
+                "canWithdraw": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "id",
                 "kind",
                 "state",
-                "createdAt"
+                "createdAt",
+                "revision",
+                "canWithdraw"
               ],
               "additionalProperties": false
             },
             "maxItems": 20
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
           }
         },
         "required": [
@@ -12347,6 +12389,11 @@ export const schemas = {
               "additionalProperties": false
             },
             "maxItems": 20
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
           }
         },
         "required": [
@@ -13632,6 +13679,12 @@ export const schemas = {
         "type": "string",
         "format": "uuid",
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "recordState": {
+        "enum": [
+          "archived"
+        ],
+        "type": "string"
       }
     },
     "required": [

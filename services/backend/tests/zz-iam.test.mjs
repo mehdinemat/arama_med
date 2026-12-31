@@ -73,7 +73,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     assert.equal((await q("SELECT count(*)::int n FROM permission_grant WHERE membership_id=$1 AND action_id IN ('service.read','service.manage','practitioner.profile.read','practitioner.profile.update')",[oldMember])).rows[0].n,4)
     assert(catalogResult.some(r=>r.migrationName==='012_iam_review_team'&&r.status==='Success'))
     assert(catalogResult.some(r=>r.migrationName==='013_catalog'&&r.status==='Success'))
-    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success'],['018_care_core','Success'],['019_com_core','Success'],['020_fin_core','Success'],['021_ops_core','Success'],['022_client_discovery','Success'],['023_checkout','Success'],['024_command_recovery','Success'],['025_finance_receipt_projection','Success'],['026_admin_command_recovery','Success'],['027_calendar_membership_attachment_recovery','Success'],['028_catalog_note_discovery','Success'],['029_provider_series_discovery','Success'],['030_patient_access_workflow','Success'],['031_patient_record_lifecycle','Success'],['032_onboarding_authority_archive_history','Success']])
+    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success'],['018_care_core','Success'],['019_com_core','Success'],['020_fin_core','Success'],['021_ops_core','Success'],['022_client_discovery','Success'],['023_checkout','Success'],['024_command_recovery','Success'],['025_finance_receipt_projection','Success'],['026_admin_command_recovery','Success'],['027_calendar_membership_attachment_recovery','Success'],['028_catalog_note_discovery','Success'],['029_provider_series_discovery','Success'],['030_patient_access_workflow','Success'],['031_patient_record_lifecycle','Success'],['032_onboarding_authority_archive_history','Success'],['033_archived_obligations_and_settings','Success']])
     assert.equal((await q("SELECT convalidated FROM pg_constraint WHERE conname='contact_envelope_v1'")).rows[0].convalidated,true)
     assert.equal((await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:migrationUrl})).length,0)
     assert.equal((await q("SELECT count(*)::int n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='arama' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].n,91)
@@ -310,14 +310,21 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert.equal(membersAdmin.status,200,JSON.stringify(membersAdmin.body));assert.equal(membersAdmin.body.items.length,1);assert(membersAdmin.body.nextCursor)
       const after=await req('GET','/workspaces/'+clinic+'/memberships?limit=2&cursor='+membersAdmin.body.nextCursor,{token:managerToken.accessToken,context:manager.context})
       assert.equal(after.status,200);assert.equal(after.body.items.length,2)
-      const newSite=await req('POST','/workspaces/'+practice.id+'/sites',{token,context:privateContext,key:randomUUID(),payload:{name:'Second synthetic site',timezone:'Asia/Tehran',locationType:'online'}})
+      const siteKey=randomUUID(),newSite=await req('POST','/workspaces/'+practice.id+'/sites',{token,context:privateContext,key:siteKey,payload:{name:'Second synthetic site',timezone:'Asia/Tehran',locationType:'online'}})
       assert.equal(newSite.status,200,JSON.stringify(newSite.body))
-      const renameSite=await req('PATCH','/sites/'+newSite.body.id,{token,context:privateContext,key:randomUUID(),revision:'1',payload:{name:'Renamed synthetic site'}})
+      const renameSiteKey=randomUUID(),renameSite=await req('PATCH','/sites/'+newSite.body.id,{token,context:privateContext,key:renameSiteKey,revision:'1',payload:{name:'Renamed synthetic site'}})
       assert.equal(renameSite.status,200,JSON.stringify(renameSite.body))
-      const renameWorkspace=await req('PATCH','/workspaces/'+practice.id,{token,context:privateContext,key:randomUUID(),revision:'1',payload:{name:'Renamed practice'}})
+      const workspaceKey=randomUUID(),renameWorkspace=await req('PATCH','/workspaces/'+practice.id,{token,context:privateContext,key:workspaceKey,revision:'1',payload:{name:'Renamed practice'}})
       assert.equal(renameWorkspace.status,200,JSON.stringify(renameWorkspace.body));assert.equal(renameWorkspace.body.revision,'2')
 
-      assert.equal((await req('PATCH','/me',{token,key:randomUUID(),revision:'1',payload:{displayName:'Synthetic renamed'}})).status,200)
+      for(const [commandKind,clientKey] of [['createSite',siteKey],['updateSite',renameSiteKey],['updateWorkspace',workspaceKey]]){
+        const recovered=await req('POST','/operations/recovery',{token,context:privateContext,payload:{commandKind,clientKey}})
+        assert.equal(recovered.status,200,JSON.stringify(recovered.body));assert.equal(recovered.body.state,'committed')
+        assert.equal((await req('POST','/operations/recovery',{token,context:clinician.context,payload:{commandKind,clientKey}})).status,404)
+      }
+      const accountKey=randomUUID()
+      assert.equal((await req('PATCH','/me',{token,key:accountKey,revision:'1',payload:{displayName:'Synthetic renamed'}})).status,200)
+      assert.equal((await req('POST','/me/operations/recovery',{token,payload:{commandKind:'updateMe',clientKey:accountKey}})).body.state,'committed')
     })
     await t.test('record CRUD private/clinic isolation, no subject IDs, idempotency and revision',async()=>{
       const token=therapist.accessToken,context=privateContext,key=randomUUID(),payload={displayName:'Synthetic private child',reportedAgeMonths:72,ageAsOf:'2026-12-28'}
@@ -1206,7 +1213,9 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       assert.equal((await q('SELECT count(*)::int n FROM exercise_favorite WHERE exercise_id=$1',[ex.id])).rows[0].n,1)
       assert.equal(ok(await get('/exercises')).items.find(x=>x.id===ex.id).favorite,true)
       const goal=ok(await write('/cases/'+newCase.id+'/goals',{title:'Synthetic goal',target:'Synthetic target'}))
-      const assessed=ok(await write('/goals/'+goal.id+'/assessments',{stage:'baseline',observation:'Synthetic observation',assessedAt:new Date().toISOString()},goal.revision))
+      const assessmentKey=randomUUID()
+      const assessed=ok(await req('POST','/goals/'+goal.id+'/assessments',{...actor,key:assessmentKey,revision:goal.revision,payload:{stage:'baseline',observation:'Synthetic observation',assessedAt:new Date().toISOString()}}))
+      assert.equal(ok(await req('POST','/operations/recovery',{...actor,payload:{commandKind:'careGoalAssess',clientKey:assessmentKey}})).state,'committed')
       assert.equal(assessed.stage,'baseline')
       assert.equal(ok(await write('/goals/'+goal.id,{state:'achieved'},assessed.revision,actor,'PATCH')).state,'achieved')
       const recipient=careGId=await seed('Synthetic care caregiver','fixture-care-g')
@@ -2014,21 +2023,30 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       const ok=x=>{assert.equal(x.status,200,JSON.stringify(x.body));return x.body}
       assert.equal((await get(record.id,managerActor)).status,404)
       assert.equal((await get(newRecord.id,privateActor)).status,404)
-      const clinicImpact=ok(await get(newRecord.id,managerActor))
+      let clinicImpact=ok(await get(newRecord.id,managerActor))
       assert.equal(clinicImpact.state,'active');assert(clinicImpact.openAppointments+clinicImpact.pendingRequests+clinicImpact.openPlans+clinicImpact.unsettledCharges>0)
       // The clinic owner can archive with existing obligations as well; neither rows nor their revisions change.
       const clinicCommitments=async()=>({appointments:(await q('SELECT id,state,revision FROM appointment WHERE record_id=$1 ORDER BY id',[newRecord.id])).rows,
         requests:(await q('SELECT id,state,revision FROM booking_request WHERE record_id=$1 ORDER BY id',[newRecord.id])).rows,
         charges:(await q('SELECT v.id,v.state,v.revision FROM visit_charge v JOIN appointment a ON a.id=v.appointment_id WHERE a.record_id=$1 ORDER BY v.id',[newRecord.id])).rows})
-      const clinicBefore=await clinicCommitments()
       const subject=(await q('SELECT subject_id FROM patient_record WHERE id=$1',[newRecord.id])).rows[0].subject_id
       const archivedActors=[]
-      for(const [account,kind,role,token,actions] of [[careSelfId,'self','P',careSelfToken,['patient.identity.read','schedule.agenda.read','booking_request.read','plan.published.read']],[careGId,'caregiver','G',careGToken,['patient.identity.read']]]){
+      for(const [account,kind,role,token,actions] of [[careSelfId,'self','P',careSelfToken,['patient.identity.read','schedule.agenda.read','booking_request.read','booking_request.withdraw','plan.published.read']],[careGId,'caregiver','G',careGToken,['patient.identity.read']]]){
         const grant=await ins("INSERT INTO patient_access_grant(account_id,subject_id,kind,evidence_ref) VALUES($1,$2,$3,'synthetic archive read test')",[account,subject,kind])
         for(const action of actions)await q('INSERT INTO patient_grant_scope(workspace_id,grant_id,subject_id,record_id,action_id) VALUES($1,$2,$3,$4,$5)',[newClinic,grant,subject,newRecord.id,action])
         const context=await ins('INSERT INTO actor_context(account_id,role,workspace_id,record_id,patient_grant_id) VALUES($1,$2,$3,$4,$5)',[account,role,newClinic,newRecord.id,grant])
         archivedActors.push({actor:{token,context},role,grant})
       }
+      const pActor=archivedActors[0].actor,gActor=archivedActors[1].actor
+      // Only exact prior requests may be resolved after archive. Two unused service fixtures
+      // avoid conflicting with earlier schedule tests; history is intentionally >20.
+      const unused=[]
+      for(const suffix of ['A','B'])unused.push(ok(await req('POST','/sites/'+newSite+'/services',{...managerActor,key:randomUUID(),payload:{name:'Synthetic archive service '+suffix,category:'OT',modality:'in_person',durationsMinutes:[45]}})).id)
+      const makeReq=(actor,account,service,state='pending')=>ins("INSERT INTO booking_request(workspace_id,site_id,record_id,service_id,initiator_id,initiator_context_id,kind,state,desired_windows,expires_at,reason) VALUES($1,$2,$3,$4,$5,$6,'new',$7,'[]',now()+interval '1 day','patient_request')",[newClinic,newSite,newRecord.id,service,account,actor.context,state])
+      const ownRequest=await makeReq(pActor,careSelfId,unused[0]),otherRequest=await makeReq(gActor,careGId,unused[1])
+      for(let j=0;j<21;j++)await makeReq(pActor,careSelfId,unused[0],'withdrawn')
+      clinicImpact=ok(await get(newRecord.id,managerActor))
+      const clinicBefore=await clinicCommitments()
       assert.equal(ok(await change(newRecord.id,managerActor,clinicImpact)).state,'archived')
       const archivePath='/records/'+newRecord.id+'/archived-history'
       for(const {actor,role} of archivedActors){
@@ -2042,6 +2060,29 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
       }
       assert.equal((await req('GET',archivePath,managerActor)).status,404)
       assert.deepEqual(await clinicCommitments(),clinicBefore)
+      const priorAppointment=clinicBefore.appointments[0];assert(priorAppointment)
+      assert.equal((await req('POST','/appointments/'+priorAppointment.id+'/reschedule',{...managerActor,key:randomUUID(),revision:String(priorAppointment.revision),payload:{scope:'one',slot:{localDate:'2027-01-03',localTime:'10:00',timezone:'Asia/Tehran',startsAt:'2027-01-03T06:30:00Z',durationMinutes:45}}})).status,404)
+      const first=ok(await req('GET',archivePath,pActor)).requests
+      assert.equal(first.total,22);assert.equal(first.items.length,20);assert(first.nextCursor)
+      const secondPage=ok(await req('GET',archivePath+'?section=requests&cursor='+first.nextCursor,pActor)).requests
+      assert.equal(secondPage.total,22);assert.equal(secondPage.items.length,2)
+      const ids=[...first.items,...secondPage.items].map(x=>x.id);assert.equal(new Set(ids).size,22);assert(ids.includes(ownRequest));assert(!ids.includes(otherRequest))
+      assert.equal((await req('GET',archivePath+'?section=requests&cursor='+otherRequest,pActor)).status,404)
+      assert.equal((await req('GET',archivePath+'?section=requests&cursor='+first.nextCursor,gActor)).status,404)
+      assert.equal((await req('GET','/booking-requests/'+otherRequest,pActor)).status,404)
+      assert.equal((await req('POST','/booking-requests/'+otherRequest+'/withdraw',{...pActor,key:randomUUID(),revision:'1',payload:{}})).status,404)
+      assert.equal((await req('POST','/booking-requests/'+otherRequest+'/withdraw',{...gActor,key:randomUUID(),revision:'1',payload:{}})).status,404)
+      assert.equal(ok(await req('GET','/booking-requests/'+ownRequest,pActor)).recordState,'archived')
+      assert.equal((await req('POST','/booking-requests/'+ownRequest+'/decide',{...managerActor,key:randomUUID(),revision:'1',payload:{decision:'approve'}})).status,409)
+      assert.equal((await req('POST','/booking-requests/'+ownRequest+'/withdraw',{...pActor,key:randomUUID(),revision:'2',payload:{}})).status,412)
+      const withdrawKey=randomUUID()
+      const withdrawBody={...pActor,key:withdrawKey,revision:'1',payload:{}}
+      assert.equal(ok(await req('POST','/booking-requests/'+ownRequest+'/withdraw',withdrawBody)).state,'withdrawn')
+      assert.equal(ok(await req('POST','/booking-requests/'+ownRequest+'/withdraw',withdrawBody)).state,'withdrawn')
+      assert.equal(ok(await req('POST','/operations/recovery',{...pActor,payload:{commandKind:'schRequestWithdraw',clientKey:withdrawKey}})).state,'committed')
+      assert.equal(ok(await req('POST','/booking-requests/'+otherRequest+'/decide',{...managerActor,key:randomUUID(),revision:'1',payload:{decision:'reject',reason:'other'}})).state,'rejected')
+      const afterResolve=await clinicCommitments()
+      assert.deepEqual(afterResolve.appointments,clinicBefore.appointments);assert.deepEqual(afterResolve.charges,clinicBefore.charges)
       assert.equal(ok(await change(newRecord.id,managerActor,ok(await get(newRecord.id,managerActor)))).state,'active')
       for(const {actor,grant} of archivedActors){
         assert.equal((await req('GET',archivePath,actor)).status,404)
@@ -2049,7 +2090,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
         await q('UPDATE patient_access_grant SET revoked_at=now() WHERE id=$1',[grant])
         assert(!ok(await req('GET','/me/contexts',{token:actor.token})).items.some(x=>x.id===actor.context))
       }
-      assert.deepEqual(await clinicCommitments(),clinicBefore)
+      assert.deepEqual(await clinicCommitments(),afterResolve)
       // Earlier fixture linked clinicRecord to a second branch; a branch-only context cannot preview a whole-record mutation.
       const branchActor={token:managerToken.accessToken,context:manager.context}
       assert.equal((await get(clinicRecord.id,branchActor)).status,404)

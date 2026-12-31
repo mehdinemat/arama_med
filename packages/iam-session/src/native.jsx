@@ -15,7 +15,7 @@ function NativeScreen({options}){
   const [c,s]=useIam(options);const f=useFields();const domainFields=useDomainFields(scopeKey(s))
   const nav=useWorkflow(s);const press=a=>{a.press();if(a.page)nav.select(a.page)}
   useEffect(()=>{if(options.kind!=='native')return;const sub=AppState.addEventListener('change',next=>{if(next==='active'){if(c.snapshot().connectionLost)void c.reconnect();else void c.revalidate()}});return()=>sub.remove()},[c,options.kind])
-  useEffect(()=>{if(s.phase!=='connected'){f.setInviteToken('');f.setInviteId('');f.setName('');f.setOnboardingId('')}},[s.phase])
+  useEffect(()=>{if(s.phase!=='connected'){f.setInviteToken('');f.setInviteId('');f.setName('');f.setOnboardingId('');f.setAccountEdit(null)}},[s.phase])
   return <ScrollView style={styles.root} contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
     <Text style={styles.brand}>آراما · {roleNames[options.role]}</Text><Text style={styles.text}>اتصال محلی آزمایشی · بدون داده واقعی</Text>
     {s.busy||s.phase==='boot'?<ActivityIndicator color="#196b60" accessibilityLabel="در حال بررسی نشست"/>:null}

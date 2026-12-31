@@ -93,6 +93,7 @@ try{
       else if(path.endsWith('/memberships/'+member.id+'/authority')){assert.equal(role,'M');value={id:member.id,siteId:site.id,revision:'3',roles:['T'],effectiveActionIds:['workspace.read'],actions:[{actionId:'schedule.shift.change',scope:'none',canGrant:true,canRevoke:false}]}}
       else if(path.endsWith('/memberships/'+member.id+'/permissions')){assert.equal(role,'M');assert.equal(r.request().headers()['if-match'],'"3"');assert.deepEqual(r.request().postDataJSON(),{siteIds:[site.id],reason:'Synthetic reason',grantActionIds:['schedule.shift.change']});adminMutations++;value={...member,revision:'4'}}
       else if(path.endsWith('/sites')){assert.notEqual(role,'P');value={items:[site]}}
+      else if(path.endsWith('/sites/'+site.id)&&r.request().method()==='PATCH'){assert.equal(role,'M');assert.equal(r.request().headers()['if-match'],'"1"');assert.deepEqual(r.request().postDataJSON(),{name:'Synthetic renamed browser branch'});adminMutations++;value={...site,name:'Synthetic renamed browser branch',revision:'2'}}
       else if(path.endsWith('/records/'+id(9)+'/access-invitations')){
         assert.equal(role,'M')
         if(r.request().method()==='GET')value={items:patientInviteSent?[{...accessInvite,kind:'caregiver',actionIds:['patient.identity.read'],canRevoke:true}]:[]}
@@ -118,7 +119,7 @@ try{
         assert.notEqual(role,'P');assert.equal(r.request().headers()['x-context-id'],id(3));assert.equal(r.request().headers()['if-match'],'"2"');assert(r.request().headers()['idempotency-key'])
         mutations++;value={...appointment,...(path.endsWith('/arrival')?{arrivalAt:'2027-01-03T09:05:00+03:30'}:{state:'confirmed'}),revision:'3'}
       }
-      else if(path==='/v1/workspaces/'+id(10))value={id:id(10),revision:'1',kind:'private_practice',name:'Synthetic private workspace'}
+      else if(path==='/v1/workspaces/'+id(10))value={id:id(10),revision:'1',kind:clinic?'clinic':'private_practice',name:clinic?'Synthetic clinic':'Synthetic private workspace'}
       else if(path.endsWith('/checkout')){
         assert.equal(r.request().headers()['x-context-id'],id(3))
         value={charge:{id:id(30),appointmentId:id(8),revision:'1',state:'assessed',currencyCode:'IRR',reviewRequired:false,assessedMinor:'100000',netReceivedMinor:'0',balanceMinor:'100000'},ownerKind:clinic?'clinic':'private_practice',payeeName:clinic?'Synthetic clinic':'Synthetic practice',mode:'full',depositMinor:'0',onlineDueMinor:'100000',onlineEnabled:role==='P',synthetic:true}
@@ -395,6 +396,13 @@ try{
       await page.getByRole('button',{name:'مرور لغو دسترسی',exact:true}).click()
       await page.getByRole('button',{name:'تأیید و ثبت',exact:true}).click()
       await page.getByText(/دسترسی آزمایشی لغو شد/).waitFor();assert.equal(accessMutations,5)
+      await page.getByRole('button',{name:'مراجعان و شعبه',exact:true}).click()
+      await page.getByRole('button',{name:'دریافت تنظیمات محیط کاری',exact:true}).click()
+      await page.getByLabel('نام جدید شعبه',{exact:true}).fill('Synthetic renamed browser branch')
+      await page.getByRole('button',{name:'مرور تغییر نام شعبه',exact:true}).click()
+      await page.getByText('مرور تنظیمات (هنوز ثبت نشده)',{exact:true}).waitFor();assert.equal(adminMutations,3)
+      await page.getByRole('button',{name:'تأیید و ثبت تنظیمات',exact:true}).click()
+      await page.getByText('نام شعبه ثبت شد؛ تنظیمات را دوباره دریافت کنید.',{exact:true}).waitFor();assert.equal(adminMutations,4)
     }else if(role==='R'){
       await page.getByRole('button',{name:'نوبت‌ها',exact:true}).click()
       await page.getByRole('button',{name:'دریافت تقویم',exact:true}).click()

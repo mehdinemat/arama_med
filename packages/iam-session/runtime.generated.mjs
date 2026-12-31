@@ -11089,6 +11089,29 @@ var routes = {
           format: "uuid",
           pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
+      },
+      {
+        name: "section",
+        in: "query",
+        required: !1,
+        schema: {
+          enum: [
+            "appointments",
+            "requests",
+            "plans"
+          ],
+          type: "string"
+        }
+      },
+      {
+        name: "cursor",
+        in: "query",
+        required: !1,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
       }
     ],
     body: null,
@@ -12242,6 +12265,11 @@ var routes = {
               additionalProperties: !1
             },
             maxItems: 20
+          },
+          nextCursor: {
+            type: "string",
+            format: "uuid",
+            pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
           }
         },
         required: [
@@ -12288,17 +12316,31 @@ var routes = {
                 createdAt: {
                   type: "string",
                   format: "date-time"
+                },
+                revision: {
+                  type: "string",
+                  pattern: "^[1-9][0-9]{0,18}$"
+                },
+                canWithdraw: {
+                  type: "boolean"
                 }
               },
               required: [
                 "id",
                 "kind",
                 "state",
-                "createdAt"
+                "createdAt",
+                "revision",
+                "canWithdraw"
               ],
               additionalProperties: !1
             },
             maxItems: 20
+          },
+          nextCursor: {
+            type: "string",
+            format: "uuid",
+            pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
           }
         },
         required: [
@@ -12351,6 +12393,11 @@ var routes = {
               additionalProperties: !1
             },
             maxItems: 20
+          },
+          nextCursor: {
+            type: "string",
+            format: "uuid",
+            pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
           }
         },
         required: [
@@ -13636,6 +13683,12 @@ var routes = {
         type: "string",
         format: "uuid",
         pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      recordState: {
+        enum: [
+          "archived"
+        ],
+        type: "string"
       }
     },
     required: [
@@ -16524,7 +16577,7 @@ function slotFrom(window, preview) {
 async function readDomain(api, c, d, i, guard = () => {
 }) {
   let contextId = c.id;
-  switch (permit(c.role === "O" ? ["onboardingQueue", "onboardingDecisionReview", "adminReviewCancel"].includes(i.kind) : c.recordState === "archived" ? i.kind === "archivedHistory" : patient(c) || finance(c)), d = { ...d, adminReview: void 0, ...["noteShareOptions", "noteShareReview", "shareRevokeReview", "adminReviewCancel"].includes(i.kind) ? {} : { shareOptions: void 0 }, ...i.kind !== "adminReviewCancel" && !i.kind.startsWith("asset") && i.kind !== "attachmentList" ? { attachments: void 0 } : {} }, (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind !== "movementReview" && i.kind !== "movementReviewCancel" && (d = { ...d, movementReview: void 0 }), i.kind !== "cashDayReceipts" && (d = { ...d, dayReceiptView: void 0 }), i.kind) {
+  switch (permit(c.role === "O" ? ["onboardingQueue", "onboardingDecisionReview", "adminReviewCancel"].includes(i.kind) : c.recordState === "archived" ? ["archivedHistory", "archivedWithdrawReview", "adminReviewCancel"].includes(i.kind) : patient(c) || finance(c)), d = { ...d, adminReview: void 0, ...["noteShareOptions", "noteShareReview", "shareRevokeReview", "adminReviewCancel"].includes(i.kind) ? {} : { shareOptions: void 0 }, ...i.kind !== "adminReviewCancel" && !i.kind.startsWith("asset") && i.kind !== "attachmentList" ? { attachments: void 0 } : {} }, (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind !== "movementReview" && i.kind !== "movementReviewCancel" && (d = { ...d, movementReview: void 0 }), i.kind !== "cashDayReceipts" && (d = { ...d, dayReceiptView: void 0 }), i.kind) {
     case "onboardingQueue": {
       permit(c.role === "O");
       let review = await pages((q) => (guard(), api.call("onboardingQueue", { contextId, query: q })));
@@ -16537,9 +16590,56 @@ async function readDomain(api, c, d, i, guard = () => {
     }
     case "archivedHistory": {
       permit(patient(c) && c.recordState === "archived");
-      let id = need(c.recordId), archiveHistory = await api.call("archivedHistory", { contextId, id });
-      if (guard(), archiveHistory.record.id !== id || archiveHistory.record.state !== "archived" || !archiveHistory.readOnly || c.role === "G" && archiveHistory.unsettledCharges !== void 0) throw new ApiError("invalid_response");
+      let id = need(c.recordId), previous = d.archiveHistory, section = i.section, query = section ? { section, cursor: need(previous?.[section]?.nextCursor) } : void 0, archiveHistory = await api.call("archivedHistory", { contextId, id, ...query ? { query } : {} });
+      if (guard(), archiveHistory.record.id !== id || archiveHistory.record.state !== "archived" || !archiveHistory.readOnly || c.role === "G" && archiveHistory.unsettledCharges !== void 0 || section && !archiveHistory[section]) throw new ApiError("invalid_response");
       return { archiveHistory };
+    }
+    case "archivedWithdrawReview": {
+      permit(patient(c) && c.recordState === "archived");
+      let item = checked(d.archiveHistory?.requests?.items, i.id);
+      permit(item.state === "pending" && item.canWithdraw);
+      let fresh = await api.call("bookingRequest", { contextId, id: item.id });
+      return guard(), permit(fresh.id === item.id && fresh.recordId === c.recordId && fresh.recordState === "archived" && fresh.revision === item.revision && fresh.state === "pending" && !fresh.isDue), { ...d, adminReview: { kind: "archivedWithdrawal", id: item.id, revision: item.revision, requestKind: item.kind } };
+    }
+    case "workspaceSettings": {
+      permit(c.role === "M" || c.role === "T");
+      let workspaceSettings = await api.call("workspace", { contextId, id: need(c.workspaceId) });
+      guard(), permit(workspaceSettings.id === c.workspaceId && (c.role === "M" || workspaceSettings.kind === "private_practice"));
+      let sites = await pages((q) => (guard(), api.call("sites", { contextId, id: workspaceSettings.id, query: q })));
+      return guard(), { ...d, workspaceSettings, sites, workspaceKind: workspaceSettings.kind };
+    }
+    case "workspaceRenameReview":
+    case "siteCreateReview":
+    case "siteRenameReview": {
+      let workspace = need(d.workspaceSettings);
+      permit(workspace.id === c.workspaceId && (c.role === "M" || c.role === "T" && workspace.kind === "private_practice"));
+      let name = i.name.trim();
+      if (permit(name.length > 0 && name.length <= 200), i.kind === "workspaceRenameReview") {
+        permit(!c.siteId && name !== workspace.name);
+        let current = await api.call("workspace", { contextId, id: workspace.id });
+        return guard(), permit(current.id === workspace.id && current.revision === workspace.revision), { ...d, adminReview: { kind: "workspaceRename", id: workspace.id, revision: workspace.revision, name } };
+      }
+      if (i.kind === "siteCreateReview") {
+        permit(!c.siteId && ["physical", "online"].includes(i.locationType));
+        let timezone = i.timezone.trim();
+        try {
+          new Intl.DateTimeFormat("en", { timeZone: timezone });
+        } catch {
+          throw new ApiError("invalid_input");
+        }
+        return permit(timezone.length > 0 && timezone.length <= 100), { ...d, adminReview: { kind: "siteCreate", workspaceId: workspace.id, body: { name, timezone, locationType: i.locationType } } };
+      }
+      let site = checked(d.sites, i.id);
+      permit(name !== site.name && (!c.siteId || site.id === c.siteId));
+      let fresh = await pages((q) => (guard(), api.call("sites", { contextId, id: workspace.id, query: q })));
+      return guard(), permit(checked(fresh, site.id).revision === site.revision), { ...d, sites: fresh, adminReview: { kind: "siteRename", id: site.id, revision: site.revision, name } };
+    }
+    case "goalAssessReview": {
+      permit(therapist(c) && d.record?.state !== "archived");
+      let goal = checked(d.goals, i.id);
+      permit(goal.state === "active");
+      let stage = i.stage.trim(), observation = i.observation.trim();
+      return permit(stage.length > 0 && stage.length <= 200 && observation.length > 0 && observation.length <= 4e3), { ...d, adminReview: { kind: "goalAssess", id: goal.id, revision: goal.revision, title: goal.title, body: { stage, observation, assessedAt: (/* @__PURE__ */ new Date()).toISOString() } } };
     }
     case "recordLifecycleReview": {
       permit(staff(c));
@@ -17041,7 +17141,7 @@ async function readDomain(api, c, d, i, guard = () => {
         site = a.site, recordId2 = a.recordId, serviceId = a.service.id, practitionerId = a.practitioner.id, targetId = a.id, targetRevision = a.revision, permit((Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 6e4 === duration);
       } else {
         let r = checked(d.requests, need(i.targetId));
-        if (permit(r.state === "pending" && !r.isDue && r.kind !== "cancel"), site = checked(d.sites, r.siteId), recordId2 = r.recordId, serviceId = need(r.serviceId), targetId = r.id, targetRevision = r.revision, r.kind === "reschedule") {
+        if (permit(r.state === "pending" && !r.isDue && r.kind !== "cancel" && r.recordState !== "archived"), site = checked(d.sites, r.siteId), recordId2 = r.recordId, serviceId = need(r.serviceId), targetId = r.id, targetRevision = r.revision, r.kind === "reschedule") {
           let a = checked(d.agenda, need(r.appointmentId));
           practitionerId = a.practitioner.id, permit((Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 6e4 === duration);
         } else
@@ -17164,7 +17264,50 @@ async function readDomain(api, c, d, i, guard = () => {
 }
 function prepareDomain(c, d, i) {
   let contextId = c.id, done = (patch, receipt) => ({ ...d, adminReview: void 0, memberAuthority: void 0, onboardingReviews: void 0, recordInvitations: void 0, accessReviews: void 0, shareOptions: void 0, attachments: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
-  switch (permit(c.role === "O" ? i.kind === "onboardingDecisionReviewed" : c.recordState !== "archived" && (patient(c) || finance(c))), i.kind) {
+  switch (permit(c.role === "O" ? i.kind === "onboardingDecisionReviewed" : c.recordState === "archived" ? i.kind === "archivedWithdrawalReviewed" : patient(c) || finance(c)), i.kind) {
+    case "archivedWithdrawalReviewed": {
+      permit(patient(c) && c.recordState === "archived");
+      let review = need(d.adminReview);
+      if (permit(review.kind === "archivedWithdrawal"), review.kind !== "archivedWithdrawal") throw new ApiError("invalid_input");
+      let item = checked(d.archiveHistory?.requests?.items, review.id);
+      return permit(item.canWithdraw && item.state === "pending" && item.revision === review.revision), async (api, key) => {
+        let res = await api.call("withdrawBooking", { contextId, id: item.id, revision: item.revision, idempotencyKey: key, body: {} });
+        return (res.id !== item.id || res.recordId !== c.recordId || !["withdrawn", "expired"].includes(res.state)) && unknownResponse(), { receipt: "وضعیت درخواست قبلی در سرور ثبت شد؛ سوابق را دوباره دریافت کنید." };
+      };
+    }
+    case "workspaceRenameReviewed":
+    case "siteCreateReviewed":
+    case "siteRenameReviewed": {
+      let workspace = need(d.workspaceSettings), review = need(d.adminReview);
+      if (permit(workspace.id === c.workspaceId && (c.role === "M" || c.role === "T" && workspace.kind === "private_practice")), i.kind === "workspaceRenameReviewed" && review.kind === "workspaceRename")
+        return permit(!c.siteId && review.id === workspace.id && review.revision === workspace.revision), async (api, key) => {
+          let result = await api.call("updateWorkspace", { contextId, id: review.id, revision: review.revision, idempotencyKey: key, body: { name: review.name } });
+          return (result.id !== review.id || result.name !== review.name) && unknownResponse(), done({ workspaceSettings: void 0, sites: void 0, site: void 0 }, "نام محیط کاری ثبت شد؛ تنظیمات را دوباره دریافت کنید.");
+        };
+      if (i.kind === "siteCreateReviewed" && review.kind === "siteCreate")
+        return permit(!c.siteId && review.workspaceId === workspace.id), async (api, key) => {
+          let result = await api.call("createSite", { contextId, id: workspace.id, idempotencyKey: key, body: review.body });
+          return (result.name !== review.body.name || result.timezone !== review.body.timezone || result.locationType !== review.body.locationType) && unknownResponse(), done({ workspaceSettings: void 0, sites: void 0, site: void 0 }, "شعبه ثبت شد؛ تنظیمات را دوباره دریافت کنید.");
+        };
+      if (i.kind === "siteRenameReviewed" && review.kind === "siteRename") {
+        let site = checked(d.sites, review.id);
+        return permit(site.revision === review.revision && (!c.siteId || site.id === c.siteId)), async (api, key) => {
+          let result = await api.call("updateSite", { contextId, id: site.id, revision: site.revision, idempotencyKey: key, body: { name: review.name } });
+          return (result.id !== site.id || result.name !== review.name || result.timezone !== site.timezone || result.locationType !== site.locationType) && unknownResponse(), done({ workspaceSettings: void 0, sites: void 0, site: void 0 }, "نام شعبه ثبت شد؛ تنظیمات را دوباره دریافت کنید.");
+        };
+      }
+      throw new ApiError("invalid_input");
+    }
+    case "goalAssessReviewed": {
+      permit(therapist(c) && d.record?.state !== "archived");
+      let review = need(d.adminReview);
+      if (review.kind !== "goalAssess") throw new ApiError("invalid_input");
+      let goal = checked(d.goals, review.id);
+      return permit(goal.state === "active" && goal.revision === review.revision), async (api, key) => {
+        let result = await api.call("goalAssess", { contextId, id: goal.id, revision: goal.revision, idempotencyKey: key, body: review.body });
+        return (result.id !== goal.id || result.stage !== review.body.stage) && unknownResponse(), done({ goals: void 0 }, "ارزیابی هدف ثبت شد؛ فهرست را تازه کنید.");
+      };
+    }
     case "onboardingDecisionReviewed": {
       permit(c.role === "O");
       let review = need(d.adminReview);
@@ -17512,7 +17655,7 @@ function prepareDomain(c, d, i) {
         else if (i.kind === "reschedule") await api.call("scheduleReschedule", { contextId, id: need(p.targetId), revision: need(p.targetRevision), idempotencyKey: key, body: { slot, scope: "one" } });
         else {
           let r = checked(d.requests, need(p.targetId));
-          await api.call("decideBooking", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: { decision: "approve", slot, ...r.kind === "new" ? { practitionerId: p.practitionerId } : {} } });
+          permit(r.recordState !== "archived"), await api.call("decideBooking", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body: { decision: "approve", slot, ...r.kind === "new" ? { practitionerId: p.practitionerId } : {} } });
         }
         return done({ agenda: void 0, requests: void 0 }, "تغییر نوبت توسط سرور تأیید شد؛ تقویم را دوباره دریافت کنید.");
       };
@@ -17546,7 +17689,7 @@ function prepareDomain(c, d, i) {
     case "approveCancel": {
       permit(i.kind === "withdraw" ? patient(c) : staff(c));
       let r = checked(d.requests, i.id);
-      return permit(r.state === "pending" && !r.isDue), i.kind === "approveCancel" && permit(r.kind === "cancel"), async (api, key) => {
+      return permit(r.state === "pending" && !r.isDue), i.kind === "approveCancel" && permit(r.kind === "cancel" && r.recordState !== "archived"), async (api, key) => {
         let opt = { contextId, id: r.id, revision: r.revision, idempotencyKey: key };
         return i.kind === "withdraw" ? await api.call("withdrawBooking", { ...opt, body: {} }) : await api.call("decideBooking", { ...opt, body: i.kind === "reject" ? { decision: "reject", reason: "other" } : { decision: "approve" } }), done({ requests: void 0, agenda: void 0 }, "تصمیم درخواست در سرور ثبت شد.");
       };
@@ -17725,6 +17868,11 @@ function prepareDomain(c, d, i) {
 
 // packages/iam-session/src/recovery.ts
 var commandKinds = {
+  archivedWithdrawalReviewed: "schRequestWithdraw",
+  workspaceRenameReviewed: "updateWorkspace",
+  siteCreateReviewed: "createSite",
+  siteRenameReviewed: "updateSite",
+  goalAssessReviewed: "careGoalAssess",
   onboardingDecisionReviewed: "decideOnboarding",
   recordLifecycleReviewed: "recordLifecycleChange",
   patientAccessInviteReviewed: "invitePatient",
@@ -17810,7 +17958,7 @@ var commandKinds = {
   cashClose: "finCashClose",
   endPlan: "carePlanEnd",
   chargeAdjust: "finChargeAdjust"
-}, selfKinds = ["privatePractice", "requestOnboarding", "acceptInvitation"], scopedKinds = new Set(Object.values(commandKinds)), uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+}, selfKinds = ["privatePractice", "requestOnboarding", "acceptInvitation", "updateMe"], scopedKinds = new Set(Object.values(commandKinds)), uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function decodeMarker(raw) {
   if (raw === null) return;
   if (typeof raw != "string" || raw.length > 300) throw Error("Recovery journal invalid");
@@ -18029,6 +18177,14 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
       this.options.kind === "web" && await this.webSession(!1), this.assertConnection(generation);
       let body = { commandKind: marker.kind, clientKey: marker.key }, result = marker.contextId ? await this.client.call("recoverScoped", { contextId: marker.contextId, body }) : await this.client.call("recoverSelf", { body });
       await this.forget(account.id, marker), this.assertConnection(generation), this.set({ domain: void 0, notice: result.state === "committed" ? "سرور ثبت عملیات قبلی را تأیید کرد؛ اطلاعات را دوباره دریافت کنید." : "سرور کلید قبلی را بست؛ عملیات قبلی ثبت نشده و دیگر قابل اجرا نیست. پس از بررسی اطلاعات می‌توانید درخواست تازه بسازید." });
+    }));
+    __publicField(this, "updateAccount", (displayName, revision) => this.exclusive(async () => {
+      let account = this.state.account, name = displayName.trim();
+      if (this.state.phase !== "connected" || !account || account.revision !== revision || !name || name.length > 200 || name === account.displayName) throw new ApiError("invalid_input");
+      await this.command("updateMe", async (key) => {
+        let result = await this.client.call("updateMe", { revision, idempotencyKey: key, body: { displayName: name } });
+        if (result.id !== account.id || result.displayName !== name) throw new ApiError("invalid_response", void 0, void 0, void 0, void 0, !0);
+      });
     }));
     __publicField(this, "privatePractice", (name, timezone) => this.exclusive(async () => {
       this.options.role === "therapist" && await this.command("privatePractice", async (key) => {

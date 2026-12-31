@@ -9,7 +9,7 @@ const toneStyle=t=>t==='danger'?{color:'#fff',background:colors.red}:t==='second
 function WebScreen({options}){
   const [c,s]=useIam(options);const f=useFields();const domainFields=useDomainFields(scopeKey(s))
   const nav=useWorkflow(s);const press=a=>{a.press();if(a.page)nav.select(a.page)}
-  useEffect(()=>{if(s.phase!=='connected'){f.setInviteToken('');f.setInviteId('');f.setName('');f.setOnboardingId('')}},[s.phase])
+  useEffect(()=>{if(s.phase!=='connected'){f.setInviteToken('');f.setInviteId('');f.setName('');f.setOnboardingId('');f.setAccountEdit(null)}},[s.phase])
   return <main dir="rtl" style={palette}><div style={{maxWidth:740,margin:'auto',display:'grid',gap:12}}>
     <h1 style={{margin:0,color:'#196b60'}}>آراما · {roleNames[options.role]}</h1><p style={{margin:0}}>اتصال محلی آزمایشی · بدون داده واقعی</p>
     {s.busy||s.phase==='boot'?<p role="status">در حال بررسی نشست…</p>:null}

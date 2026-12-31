@@ -3314,6 +3314,8 @@ export interface components {
                     state: string;
                     serviceName: string;
                 }[];
+                /** Format: uuid */
+                nextCursor?: string;
             };
             requests?: {
                 total: number;
@@ -3326,7 +3328,11 @@ export interface components {
                     state: "pending" | "approved" | "rejected" | "withdrawn" | "expired";
                     /** Format: date-time */
                     createdAt: string;
+                    revision: string;
+                    canWithdraw: boolean;
                 }[];
+                /** Format: uuid */
+                nextCursor?: string;
             };
             plans?: {
                 total: number;
@@ -3340,6 +3346,8 @@ export interface components {
                     effectiveTo: string;
                     state: string;
                 }[];
+                /** Format: uuid */
+                nextCursor?: string;
             };
             unsettledCharges?: number;
         };
@@ -3686,6 +3694,8 @@ export interface components {
             resultAppointmentId?: string;
             /** Format: uuid */
             serviceId?: string;
+            /** @enum {string} */
+            recordState?: "archived";
         };
         ExpiredCount: {
             expiredCount: number;
@@ -11820,7 +11830,10 @@ export interface operations {
     };
     archivedHistory: {
         parameters: {
-            query?: never;
+            query?: {
+                section?: "appointments" | "requests" | "plans";
+                cursor?: string;
+            };
             header: {
                 "X-Context-Id": string;
             };

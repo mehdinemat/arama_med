@@ -46,6 +46,11 @@ type RecordIdentityFields={birthDate?:string;ageMonths?:number;ageAsOf?:string;c
 type LifecycleReason=CallOptions<'recordLifecycleChange'>['body']['reason']
 type OnboardingQueueItem=Result<'onboardingQueue'>['items'][number]
 type AdminReview=
+ |{kind:'archivedWithdrawal';id:string;revision:string;requestKind:string}
+ |{kind:'workspaceRename';id:string;revision:string;name:string}
+ |{kind:'siteCreate';workspaceId:string;body:CallOptions<'createSite'>['body']}
+ |{kind:'siteRename';id:string;revision:string;name:string}
+ |{kind:'goalAssess';id:string;revision:string;title:string;body:CallOptions<'goalAssess'>['body']}
  |{kind:'onboardingDecision';item:OnboardingQueueItem;reason:string}
  |{kind:'recordLifecycle';impact:Result<'recordLifecyclePreview'>;reason:LifecycleReason}
  |{kind:'patientAccessInvite';recordId:string;body:CallOptions<'invitePatient'>['body']}
@@ -76,7 +81,7 @@ type AdminReview=
  |{kind:'draftEdit';id:string;revision:string;body:PlanBody}
  |{kind:'planRenew';id:string;revision:string;body:PlanBody}
 export type DomainState={
-  recordsArchived?:boolean;onboardingReviews?:OnboardingQueueItem[];memberAuthority?:Result<'membershipAuthority'>;archiveHistory?:Result<'archivedHistory'>;
+  recordsArchived?:boolean;onboardingReviews?:OnboardingQueueItem[];memberAuthority?:Result<'membershipAuthority'>;archiveHistory?:Result<'archivedHistory'>;workspaceSettings?:Result<'workspace'>;
   recordInvitations?:{recordId:string;items:AccessInvitation[]};accessReviews?:AccessReview[];
   profile?:Result<'ownProfile'>;adminServices?:Item<'services'>[];adminService?:Item<'services'>;adminProviders?:Item<'providers'>[];providerCandidates?:Result<'providerCandidates'>['items'];shareOptions?:ShareOptions;sharedNoteCases?:Result<'sharedNoteCases'>['items'];sharedNoteCaseId?:string;adminReview?:AdminReview;exceptions?:Item<'scheduleExceptions'>[];attachments?:AttachmentFlow;lastInvite?:Result<'inviteMembership'>;memberships?:Item<'memberships'>[];booking?:BookingFlow;cashReview?:CashReview;movementReview?:MovementReview;dayReceiptView?:{day:Item<'finCashList'>;items:Item<'finDayReceipts'>[]};checkoutAnchor?:{appointmentId:string;chargeId:string};lastCashReceipt?:Result<'finPayment'>;todayPlans?:Item<'plans'>[];home?:HomeSnapshot;range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
   agenda?:Item<'agenda'>[];requests?:Item<'bookingRequests'>[];services?:Item<'services'>[];service?:Item<'services'>;providers?:Item<'providers'>[];
@@ -91,7 +96,13 @@ export type DomainState={
   progress?:Result<'progress'>;notes?:Item<'notes'>[];receipt?:string;
 }
 export type ReadIntent=
- |{kind:'onboardingQueue'|'archivedHistory'}
+ |{kind:'onboardingQueue'|'workspaceSettings'}
+ |{kind:'archivedHistory';section?:'appointments'|'requests'|'plans'}
+ |{kind:'archivedWithdrawReview';id:string}
+ |{kind:'workspaceRenameReview';name:string}
+ |{kind:'siteCreateReview';name:string;timezone:string;locationType:'physical'|'online'}
+ |{kind:'siteRenameReview';id:string;name:string}
+ |{kind:'goalAssessReview';id:string;stage:string;observation:string}
  |{kind:'onboardingDecisionReview';id:string;reason:string}
  |{kind:'membershipAuthority';id:string;siteId:string}
  |{kind:'recordLifecycleReview';reason:LifecycleReason}
@@ -149,7 +160,7 @@ export type ReadIntent=
  |{kind:'refreshProjection';projectionKey:'agenda'|'notifications'|'conversations'|'finance.charges'|'finance.cash'}
  |{kind:'preview';purpose:'book'|'reschedule'|'approve';practitionerId?:string;targetId?:string;range:DateRange;duration:Duration}
 export type Mutation=
- |{kind:'onboardingDecisionReviewed'}
+ |{kind:'onboardingDecisionReviewed'|'archivedWithdrawalReviewed'|'workspaceRenameReviewed'|'siteCreateReviewed'|'siteRenameReviewed'|'goalAssessReviewed'}
  |{kind:'recordLifecycleReviewed'}
  |{kind:'patientAccessInviteReviewed'|'patientAccessRevokeInviteReviewed'|'identityDecisionReviewed'|'identityGrantReviewed'|'identityRevokeGrantReviewed'}
  |{kind:'profileReviewed'|'serviceCreateReviewed'|'serviceUpdateReviewed'|'providerRevokeReviewed'|'providerAssignReviewed'|'seriesRescheduleReviewed'|'messageAssetReviewed'|'seriesCancelReviewed'|'noteShareReviewed'|'shareRevokeReviewed'}
@@ -303,7 +314,7 @@ function slotFrom(window:Window,preview:Preview):Slot{
 }
 export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadIntent,guard:()=>void=()=>{}):Promise<DomainState>{
  const contextId=c.id
- permit(c.role==='O'?['onboardingQueue','onboardingDecisionReview','adminReviewCancel'].includes(i.kind):c.recordState==='archived'?i.kind==='archivedHistory':patient(c)||finance(c))
+ permit(c.role==='O'?['onboardingQueue','onboardingDecisionReview','adminReviewCancel'].includes(i.kind):c.recordState==='archived'?['archivedHistory','archivedWithdrawReview','adminReviewCancel'].includes(i.kind):patient(c)||finance(c))
  d={...d,adminReview:undefined,...(!['noteShareOptions','noteShareReview','shareRevokeReview','adminReviewCancel'].includes(i.kind)?{shareOptions:undefined}:{}),...(i.kind!=='adminReviewCancel'&&!i.kind.startsWith('asset')&&i.kind!=='attachmentList'?{attachments:undefined}:{})}
  if(!i.kind.startsWith('booking')||i.kind==='bookingOptions')d={...d,booking:undefined}
  if(i.kind!=='cashReview'&&i.kind!=='cashReviewCancel')d={...d,cashReview:undefined}
@@ -319,9 +330,39 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
    return {...d,adminReview:{kind:'onboardingDecision',item,reason:i.reason.trim()}}
   }
   case 'archivedHistory':{
-   permit(patient(c)&&c.recordState==='archived');const id=need(c.recordId),archiveHistory=await api.call('archivedHistory',{contextId,id});guard()
-   if(archiveHistory.record.id!==id||archiveHistory.record.state!=='archived'||!archiveHistory.readOnly||(c.role==='G'&&archiveHistory.unsettledCharges!==undefined))throw new ApiError('invalid_response')
+   permit(patient(c)&&c.recordState==='archived');const id=need(c.recordId),previous=d.archiveHistory
+   const section=i.section,query=section?{section,cursor:need(previous?.[section]?.nextCursor)}:undefined
+   const archiveHistory=await api.call('archivedHistory',{contextId,id,...(query?{query}:{})});guard()
+   if(archiveHistory.record.id!==id||archiveHistory.record.state!=='archived'||!archiveHistory.readOnly||(c.role==='G'&&archiveHistory.unsettledCharges!==undefined)||section&&!archiveHistory[section])throw new ApiError('invalid_response')
+   // Replace the complete projection on every request: do not retain other sections after a grant changes.
    return {archiveHistory}
+  }
+  case 'archivedWithdrawReview':{
+   permit(patient(c)&&c.recordState==='archived');const item=checked(d.archiveHistory?.requests?.items,i.id);permit(item.state==='pending'&&item.canWithdraw)
+   const fresh=await api.call('bookingRequest',{contextId,id:item.id});guard()
+   permit(fresh.id===item.id&&fresh.recordId===c.recordId&&fresh.recordState==='archived'&&fresh.revision===item.revision&&fresh.state==='pending'&&!fresh.isDue)
+   return {...d,adminReview:{kind:'archivedWithdrawal',id:item.id,revision:item.revision,requestKind:item.kind}}
+  }
+  case 'workspaceSettings':{
+   permit(c.role==='M'||c.role==='T');const workspaceSettings=await api.call('workspace',{contextId,id:need(c.workspaceId)});guard()
+   permit(workspaceSettings.id===c.workspaceId&&(c.role==='M'||workspaceSettings.kind==='private_practice'))
+   const sites=await pages(q=>{guard();return api.call('sites',{contextId,id:workspaceSettings.id,query:q})});guard()
+   return {...d,workspaceSettings,sites,workspaceKind:workspaceSettings.kind}
+  }
+  case 'workspaceRenameReview':case 'siteCreateReview':case 'siteRenameReview':{
+   const workspace=need(d.workspaceSettings);permit(workspace.id===c.workspaceId&&(c.role==='M'||c.role==='T'&&workspace.kind==='private_practice'))
+   const name=i.name.trim();permit(name.length>0&&name.length<=200)
+   if(i.kind==='workspaceRenameReview'){permit(!c.siteId&&name!==workspace.name);const current=await api.call('workspace',{contextId,id:workspace.id});guard();permit(current.id===workspace.id&&current.revision===workspace.revision);return {...d,adminReview:{kind:'workspaceRename',id:workspace.id,revision:workspace.revision,name}}}
+   if(i.kind==='siteCreateReview'){permit(!c.siteId&&['physical','online'].includes(i.locationType));const timezone=i.timezone.trim();try{new Intl.DateTimeFormat('en',{timeZone:timezone})}catch{throw new ApiError('invalid_input')};permit(timezone.length>0&&timezone.length<=100);return {...d,adminReview:{kind:'siteCreate',workspaceId:workspace.id,body:{name,timezone,locationType:i.locationType}}}}
+   const site=checked(d.sites,i.id);permit(name!==site.name&&(!c.siteId||site.id===c.siteId))
+   const fresh=await pages(q=>{guard();return api.call('sites',{contextId,id:workspace.id,query:q})});guard()
+   permit(checked(fresh,site.id).revision===site.revision)
+   return {...d,sites:fresh,adminReview:{kind:'siteRename',id:site.id,revision:site.revision,name}}
+  }
+  case 'goalAssessReview':{
+   permit(therapist(c)&&d.record?.state!=='archived');const goal=checked(d.goals,i.id);permit(goal.state==='active')
+   const stage=i.stage.trim(),observation=i.observation.trim();permit(stage.length>0&&stage.length<=200&&observation.length>0&&observation.length<=4000)
+   return {...d,adminReview:{kind:'goalAssess',id:goal.id,revision:goal.revision,title:goal.title,body:{stage,observation,assessedAt:new Date().toISOString()}}}
   }
   case 'recordLifecycleReview':{
    permit(staff(c));const r=need(d.record);permit(['patient_request','administrative','correction','other'].includes(i.reason))
@@ -712,7 +753,7 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
       const a=checked(d.agenda,need(i.targetId));site=a.site;recordId=a.recordId;serviceId=a.service.id;practitionerId=a.practitioner.id;targetId=a.id;targetRevision=a.revision
       permit((Date.parse(a.endsAt)-Date.parse(a.startsAt))/60000===duration)
     }else{
-      const r=checked(d.requests,need(i.targetId));permit(r.state==='pending'&&!r.isDue&&r.kind!=='cancel')
+      const r=checked(d.requests,need(i.targetId));permit(r.state==='pending'&&!r.isDue&&r.kind!=='cancel'&&r.recordState!=='archived')
       site=checked(d.sites,r.siteId);recordId=r.recordId;serviceId=need(r.serviceId);targetId=r.id;targetRevision=r.revision
       if(r.kind==='reschedule'){const a=checked(d.agenda,need(r.appointmentId));practitionerId=a.practitioner.id;permit((Date.parse(a.endsAt)-Date.parse(a.startsAt))/60000===duration)}
       else {const provider=need(d.providers?.find(p=>p.practitionerId===i.practitionerId&&p.serviceId===serviceId&&p.siteId===site.id&&!p.revokedAt));practitionerId=provider.practitionerId;permit(need(d.service).id===serviceId&&need(d.service).durationsMinutes.includes(duration))}
@@ -779,8 +820,27 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
 export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClient,key:string)=>Promise<DomainState>{
  const contextId=c.id
  const done=(patch:Partial<DomainState>,receipt:string):DomainState=>({...d,adminReview:undefined,memberAuthority:undefined,onboardingReviews:undefined,recordInvitations:undefined,accessReviews:undefined,shareOptions:undefined,attachments:undefined,home:undefined,booking:undefined,cashReview:undefined,movementReview:undefined,dayReceiptView:undefined,lastCashReceipt:undefined,preview:undefined,...patch,receipt})
- permit(c.role==='O'?i.kind==='onboardingDecisionReviewed':c.recordState!=='archived'&&(patient(c)||finance(c)))
+ permit(c.role==='O'?i.kind==='onboardingDecisionReviewed':c.recordState==='archived'?i.kind==='archivedWithdrawalReviewed':(patient(c)||finance(c)))
  switch(i.kind){
+  case 'archivedWithdrawalReviewed':{
+   permit(patient(c)&&c.recordState==='archived');const review=need(d.adminReview);permit(review.kind==='archivedWithdrawal')
+   if(review.kind!=='archivedWithdrawal')throw new ApiError('invalid_input')
+   const item=checked(d.archiveHistory?.requests?.items,review.id);permit(item.canWithdraw&&item.state==='pending'&&item.revision===review.revision)
+   return async(api,key)=>{const res=await api.call('withdrawBooking',{contextId,id:item.id,revision:item.revision,idempotencyKey:key,body:{}});if(res.id!==item.id||res.recordId!==c.recordId||!['withdrawn','expired'].includes(res.state))unknownResponse();return {receipt:'وضعیت درخواست قبلی در سرور ثبت شد؛ سوابق را دوباره دریافت کنید.'}}
+  }
+  case 'workspaceRenameReviewed':case 'siteCreateReviewed':case 'siteRenameReviewed':{
+   const workspace=need(d.workspaceSettings),review=need(d.adminReview)
+   permit(workspace.id===c.workspaceId&&(c.role==='M'||c.role==='T'&&workspace.kind==='private_practice'))
+   if(i.kind==='workspaceRenameReviewed'&&review.kind==='workspaceRename'){permit(!c.siteId&&review.id===workspace.id&&review.revision===workspace.revision)
+    return async(api,key)=>{const result=await api.call('updateWorkspace',{contextId,id:review.id,revision:review.revision,idempotencyKey:key,body:{name:review.name}});if(result.id!==review.id||result.name!==review.name)unknownResponse();return done({workspaceSettings:undefined,sites:undefined,site:undefined},'نام محیط کاری ثبت شد؛ تنظیمات را دوباره دریافت کنید.')}}
+   if(i.kind==='siteCreateReviewed'&&review.kind==='siteCreate'){permit(!c.siteId&&review.workspaceId===workspace.id);return async(api,key)=>{const result=await api.call('createSite',{contextId,id:workspace.id,idempotencyKey:key,body:review.body});if(result.name!==review.body.name||result.timezone!==review.body.timezone||result.locationType!==review.body.locationType)unknownResponse();return done({workspaceSettings:undefined,sites:undefined,site:undefined},'شعبه ثبت شد؛ تنظیمات را دوباره دریافت کنید.')}}
+   if(i.kind==='siteRenameReviewed'&&review.kind==='siteRename'){const site=checked(d.sites,review.id);permit(site.revision===review.revision&&(!c.siteId||site.id===c.siteId));return async(api,key)=>{const result=await api.call('updateSite',{contextId,id:site.id,revision:site.revision,idempotencyKey:key,body:{name:review.name}});if(result.id!==site.id||result.name!==review.name||result.timezone!==site.timezone||result.locationType!==site.locationType)unknownResponse();return done({workspaceSettings:undefined,sites:undefined,site:undefined},'نام شعبه ثبت شد؛ تنظیمات را دوباره دریافت کنید.')}}
+   throw new ApiError('invalid_input')
+  }
+  case 'goalAssessReviewed':{
+   permit(therapist(c)&&d.record?.state!=='archived');const review=need(d.adminReview);if(review.kind!=='goalAssess')throw new ApiError('invalid_input');const goal=checked(d.goals,review.id);permit(goal.state==='active'&&goal.revision===review.revision)
+   return async(api,key)=>{const result=await api.call('goalAssess',{contextId,id:goal.id,revision:goal.revision,idempotencyKey:key,body:review.body});if(result.id!==goal.id||result.stage!==review.body.stage)unknownResponse();return done({goals:undefined},'ارزیابی هدف ثبت شد؛ فهرست را تازه کنید.')}
+  }
   case 'onboardingDecisionReviewed':{
    permit(c.role==='O');const review=need(d.adminReview)
    if(review.kind!=='onboardingDecision')throw new ApiError('invalid_input')
@@ -1035,7 +1095,7 @@ export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClie
     return async(api,key)=>{
       if(i.kind==='book')await api.call('scheduleBook',{contextId,idempotencyKey:key,body:{siteId:p.site.id,recordId:p.recordId,serviceId:p.serviceId,practitionerId:p.practitionerId,slot}})
       else if(i.kind==='reschedule')await api.call('scheduleReschedule',{contextId,id:need(p.targetId),revision:need(p.targetRevision),idempotencyKey:key,body:{slot,scope:'one'}})
-      else {const r=checked(d.requests,need(p.targetId));await api.call('decideBooking',{contextId,id:r.id,revision:r.revision,idempotencyKey:key,body:{decision:'approve',slot,...(r.kind==='new'?{practitionerId:p.practitionerId}:{})}})}
+      else {const r=checked(d.requests,need(p.targetId));permit(r.recordState!=='archived');await api.call('decideBooking',{contextId,id:r.id,revision:r.revision,idempotencyKey:key,body:{decision:'approve',slot,...(r.kind==='new'?{practitionerId:p.practitionerId}:{})}})}
       return done({agenda:undefined,requests:undefined},'تغییر نوبت توسط سرور تأیید شد؛ تقویم را دوباره دریافت کنید.')
     }
   }
@@ -1058,7 +1118,7 @@ export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClie
   case 'changeRequest':{permit(patient(c));const a=checked(d.agenda,i.id);permit(a.recordId===c.recordId);const body={kind:i.change,siteId:a.site.id,recordId:a.recordId,appointmentId:a.id,baseRevision:a.revision,reason:'patient_request' as const,...(i.change==='reschedule'?{desiredWindows:[{...need(i.window)}]}:{})};return async(api,key)=>{await api.call('requestBooking',{contextId,idempotencyKey:key,body});return done({requests:undefined},'درخواست ارسال شد؛ اصل نوبت تا تصمیم سرور ثابت است.')}}
   case 'withdraw':case 'reject':case 'approveCancel':{
     permit(i.kind==='withdraw'?patient(c):staff(c));const r=checked(d.requests,i.id);permit(r.state==='pending'&&!r.isDue)
-    if(i.kind==='approveCancel')permit(r.kind==='cancel')
+    if(i.kind==='approveCancel')permit(r.kind==='cancel'&&r.recordState!=='archived')
     return async(api,key)=>{const opt={contextId,id:r.id,revision:r.revision,idempotencyKey:key};if(i.kind==='withdraw')await api.call('withdrawBooking',{...opt,body:{}});else await api.call('decideBooking',{...opt,body:i.kind==='reject'?{decision:'reject',reason:'other'}:{decision:'approve'}});return done({requests:undefined,agenda:undefined},'تصمیم درخواست در سرور ثبت شد.')}
   }
   case 'exercise':{permit(therapist(c));const body={title:i.title,instructions:i.instructions,category:i.category,dose:{repetitions:i.repetitions}};return async(api,key)=>{await api.call('exerciseCreate',{contextId,idempotencyKey:key,body});return done({exercises:undefined},'تمرین ایجاد شد؛ بانک تمرین را تازه کنید.')}}

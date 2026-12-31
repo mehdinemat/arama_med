@@ -6,6 +6,7 @@ export interface CommandJournal {
 }
 // Map only connected UI commands to their transaction's actual operation_record kind.
 export const commandKinds={
+  archivedWithdrawalReviewed:'schRequestWithdraw',workspaceRenameReviewed:'updateWorkspace',siteCreateReviewed:'createSite',siteRenameReviewed:'updateSite',goalAssessReviewed:'careGoalAssess',
   onboardingDecisionReviewed:'decideOnboarding',
   recordLifecycleReviewed:'recordLifecycleChange',
   patientAccessInviteReviewed:'invitePatient',patientAccessRevokeInviteReviewed:'revokeInvitation',identityDecisionReviewed:'decideReview',identityGrantReviewed:'verifyGrant',identityRevokeGrantReviewed:'reviewerRevokeGrant',
@@ -24,7 +25,7 @@ export const commandKinds={
   termsSet:'checkoutTermsSet',priceCreate:'finPriceCreate',onlineIntent:'checkoutIntent',onlineSimulate:'checkoutSimulate',onlineRefund:'checkoutRefund',
   cashRefundReviewed:'finRefund',cashCorrectionReviewed:'finCorrection',cashReceive:'finPayment',cashClose:'finCashClose',endPlan:'carePlanEnd',chargeAdjust:'finChargeAdjust',
 } as const satisfies Record<Mutation['kind'],string>
-const selfKinds=['privatePractice','requestOnboarding','acceptInvitation'] as const
+const selfKinds=['privatePractice','requestOnboarding','acceptInvitation','updateMe'] as const
 const scopedKinds=new Set<string>(Object.values(commandKinds))
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export type RecoveryMarker={version:1;key:string;kind:string;contextId?:string}

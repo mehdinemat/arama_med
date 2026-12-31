@@ -33,4 +33,6 @@
 
 [B08-06a2 چرخه پرونده](B08-06a2-RECORD-LIFECYCLE.md) — M031، ۱۷۴ operation، archive/restore، مرور اثر، فرم اداری synthetic؛ B08-06a3 پیشنهادی، PSP/export و گیت تولید معوق.
 
-[B08-06a3 ثبت‌نام مستقل، اختیار اعضا و سابقه بایگانی](B08-06a3-ONBOARDING-AUTHORITY-HISTORY.md): M032، ۱۷۷ operation، پنل O مستقل و سابقه P/G فقط‌خواندنی؛ B08-06a4 پیشنهادی؛ PSP واقعی معوق.
+[B08-06a3 ثبت‌نام مستقل، اختیار اعضا و سابقه بایگانی](B08-06a3-ONBOARDING-AUTHORITY-HISTORY.md): M032، ۱۷۷ operation، پنل O مستقل و سابقه P/G فقط‌خواندنی؛ PSP واقعی معوق.
+
+[B08-06a4 تعهدهای بایگانی و تنظیمات](B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md): M033، ۱۷۷ operation، تاریخچه صفحه‌بندی‌شده و انصراف/رد محدود، account/organization settings و goal assessment؛ B08-06b پیشنهادی، PSP/export و گیت production باز.

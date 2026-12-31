@@ -409,7 +409,7 @@ export class IamController {
   @Get('notification-preferences') notificationPreferences(@Req() req:FastifyRequest){page(req);return this.scoped(req,'comPreferenceList')}
   @Put('notification-preferences') notificationPreference(@Req() req:FastifyRequest){return this.scoped(req,'comPreferenceUpdate',{...body(req,{eventType:'careShort',channel:'notificationChannel',enabled:'boolean'}),...mutation(req,true)})}
   @Get('cases/:id') readCase(@Req() req:FastifyRequest){return this.scoped(req,'case',{id:target(req)})}
-  @Get('records/:id/archived-history') archivedHistory(@Req() req:FastifyRequest){return this.scoped(req,'archivedHistory',{id:target(req)})}
+  @Get('records/:id/archived-history') archivedHistory(@Req() req:FastifyRequest){const q=(req.query??{}) as Json;if(Object.keys(q).length===0)return this.scoped(req,'archivedHistory',{id:target(req)});if(Object.keys(q).length!==2||!['appointments','requests','plans'].includes(String(q.section))||typeof q.section!=='string'||!check(q.cursor,'uuid'))fail(400);return this.scoped(req,'archivedHistory',{id:target(req),section:q.section,cursor:q.cursor})}
   @Get('records/:id/lifecycle') recordLifecyclePreview(@Req() req:FastifyRequest){return this.scoped(req,'recordLifecyclePreview',{id:target(req)})}
   @Post('records/:id/lifecycle') @HttpCode(200) recordLifecycleChange(@Req() req:FastifyRequest){return this.scoped(req,'recordLifecycleChange',{id:target(req),...body(req,{targetState:'recordState',reviewToken:'reviewToken',acknowledged:'boolean',reason:'lifecycleReason'}),...mutation(req,true)})}
   @Get('records/:id/access-invitations') recordAccessInvitations(@Req() req:FastifyRequest){return this.scoped(req,'recordAccessInvitations',{id:target(req),...page(req)})}

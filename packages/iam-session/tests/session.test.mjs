@@ -1154,3 +1154,68 @@ test('B08-06a3 applicant reads only matching own requests; archived patient cann
  const n=history.length;await c.domainMutate({kind:'onboardingDecisionReviewed'});assert(!history.slice(n).some(x=>x.p.endsWith('/decide')))
  data.contexts=[{...ctx,recordState:undefined}];await c.revalidate();assert(!c.snapshot().selected);assert(!c.snapshot().domain)
 })
+
+test('B08-06a4 archived prior request requires exact reviewed revision and opaque journal; no new work',async()=>{
+ const {c,data,history,login,records}=mock('patient')
+ const ctx={id:uuid(2),role:'P',label:'Synthetic patient',workspaceId:uuid(180),recordId:uuid(181),recordState:'archived'}
+ const item={id:uuid(182),kind:'new',state:'pending',createdAt:'2026-12-30T00:00:00Z',revision:'2',canWithdraw:true}
+ const request={id:item.id,kind:item.kind,state:'pending',recordState:'archived',recordId:ctx.recordId,siteId:uuid(183),desiredWindows:[],reason:'patient_request',expiresAt:'2027-01-03T00:00:00Z',isDue:false,revision:item.revision}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/archived-history'))return json({record:{id:ctx.recordId,revision:'1',displayName:'Synthetic patient',state:'archived'},readOnly:true,requests:{total:22,items:[item],nextCursor:item.id}})
+  if(p.endsWith('/booking-requests/'+item.id))return json(request)
+  if(p.endsWith('/withdraw')){assert.deepEqual(body,{});assert.equal(init.headers['If-Match'],'"2"');assert.equal(JSON.parse(records.get(account.id)).kind,'schRequestWithdraw');assert(!records.get(account.id).includes(item.id));return json({...request,state:'withdrawn',revision:'3'})}
+ }
+ await c.domainRead({kind:'archivedHistory'})
+ await c.domainMutate({kind:'newRequest',optionId:uuid(184),window:{startsAt:'2027-01-02T00:00:00Z',endsAt:'2027-01-02T01:00:00Z'}});assert(!history.some(x=>x.init.method==='POST'&&x.p.endsWith('/booking-requests')))
+ await c.domainRead({kind:'archivedHistory'})
+ await c.domainRead({kind:'archivedWithdrawReview',id:item.id});assert.equal(c.snapshot().domain.adminReview.kind,'archivedWithdrawal')
+ await c.domainMutate({kind:'archivedWithdrawalReviewed'});assert.equal(history.filter(x=>x.p.endsWith('/withdraw')).length,1);assert(!records.size)
+ assert(!c.snapshot().domain.archiveHistory)
+})
+test('B08-06a4 self display name, exact revision and recovery without payload in journal',async()=>{
+ const {c,data,history,login,records}=mock('therapist')
+ await c.restore();await login()
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/me')&&init.method==='PATCH'){assert.equal(init.headers['If-Match'],'"1"');assert.deepEqual(body,{displayName:'Synthetic renamed account'});assert.equal(JSON.parse(records.get(account.id)).kind,'updateMe');assert(!records.get(account.id).includes('Synthetic renamed account'));data.account={...account,displayName:body.displayName,revision:'2'};return json(data.account)}
+ }
+ await c.updateAccount('Synthetic renamed account','1')
+ assert.equal(c.snapshot().account.displayName,'Synthetic renamed account');assert(!records.size)
+ await c.updateAccount('Wrong revision','1')
+ assert.equal(history.filter(x=>x.init.method==='PATCH').length,1)
+})
+test('B08-06a4 workspace and site changes use reviewed server-selected target, name only, journal',async()=>{
+ const {c,data,history,login,records}=mock('clinic')
+ const ctx={id:uuid(186),role:'M',label:'Synthetic clinic',workspaceId:uuid(187)}
+ const w={id:ctx.workspaceId,name:'Synthetic clinic',kind:'clinic',revision:'1'},site={id:uuid(188),name:'Synthetic branch',timezone:'Asia/Tehran',locationType:'physical',revision:'1'}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/workspaces/'+w.id))return json(w)
+  if(p.endsWith('/sites')&&init.method==='GET')return json({items:[site]})
+  if(p.endsWith('/sites/'+site.id)&&init.method==='PATCH'){assert.equal(init.headers['If-Match'],'"1"');assert.deepEqual(body,{name:'Synthetic renamed branch'});assert.equal(JSON.parse(records.get(account.id)).kind,'updateSite');assert(!records.get(account.id).includes(site.id));return json({...site,name:body.name,revision:'2'})}
+ }
+ await c.domainRead({kind:'workspaceSettings'})
+ await c.domainRead({kind:'siteRenameReview',id:uuid(189),name:'Other'});assert(!c.snapshot().domain?.adminReview)
+ await c.domainRead({kind:'workspaceSettings'});await c.domainRead({kind:'siteRenameReview',id:site.id,name:'Synthetic renamed branch'})
+ assert.equal(c.snapshot().domain.adminReview.kind,'siteRename')
+ await c.domainMutate({kind:'siteRenameReviewed'});assert.equal(history.filter(x=>x.init.method==='PATCH').length,1);assert(!records.size)
+})
+test('B08-06a4 goal assessment review locks target/revision and keeps clinical observations out of journal',async()=>{
+ const {c,data,history,login,records}=mock('therapist')
+ const ctx={id:uuid(4),role:'T',label:'Synthetic practice',workspaceId:uuid(70)}
+ data.contexts=[ctx];await c.restore();await login();await c.select(ctx.id)
+ const record={id:fixtureAppt.recordId,revision:'1',displayName:'Synthetic person',state:'active'},cc={id:uuid(91),revision:'1',recordId:record.id,category:'Synthetic',state:'active'}
+ const goal={id:uuid(192),title:'Synthetic goal',target:'Synthetic target',state:'active',revision:'2'}
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/records'))return json({items:[record]})
+  if(p.endsWith('/records/'+record.id))return json(record)
+  if(p.endsWith('/cases'))return json({items:[cc]})
+  if(p.endsWith('/cases/'+cc.id))return json({kind:'clinical',case:cc})
+  if(p.endsWith('/goals'))return json({items:[goal]})
+  if(p.endsWith('/assessments')){assert.equal(init.headers['If-Match'],'"2"');assert.equal(body.stage,'baseline');assert.equal(body.observation,'Synthetic observation');assert(Number.isFinite(Date.parse(body.assessedAt)));assert.equal(JSON.parse(records.get(account.id)).kind,'careGoalAssess');assert(!records.get(account.id).includes(body.observation));return json({...goal,stage:body.stage,revision:'3'})}
+ }
+ await c.domainRead({kind:'sites'});await c.domainRead({kind:'site',id:fixtureSite.id});await c.domainRead({kind:'records'});await c.domainRead({kind:'record',id:record.id});await c.domainRead({kind:'cases'});await c.domainRead({kind:'case',id:cc.id});await c.domainRead({kind:'goals'})
+ await c.domainRead({kind:'goalAssessReview',id:goal.id,stage:'baseline',observation:'Synthetic observation'});assert.equal(c.snapshot().domain.adminReview.kind,'goalAssess');assert(!history.some(x=>x.p.endsWith('/assessments')))
+ await c.domainMutate({kind:'goalAssessReviewed'});assert.equal(history.filter(x=>x.p.endsWith('/assessments')).length,1);assert(!records.size)
+})
