@@ -104,3 +104,8 @@
 **شواهد B08-06a4:** [تعهدهای قبلی بایگانی و تنظیمات](B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md) — AT-08/10/19–22/33/50/55: انصراف exact account/context، رد مجاز staff، deny تایید/جابه‌جایی، حفظ history و ledger، cursor scoped و revision/recovery تنظیمات و goal assessment در fixture. triage کل inventory P0 در سند ثبت شده؛ ATهای باز و گیت production همچنان بازند.
 
 **شواهد B08-06b:** [گیت امنیت/staging](B08-06b-SECURITY-STAGING-GATE.md) — AT-02/04/06/12/21/22/43/49–55: effective ACL همه جداول و RPC، canaryهای rollback، ماتریس P/G/T/R/M/F/O، جداسازی شعبه/مطب، revoked grant، replay/stale/cross-context، بار bounded و cold restore آزمون synthetic. شواهد پیشین race رزرو/ledger و HTTPS برقرار؛ گیت independent review/device/CI remote/production بازند، درگاه PSP مستقل معوق است.
+
+
+## الحاقیه پذیرش B09 — مسیر سرتاسری بانک بازی‌ها
+
+[جدول GAT-01…10 در رودمپ B09](B09-GAME-BANK-INTEGRATION-ROADMAP.md) تکمیل آینده مسیر تجویز T، اجرای مجاز P/G، گزارش durable و بدون ثبت تکراری، تحلیل/بازخورد و ارتباط با پرونده صحیح، و بازی جدید بدون بازطراحی را تعریف می‌کند. پذیرش فقط با داده synthetic و IAM/API/PG واقعی آراما، تست دستگاه، امنیت/حریم/اعتبارسنجی متخصص و گیت release انجام می‌شود؛ mock بازی جایگزین نیست. این سناریوها اضافی‌اند؛ ۵۵ معیار تاریخی B02 تغییر نکرده‌اند و هیچ GAT هنوز اجرا نشده است.

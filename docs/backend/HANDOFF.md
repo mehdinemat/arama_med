@@ -30,6 +30,8 @@
 
 این سند منبع جاری وضعیت پروژه است. مدل جدید با خواندن آن و لینک‌های زیر، بدون تاریخچه چت می‌تواند ادامه بدهد. مبنای تغییرات شاخه main همین مخزن است؛ قبل از تغییر، وضعیت واقعی Git و مسیرهای سورس را بررسی کنید. B06-01/02/03a/03b/03c در GitHub شاخه main تا `f9a02dc` تایید و همگام شدند. B06-04a در main@104ca9a تایید شد؛ B06-04b در main@81d3e26 تایید شد؛ B06-04c در main@8c611b5 تایید شد؛ B06-05a در main@313e10b تایید شد؛ B06-05b در main@984f52b تایید شد؛ B06-06a در commit محلی 8f4b4e1 اجرا شد؛ Push آن در زمان شروع B06-06b به دلیل نشست منقضی GitHub هنوز تایید نشده بود. B06-06b در main@d3baf7d اجرا شد و Push هر دو مرحله FIN/OPS در شروع B06-07 تایید شد؛ B06-07 بر همین مبنا اجرا شد. وضعیت remote را قبل از ادامه با `git status` و `git ls-remote` تطبیق دهید.
 
+**الحاقیه رودمپ (۳۱ دسامبر ۲۰۲۶):** به درخواست مالک، [B09 بانک بازی‌های کاردرمانی](B09-GAME-BANK-INTEGRATION-ROADMAP.md) با ۸ مرحله (B09-01…08) ثبت شد؛ فقط بررسی و برنامه‌ریزی، بدون اجرای فاز. آغاز بعد از گیت B08-06c و تایید مالک، مستقل از PSP معوق. **کار اجرایی بعدی همچنان B08-06c است.**
+
 ## ۱. ترتیب مطالعه
 
 | ترتیب | فایل | کاربرد |
@@ -73,6 +75,7 @@
 | ۳۷ | [B08-06a3 onboarding/authority/history](B08-06a3-ONBOARDING-AUTHORITY-HISTORY.md) | O مستقل، اختیار تفویض، P/G archived؛ M032 |
 | ۳۸ | [B08-06a4 archived obligations/settings](B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md) | M033، انصراف/رد درخواست قبلی، تنظیمات، ارزیابی هدف، triage P0 |
 | ۳۹ | [B08-06b security/staging gate](B08-06b-SECURITY-STAGING-GATE.md) | ACL, ماتریس نقش، load, restore و CI دستی؛ گیت‌های دستگاه و production باز |
+| ۴۰ | [B09 بانک بازی‌های کاردرمانی](B09-GAME-BANK-INTEGRATION-ROADMAP.md) | بررسی دو مخزن، ۸ مرحله آینده، قرارداد/گیت/پذیرش GAT؛ فقط برنامه‌ریزی |
 
 در صورت نیاز به جزئیات تجربه کاربری، از مستندات لینک‌شده در README ریشه و [قرارداد قدیمی پیشنهادی API](../API_SPEC.md) و سورس واقعی استفاده کنید. در تعارض، نیازمندی/تصمیم تاییدشده و طراحی جدید مقدم بر mock یا پیشنهاد تاریخی است. هر تعارض حل‌نشده را ثبت کنید؛ حدس را به تصمیم تاییدشده تبدیل نکنید.
 
@@ -131,6 +134,7 @@
 | B08-06a4 | تایید مالک؛ [تعهدهای archived و تنظیمات](B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md)، M033؛ بازبینی P0؛ export P1/PSP مستقل |
 | B08-06b | تایید مالک؛ [گیت امنیت و staging](B08-06b-SECURITY-STAGING-GATE.md)، بخش local synthetic؛ device/CI/independent review و release باز |
 | B08-06c | پیشنهادی: تایید دستگاه، CI remote، review مستقل و بستن blockerهای P0 |
+| B09-01…08 | [فاز جدید بانک بازی‌ها](B09-GAME-BANK-INTEGRATION-ROADMAP.md)؛ رودمپ ثبت شد؛ پس از گیت B08-06c و تایید مالک؛ هیچ مرحله اجرا نشده |
 
 ## ۴. تصمیم‌های ضروری برای حفظ
 
@@ -194,6 +198,8 @@
 B06: تمام مراحل core تا 07 در حدود synthetic اجرایی و آزمون شدند. ابتدا [B06-07 قرارداد و کلاینت](B06-07-CONTRACT-CLIENT.md) و [runtime-parity](contracts/runtime-parity.json)، سپس اسناد دامنه و policy مرتبط با هر slice.
 B07: پیاده‌سازی B07-01 در [IAM مشترک](B07-01-IAM-CLIENTS.md)؛ ۸ آزمون مستقل، ۷۱ PG/backend/browser و ۳ web smoke پاس، Metro دو Android و Expo web export موفق. device native و launcher dev/CI remote هنوز گیت باز. B07-02 با تایید مالک core schedule/CARE را در پنل مجزا اجرا کرد؛ [سند جاری](B07-02-SCHEDULE-CARE-CLIENTS.md). B07-03 با تایید مالک checkout دو مالک و COM/FIN/OPS core را اضافه کرد؛ [سند جاری](B07-03-COM-FIN-OPS-CLIENTS.md). انتخاب PSP، گیت‌ها، تکمیل parity صفحات و regression پیش از انتشار. هیچ اتصال production یا عملیات واقعی.
 B08: [B08-01 آزمون یکپارچه و cold recovery محلی](B08-01-LOCAL-VALIDATION-RECOVERY.md) تکمیل synthetic؛ [B08-02 تاب‌آوری/launcher](B08-02-CLIENT-RESILIENCE-FIXTURE.md) local تکمیل با گیت دستی باز؛ [B08-03 امنیت و عملیات محلی](B08-03-LOCAL-SECURITY-OPERATIONS.md) تکمیل synthetic؛ [B08-04](B08-04-COMMAND-RECOVERY.md) recovery پایدار پنل local تکمیل؛ [B08-05 core](B08-05-CONNECTED-SCREENS.md) محلی اجرا شد؛ [B08-05b](B08-05b-GUIDED-WORKFLOWS.md) محلی؛ [B08-05c](B08-05c-FINANCE-RECEIPTS.md) محلی؛ [B08-05d](B08-05d-ADMIN-CARE.md) محلی؛ [B08-05e](B08-05e-CALENDAR-MEMBERSHIP-ASSETS.md) محلی؛ [B08-05f](B08-05f-CATALOG-SERIES-SHARING.md) محلی؛ [B08-05g](B08-05g-PROVIDER-SERIES-COM.md) محلی؛ B08-06a پیشنهادی پس از تایید مالک. پایلوت کنترل‌شده فقط پس از رفع گیت‌های انتشار. PSP در B07-03P معوق است.
+
+B09: [بانک بازی‌های کاردرمانی و توانبخشی دیجیتال](B09-GAME-BANK-INTEGRATION-ROADMAP.md)؛ 01 طراحی/قرارداد/release، 02 registry/CARE/مجوز، 03 تقویم/launch/session، 04 دریافت گزارش، 05 اپ درمانگر، 06 اپ بیمار/صف آفلاین، 07 تحلیل/بازخورد، 08 آزمون سرتاسری/امنیت/اعتبار بالینی/انتشار. شروع بعد از گیت B08-06c؛ نه جایگزین B08 یا PSP. فقط طراحی رودمپ انجام شده؛ schema/API/فرانت و permission بدون تغییر.
 
 ## ۷. موارد باز و توقف‌گاه
 
