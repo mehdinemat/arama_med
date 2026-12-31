@@ -16,6 +16,7 @@ import { AramaClient } from '../../../packages/api-client/dist/index.js'
 import { SessionController } from '../../../packages/iam-session/runtime.generated.mjs'
 import { digest } from '../dist/modules/iam/service.js'
 import { createOpsRepository,runOpsCycle } from '../dist/platform/worker/ops.js'
+import { auditRuntimeCatalog } from './support/security-gate.mjs'
 
 const adminUrl=process.env.ARAMA_TEST_ADMIN_URL, migrationUrl=process.env.ARAMA_TEST_MIGRATION_URL, probeUrl=process.env.ARAMA_TEST_PROBE_URL
 test('IAM config is opt-in and rejects wrong-role, remote and reused credentials',()=>{
@@ -86,6 +87,23 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     worker=new pg.Client({connectionString:workerUrl});await worker.connect()
     ops=createOpsRepository(loadConfig({ARAMA_ENV:'test',ARAMA_WORKER_URL:workerUrl,ARAMA_DB_TIMEOUT_MS:'10000'}))
     const drain=async()=>{const w=randomUUID();let done=0;for(let i=0;i<50;i++){const leases=await ops.claim(w,20);if(!leases.length)return done;for(const lease of leases){const result=await ops.execute(w,lease);assert.equal(result,'done','Expected supported fixture job '+lease.id);done++}}assert.fail('Bounded drain exceeded')}
+    await t.test('B08-06b complete effective database privilege audit',async t=>{
+      const evidence=await auditRuntimeCatalog(admin,{runtimeLogins:true})
+      assert.equal(evidence.tables,91)
+      // Negative controls: prove this audit notices column-level and cross-role
+      // function grants, then roll them back before any fixture API is exercised.
+      for(const [sql,expected] of [
+        ['GRANT SELECT (display_name) ON arama.patient_record TO arama_api_tenant',/Effective table\/column privileges/],
+        ['GRANT EXECUTE ON FUNCTION arama.b603_auth(text,jsonb,uuid) TO arama_api_tenant',/Effective RPC allowlist/],
+        ['GRANT pg_read_all_data TO arama_tenant_runtime',/Role memberships/],
+      ]){
+        await admin.query('BEGIN')
+        try{await admin.query(sql);await assert.rejects(()=>auditRuntimeCatalog(admin,{runtimeLogins:true}),expected)}
+        finally{await admin.query('ROLLBACK')}
+      }
+      assert.deepEqual(await auditRuntimeCatalog(admin,{runtimeLogins:true}),evidence)
+      t.diagnostic(JSON.stringify(evidence)+'; three simulated privilege regressions detected and rolled back')
+    })
     const therapistAccount=await seed('Synthetic independent therapist','fixture-therapist',true)
     const receptionAccount=await seed('Synthetic reception','fixture-reception')
     const caregiverAccount=await seed('Synthetic caregiver','fixture-caregiver')
@@ -1881,7 +1899,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
           assert.equal(ok(await post(p+'/corrections',owner,{...correction,deltaMinor:'-1000'},own.revision)).signedAmountMinor,'-1000')
           assert.equal(ok(await get(base+'/checkout',owner)).charge.netReceivedMinor,(BigInt(intent.amountMinor)-10000n).toString())
         }
-        fixtures.push({base,who,grantId,owner,listPath,summaryPath})
+        fixtures.push({base,who,grantId,owner,listPath,summaryPath,recordId:rec})
       }
       const financeAccount=await seed('Synthetic checkout finance','fixture-checkout-finance')
       const fm=await ins("INSERT INTO membership(workspace_id,account_id,state) VALUES($1,$2,'active')",[newClinic,financeAccount])
@@ -1938,6 +1956,108 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
         assert.deepEqual(await Promise.all(fixtures.map(async f=>({checkout:ok(await get(f.base+'/checkout',f.who)),receipts:ok(await get(f.base+'/checkout-receipts',f.who))}))),baseline)
         latencies.sort((a,b)=>a-b)
         t.diagnostic('240 reads; 120 allowed/120 denied; '+(240000/elapsed).toFixed(1)+' requests/s; p50 '+latencies[119].toFixed(1)+' ms; p95 '+latencies[227].toFixed(1)+' ms; max '+latencies.at(-1).toFixed(1)+' ms; peak handlers '+report.peakHandlers+'; zero server errors or shedding (local, not SLA)')
+      })
+      await t.test('B08-06b seven-role isolation, branch escape, replay and bounded mixed soak',async t=>{
+        // This fixture is deliberately not shared with the other clinical grants.
+        const gGrant=await ins("INSERT INTO patient_access_grant(account_id,subject_id,kind,evidence_ref) VALUES($1,$2,'caregiver','synthetic security gate')",[careGId,subject])
+        for(const action of ['patient.identity.read','schedule.agenda.read'])await q("INSERT INTO patient_grant_scope(workspace_id,grant_id,subject_id,record_id,action_id) VALUES($1,$2,$3,$4,$5)",[newClinic,gGrant,subject,fixtures[0].recordId,action])
+        const gContext=await ins("INSERT INTO actor_context(account_id,role,workspace_id,record_id,patient_grant_id) VALUES($1,'G',$2,$3,$4)",[careGId,newClinic,fixtures[0].recordId,gGrant])
+        const gActor={token:careGToken,context:gContext}
+        const operatorActor={token:operatorToken,context:operatorContext}
+        const realClinic='/workspaces/'+newClinic,realPractice='/workspaces/'+practice.id
+        const clinicRec='/records/'+fixtures[0].recordId,privateRec='/records/'+fixtures[1].recordId
+        const patient=fixtures[0].who,privatePatient=fixtures[1].who
+        const branch=await ins("INSERT INTO site(workspace_id,name,timezone,location_type,state) VALUES($1,'Synthetic security branch','Asia/Tehran','physical','active')",[newClinic])
+        const person2=await ins("INSERT INTO person(display_name,identity_state) VALUES('Synthetic branch-only person','provisional')")
+        const subject2=await ins("INSERT INTO patient_subject(person_id,identity_state) VALUES($1,'provisional')",[person2])
+        const branchRecord=await ins("INSERT INTO patient_record(workspace_id,subject_id,display_name,search_key,created_by,state) VALUES($1,$2,'Synthetic branch-only record','synthetic branch-only record',$3,'active')",[newClinic,subject2,clinicOwner])
+        await q("INSERT INTO patient_site_access(workspace_id,record_id,site_id,reason) VALUES($1,$2,$3,'registration')",[newClinic,branchRecord,branch])
+        const missing='/records/'+randomUUID()
+        // Exact chosen positive and negative fixtures. No expectation is derived from
+        // the response being tested. Include a same-account cross-context P, and R
+        // within the same clinic but outside the authorized branch.
+        const checks=[
+          ['P own clinic checkout',patient,fixtures[0].base+'/checkout',200],
+          ['P other context private checkout',patient,fixtures[1].base+'/checkout',404],
+          ['P own private checkout',privatePatient,fixtures[1].base+'/checkout',200],
+          ['P other context clinic record',privatePatient,clinicRec,404],
+          ['G own record',gActor,clinicRec,200],
+          ['G other record',gActor,privateRec,404],
+          ['G patient-only checkout',gActor,fixtures[0].base+'/checkout',404],
+          ['T private own record',privateActor,privateRec,200],
+          ['T private clinic record',privateActor,clinicRec,404],
+          ['T clinic own workspace',{token:applicantToken,context:teamContext},realClinic,200],
+          ['T clinic private clinic owner record',{token:applicantToken,context:teamContext},privateRec,404],
+          ['R own workspace',financeReception,realClinic,200],
+          ['R own record',financeReception,clinicRec,200],
+          ['R other branch record',financeReception,'/records/'+branchRecord,404],
+          ['R private record',financeReception,privateRec,404],
+          ['M own branch record',managerActor,'/records/'+branchRecord,200],
+          ['M clinic private record',managerActor,privateRec,404],
+          ['M clinic private finance',managerActor,fixtures[1].summaryPath,404],
+          ['F clinic finance',fActor,fixtures[0].summaryPath,200],
+          ['F private finance',fActor,fixtures[1].summaryPath,404],
+          ['F clinic clinical record',fActor,clinicRec,404],
+          ['O onboarding queue',operatorActor,'/onboarding/requests',200],
+          ['O clinic record',operatorActor,clinicRec,404],
+          ['O private finance',operatorActor,fixtures[1].summaryPath,404],
+          ['forged account context',{token:patient.token,context:managerActor.context},realClinic,404],
+          ['unknown record',financeReception,missing,404],
+        ]
+        const origin='http://127.0.0.1:'+handle.app.getHttpServer().address().port
+        const single=async(method,path,actor,{body,key,revision}={})=>{
+          const headers={authorization:'Bearer '+actor.token,...(actor.context?{'x-context-id':actor.context}:{}),...(body?{'content-type':'application/json'}:{}),...(key?{'idempotency-key':key}:{}),...(revision?{'if-match':'"'+revision+'"'}:{})}
+          const start=performance.now()
+          const response=await fetch(origin+'/v1'+path,{method,headers,...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(10000)})
+          const data=await response.json()
+          assert.equal(response.headers.get('cache-control'),'no-store')
+          verifyWire(method,path,response.status,data,body)
+          if(response.status===404){assert.equal(data.code,'not_found');assert.equal(data.message,'Not found');assert.deepEqual(Object.keys(data).sort(),['code','correlationId','message'])}
+          return {status:response.status,body:data,ms:performance.now()-start}
+        }
+        const baseline=await Promise.all(checks.map(async ([label,actor,path,expected])=>{
+          const r=await single('GET',path,actor);assert.equal(r.status,expected,label);return expected===200?r.body:null
+        }))
+        const ownAccount={token:patient.token},accountBefore=ok(await get('/me',ownAccount))
+        const key=randomUUID(),patch={displayName:'Synthetic security replay'}
+        const save=()=>single('PATCH','/me',ownAccount,{body:patch,key,revision:accountBefore.revision})
+        const [saved,replayed]=await Promise.all([save(),save()])
+        assert.equal(saved.status,200);assert.equal(replayed.status,200);assert.deepEqual(saved.body,replayed.body)
+        assert.equal(saved.body.displayName,patch.displayName)
+        const stale=()=>single('PATCH','/me',ownAccount,{body:{displayName:'Synthetic stale denied'},key:randomUUID(),revision:accountBefore.revision})
+        const foreign=()=>single('PATCH',realPractice,managerActor,{body:{name:'Synthetic forbidden cross-workspace rename'},key:randomUUID(),revision:okPrivate.revision})
+        const okPrivate=ok(await get(realPractice,privateActor))
+        const rounds=Number(process.env.ARAMA_B08_SOAK_ROUNDS??12)
+        assert(Number.isInteger(rounds)&&rounds>=1&&rounds<=120,'Soak rounds must be 1–120')
+        handle.telemetry.drain()
+        const times=[],start=performance.now()
+        for(let round=0;round<rounds;round++){
+          // Rotate request order to avoid always associating a connection with the same role.
+          await Promise.all(checks.map((_,j)=>async()=>{
+            const i=(j+round)%checks.length,[label,actor,path,expected]=checks[i]
+            const r=await single('GET',path,actor)
+            assert.equal(r.status,expected,label)
+            if(expected===200)assert.deepEqual(r.body,baseline[i],label)
+            times.push(r.ms)
+          }).map(run=>run()).concat([
+            save().then(r=>{assert.equal(r.status,200);assert.deepEqual(r.body,saved.body);times.push(r.ms)}),
+            stale().then(r=>{assert.equal(r.status,412);times.push(r.ms)}),
+            foreign().then(r=>{assert.equal(r.status,404);times.push(r.ms)}),
+          ]))
+        }
+        const elapsed=performance.now()-start,report=handle.telemetry.drain()
+        assert.equal(report.shed,0);assert.equal(report.activeHandlers,0)
+        assert(Object.values(report.groups).every(g=>g.serverError===0&&g.aborted===0))
+        assert.deepEqual(ok(await get('/me',ownAccount)),saved.body)
+        assert.deepEqual(ok(await get(realPractice,privateActor)),okPrivate)
+        assert.deepEqual((await req('POST','/me/operations/recovery',{...ownAccount,payload:{commandKind:'updateMe',clientKey:key}})).body,{state:'committed'})
+        assert.equal((await q("SELECT count(*)::int n FROM operation_record WHERE account_id=$1 AND client_key=$2 AND state='committed'",[account,key])).rows[0].n,1)
+        // Immediate revoke defeats cached context/previously successful GET, not P's own access.
+        await q('UPDATE patient_access_grant SET revoked_at=now() WHERE id=$1',[gGrant])
+        assert.equal((await single('GET',clinicRec,gActor)).status,404)
+        assert.equal((await single('GET',fixtures[0].base+'/checkout',patient)).status,200)
+        times.sort((a,b)=>a-b)
+        t.diagnostic('26 explicit read scenarios across P/G/T/R/M/F/O; '+rounds+' rounds, '+times.length+' requests; '+(times.length*1000/elapsed).toFixed(1)+' req/s; p95 '+times[Math.ceil(times.length*.95)-1].toFixed(1)+' ms; max '+times.at(-1).toFixed(1)+' ms; zero server errors/aborts/shed; synthetic local, not SLA or long soak')
       })
       await assert.rejects(()=>identity.query("SELECT arama.b613_recover_scoped(NULL,NULL,'{}')"),e=>e.code==='42501')
       await assert.rejects(()=>tenant.query("SELECT arama.b613_recover_self(NULL,'{}')"),e=>e.code==='42501')

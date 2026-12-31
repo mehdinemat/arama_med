@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
+import { auditRuntimeCatalog } from '../tests/support/security-gate.mjs'
 
 const backend=fileURLToPath(new URL('../',import.meta.url))
 const bin=process.env.ARAMA_PG_BIN
@@ -80,8 +81,9 @@ try{
     execFileSync(join(dir,'node_modules/.bin/tsc'),['-p',config],{cwd:dir,env,stdio:'inherit'})
   }
   const tests=(await readdir(join(backend,'tests'))).filter(f=>f.endsWith('.test.mjs')).sort().map(f=>join(backend,'tests',f))
-  execFileSync(process.execPath,['--test','--test-concurrency=1',...tests],{cwd:backend,env:{...env,ARAMA_TEST_BROWSER_BINARY:resolve(browser),ARAMA_TEST_ADMIN_URL:uri('admin',p),ARAMA_TEST_MIGRATION_URL:uri('migrator',p),ARAMA_TEST_PROBE_URL:uri('probe',p)},stdio:'inherit'})
+  execFileSync(process.execPath,['--test','--test-concurrency=1',...tests],{cwd:backend,env:{...env,ARAMA_TEST_BROWSER_BINARY:resolve(browser),ARAMA_B08_SOAK_ROUNDS:process.env.ARAMA_B08_SOAK_ROUNDS??'12',ARAMA_TEST_ADMIN_URL:uri('admin',p),ARAMA_TEST_MIGRATION_URL:uri('migrator',p),ARAMA_TEST_PROBE_URL:uri('probe',p)},stdio:'inherit'})
   const expected=await snapshot(p)
+  const audit=await withClient('admin',p,c=>auditRuntimeCatalog(c))
   assert(expected.migrations.some(m=>m.name==='033_archived_obligations_and_settings'))
   for(const table of ['patient_record','appointment','care_case','money_movement','synthetic_checkout_receipt','outbox_job'])
     assert(expected.tables[table]?.count>0,'Missing representative fixture: '+table)
@@ -99,6 +101,7 @@ try{
   start(restored,p2)
   const actual=await snapshot(p2)
   assert.deepEqual(actual,expected,'Restored data, migration digests, role and RLS settings differ')
+  assert.deepEqual(await withClient('admin',p2,c=>auditRuntimeCatalog(c)),audit,'Restored effective ACL differs')
   const {runMigrations}=await import('../dist/platform/db/migrate.js')
   assert.deepEqual(await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:uri('migrator',p2)}),[])
   await withClient('probe',p2,async c=>{

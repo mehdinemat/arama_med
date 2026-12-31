@@ -1,0 +1,80 @@
+# Manually run synthetic staging rehearsal only. No deployment or signing.
+name: Backend synthetic staging gate
+on:
+  workflow_dispatch:
+    inputs:
+      soak_rounds:
+        description: "Bounded 29-request mixed batches; no production traffic"
+        required: true
+        type: choice
+        default: "120"
+        options:
+          - "12"
+          - "60"
+          - "120"
+permissions:
+  contents: read
+concurrency:
+  group: arama-synthetic-staging-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      ARAMA_B08_SOAK_ROUNDS: ${{ inputs.soak_rounds }}
+      CI: "1"
+      EXPO_NO_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: pnpm/action-setup@v4
+      - run: node scripts/staging-secret-check.mjs --self-test && node scripts/staging-secret-check.mjs
+      - run: pnpm install --filter arama --filter @arama/backend --filter @arama/api-client... --filter @arama/patient... --filter @arama/therapist... --filter @arama/patient-mobile... --filter @arama/therapist-mobile... --frozen-lockfile
+      - name: Use PostgreSQL 17 and Chromium on this disposable runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          # PGDG signed package repository; all application clusters below are new, loopback-only, and disposable.
+          if ! test -x /usr/lib/postgresql/17/bin/initdb; then
+            sudo install -d /usr/share/postgresql-common/pgdg
+            sudo curl --fail --silent --show-error --location https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+            echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/arama-pgdg.list >/dev/null
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends postgresql-17
+          fi
+          test -x /usr/lib/postgresql/17/bin/initdb
+          browser="$(command -v google-chrome || command -v chromium || true)"
+          if test -z "$browser"; then
+            pnpm exec playwright install chromium
+            browser="$(node --input-type=module -e "import {chromium} from 'playwright'; console.log(chromium.executablePath())")"
+          fi
+          test -x "$browser"
+          printf 'ARAMA_PG_BIN=/usr/lib/postgresql/17/bin\nARAMA_TEST_BROWSER_BINARY=%s\nARAMA_TEST_CLINIC_WEB_DIR=%s\n' "$browser" "$RUNNER_TEMP/arama-clinic-web" >> "$GITHUB_ENV"
+      - run: pnpm api:check && pnpm api:test && pnpm iam:check && pnpm iam:test
+      - run: pnpm --filter @arama/patient build && pnpm --filter @arama/therapist build
+      - name: Build and test standalone clinic web and Android JS bundle
+        run: |
+          cd apps/clinic
+          npm ci --no-audit --no-fund
+          npm test
+          ./node_modules/.bin/expo export --platform web --output-dir "$ARAMA_TEST_CLINIC_WEB_DIR"
+          ./node_modules/.bin/expo export --platform android --output-dir "$RUNNER_TEMP/arama-clinic-android"
+      - name: Build patient and therapist Android JS bundles; no APK or signing
+        run: |
+          pnpm --filter @arama/patient-mobile typecheck
+          pnpm --filter @arama/patient-mobile bundle:android
+          pnpm --filter @arama/therapist-mobile typecheck
+          pnpm --filter @arama/therapist-mobile bundle:android
+      - run: pnpm iam:browser
+      - name: Disposable PostgreSQL 17 security, mixed-load, and cold recovery rehearsal
+        run: pnpm backend:rehearse
+      - name: Real HTTPS browser and operator flows using a separate disposable database
+        run: pnpm backend:fixture --smoke
+      # No database, API credentials, private keys, logs or release artifacts uploaded.
+      # External dependency vulnerability audit is a separate owner-approved gate.

@@ -102,3 +102,5 @@
 **شواهد B08-06a3:** [ثبت‌نام مستقل، اختیار و تاریخچه بایگانی](B08-06a3-ONBOARDING-AUTHORITY-HISTORY.md) — ID-03/04، ORG-02/SYS-01/02 و PT-04/AT-08: آزمون HTTP/PG نقش/شعبه/حساب و داده فقط‌خواندنی P/G، قرارداد ۱۷۷ مسیر و browser O واقعی محلی. این شواهد صرفاً synthetic هستند؛ پرداخت/هویت/اسناد و production gate و UX کامل P0 باز می‌مانند.
 
 **شواهد B08-06a4:** [تعهدهای قبلی بایگانی و تنظیمات](B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md) — AT-08/10/19–22/33/50/55: انصراف exact account/context، رد مجاز staff، deny تایید/جابه‌جایی، حفظ history و ledger، cursor scoped و revision/recovery تنظیمات و goal assessment در fixture. triage کل inventory P0 در سند ثبت شده؛ ATهای باز و گیت production همچنان بازند.
+
+**شواهد B08-06b:** [گیت امنیت/staging](B08-06b-SECURITY-STAGING-GATE.md) — AT-02/04/06/12/21/22/43/49–55: effective ACL همه جداول و RPC، canaryهای rollback، ماتریس P/G/T/R/M/F/O، جداسازی شعبه/مطب، revoked grant، replay/stale/cross-context، بار bounded و cold restore آزمون synthetic. شواهد پیشین race رزرو/ledger و HTTPS برقرار؛ گیت independent review/device/CI remote/production بازند، درگاه PSP مستقل معوق است.

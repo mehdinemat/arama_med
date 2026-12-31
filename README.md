@@ -142,3 +142,5 @@ pnpm test
 [B08-06a3 ثبت‌نام مستقل، اختیار اعضا و سابقه بایگانی](docs/backend/B08-06a3-ONBOARDING-AUTHORITY-HISTORY.md): M032، ۱۷۷ operation، پنل O مستقل و سابقه P/G فقط‌خواندنی؛ PSP واقعی معوق.
 
 [B08-06a4 تعهدهای بایگانی و تنظیمات](docs/backend/B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md): M033، ۱۷۷ operation، تاریخچه صفحه‌بندی‌شده و انصراف/رد محدود، account/organization settings و goal assessment؛ B08-06b پیشنهادی، PSP/export و گیت production باز.
+
+[B08-06b گیت امنیت و staging](docs/backend/B08-06b-SECURITY-STAGING-GATE.md): ممیزی مجوز مؤثر PostgreSQL، ماتریس هفت نقش، بار ترکیبی و بازیابی سرد، CI دستی بدون deployment و چک‌لیست دستگاه/production. بررسی مستقل، دستگاه واقعی، CI remote و سیاست‌ها باز؛ PSP واقعی معوق.

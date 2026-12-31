@@ -2,7 +2,9 @@
 
 **تاریخچه وضعیت تا ۳۰ دسامبر ۲۰۲۶ · B01–B05 تاییدشده؛ B06-01/02 و B06-03a/b/c تکمیل synthetic و push تاییدشده؛ B06-04a/b/c ظرفیت، درخواست/تغییر/حضور و encounter و مدیریت تقویم/کاتالوگ آزمون شده‌اند؛ SCH در حدود synthetic تحویل شد؛ B06-05a هسته CARE (M018) شامل هدف، بانک تمرین نسخه‌دار، برنامه/رخداد، outcome، پیشرفت و note/share اجرا شد. B06-05b هسته COM (M019) شامل گفت‌وگو، فایل آزمایشی، پیگیری، اعلان/یادآور و outbox آزمون شد. B06-06a FIN core (M020) تعرفه/quote/charge/ledger/refund/correction/cash close synthetic آزمون شد. B06-06b OPS core (M021) worker/lease/expiry/refresh و بازیابی محدود آزمون شد. B06-07 قرارداد اجرایی ۱۵۰ operation و typed client، ۷۰ تست backend/PG/browser و ۷ تست client پاس؛ browser E2E محلی تکمیل. مالک B07-01 را تایید کرد؛ IAM پنج کلاینت پیاده‌سازی شد؛ ۸ آزمون مستقل، ۷۱/۷۱ HTTP/PG/browser، ۳ smoke وب، Metro دو Android و Expo web build پاس؛ گیت device و launcher محلی/CI remote باز است. policy تولید باز. B07-02 با تایید مالک: پنل core SCH/CARE پنج کلاینت، M022 و ۱۵۳ operation؛ ۷۱/۷۱ PG/HTTP، ۱۱/۱۱ unit و ۳ smoke وب؛ شواهد و گیت‌های باقی‌مانده در سند B07-02. مالک D11 را تغییر داد و B07-03 را تایید کرد: checkout synthetic کلینیک/مطب مستقل + COM/FIN/OPS core، M023 و ۱۶۳ عملیات، ۷۲/۷۲ PG/HTTP/browser، ۱۳/۱۳ unit و ۳/۳ smoke؛ شواهد و محدودیت‌ها در سند B07-03.**
 
-**آخرین مرحله (B08-06a4، ۳۱ دسامبر ۲۰۲۶):** تایید مالک؛ [تعهدهای قبلی بایگانی، تنظیمات و ارزیابی هدف](B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md)، M033، ۱۷۷/۱۷۷ wire، ۸۰/۸۰ backend و ۵۸/۵۸ IAM؛ cold restore ۳۳ migration پاس. انصراف دقیق P/G و رد staff، منع تایید/جابه‌جایی، صفحه‌بندی تاریخچه، account/workspace/site و ارزیابی هدف با journal/revision محدود. inventory P0/AT بازبینی شد؛ بسته‌شدن همه معیارها یا آمادگی تولید ادعا نمی‌شود. B08-06b پیشنهادی برای review مستقل امنیت، device/CI/staging/soak و بستن blockerهای P0؛ B07-03P و export P1 معوق.
+**آخرین مرحله (B08-06b، ۳۱ دسامبر ۲۰۲۶):** مالک ادامه را تایید کرد؛ [گیت امنیت و staging](B08-06b-SECURITY-STAGING-GATE.md)، بدون migration یا API جدید؛ ۸۲/۸۲ backend، ۱۷۷/۱۷۷ wire، ممیزی ACL ۹۱ جدول/۲۰ RPC، ۳۴۸۰ درخواست ترکیبی، cold restore ۳۳ migration و launcher واقعی محلی پاس. CI دستی و چک‌لیست device/production، نه deployment. گیت‌های مستقل review/device/remote CI و P0، سیاست‌های واقعی و audit dependency باز؛ B07-03P و export P1 معوق. B08-06c پیشنهادی برای تایید دستگاه/CI و رفع blockerهای P0 پیش از release.
+
+**مرحله پیشین (B08-06a4، ۳۱ دسامبر ۲۰۲۶):** تایید مالک؛ [تعهدهای قبلی بایگانی، تنظیمات و ارزیابی هدف](B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md)، M033، ۱۷۷/۱۷۷ wire، ۸۰/۸۰ backend و ۵۸/۵۸ IAM؛ cold restore ۳۳ migration پاس. انصراف دقیق P/G و رد staff، منع تایید/جابه‌جایی، صفحه‌بندی تاریخچه، account/workspace/site و ارزیابی هدف با journal/revision محدود. inventory P0/AT بازبینی شد؛ بسته‌شدن همه معیارها یا آمادگی تولید ادعا نمی‌شود. B08-06b پیشنهادی برای review مستقل امنیت، device/CI/staging/soak و بستن blockerهای P0؛ B07-03P و export P1 معوق.
 
 **مرحله پیشین (B08-06a3، ۳۱ دسامبر ۲۰۲۶):** تایید مالک؛ [ثبت‌نام مستقل اپراتور، اختیار اعضا و سابقه بایگانی](B08-06a3-ONBOARDING-AUTHORITY-HISTORY.md)، M032، ۱۷۷/۱۷۷ wire، ۸۰/۸۰ backend، ۵۴/۵۴ IAM، browser چهار نقش + O واقعی محلی و cold restore پاس. اتصال PSP واقعی B07-03P معوق، بدون فعال‌سازی پرداخت واقعی. مرحله پیشنهادی بعد B08-06a4 برای باقی‌مانده P0/AT سپس B08-06b گیت production.
 
@@ -70,6 +72,7 @@
 | ۳۶ | [B08-06a2 record lifecycle](B08-06a2-RECORD-LIFECYCLE.md) | archive/restore، اثر تعهدها، اختیار تمام شعب، فرم اداری؛ M031 |
 | ۳۷ | [B08-06a3 onboarding/authority/history](B08-06a3-ONBOARDING-AUTHORITY-HISTORY.md) | O مستقل، اختیار تفویض، P/G archived؛ M032 |
 | ۳۸ | [B08-06a4 archived obligations/settings](B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md) | M033، انصراف/رد درخواست قبلی، تنظیمات، ارزیابی هدف، triage P0 |
+| ۳۹ | [B08-06b security/staging gate](B08-06b-SECURITY-STAGING-GATE.md) | ACL, ماتریس نقش، load, restore و CI دستی؛ گیت‌های دستگاه و production باز |
 
 در صورت نیاز به جزئیات تجربه کاربری، از مستندات لینک‌شده در README ریشه و [قرارداد قدیمی پیشنهادی API](../API_SPEC.md) و سورس واقعی استفاده کنید. در تعارض، نیازمندی/تصمیم تاییدشده و طراحی جدید مقدم بر mock یا پیشنهاد تاریخی است. هر تعارض حل‌نشده را ثبت کنید؛ حدس را به تصمیم تاییدشده تبدیل نکنید.
 
@@ -126,7 +129,8 @@
 | B08-06a2 | تایید مالک؛ [چرخه پرونده و فرم اداری](B08-06a2-RECORD-LIFECYCLE.md)، M031، ۱۷۴ wire، ۸۰/۸۰ backend؛ synthetic |
 | B08-06a3 | تایید مالک؛ [operator onboarding، authority و تاریخچه archived](B08-06a3-ONBOARDING-AUTHORITY-HISTORY.md)، M032، ۱۷۷ operation؛ synthetic |
 | B08-06a4 | تایید مالک؛ [تعهدهای archived و تنظیمات](B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md)، M033؛ بازبینی P0؛ export P1/PSP مستقل |
-| B08-06b | پیشنهادی: security/device/CI/staging/soak و رفع blockerهای P0 پیش از release |
+| B08-06b | تایید مالک؛ [گیت امنیت و staging](B08-06b-SECURITY-STAGING-GATE.md)، بخش local synthetic؛ device/CI/independent review و release باز |
+| B08-06c | پیشنهادی: تایید دستگاه، CI remote، review مستقل و بستن blockerهای P0 |
 
 ## ۴. تصمیم‌های ضروری برای حفظ
 
@@ -138,7 +142,7 @@
 - مالی کلینیک در P0 دفتر عملیاتی قابل حسابرسی، دریافت/بازپرداخت و صندوق است؛ نه پردازش بانکی واقعی. سیاست‌های قیمت/مالیات/درصد و اصلاح هنوز به تایید دقیق نیاز دارند.
 - مبنای معماری B04: modular monolith TypeScript/NestJS/Fastify، PostgreSQL 17 و Kysely/pg، REST /v1 و OpenAPI، worker و outbox در DB، storage خصوصی و authorization server-side + RLS. Redis/Kafka/Kubernetes/microservices اولیه جزء طرح نیستند. این انتخاب با تایید ادامه مرحله مبنای طراحی B05 است؛ نسخه دقیق dependencies، policy gates و runtime tests در B06.
 
-## ۵. کار بعدی: B08-06b پیشنهادی پس از تایید مالک؛ B07-03P و export P1 معوق
+## ۵. کار بعدی: B08-06c پیشنهادی پس از تایید مالک؛ B07-03P و export P1 معوق
 
 **گیت ورود:** B05 برای ورود به B06 تایید شد؛ B06-01 و B06-02 تحویل داده شده و مالک شروع B06-03 را تایید کرد؛ هسته و گردش‌های محدود B06-03a/b/c آزمون شده‌اند؛ رمز تماس synthetic و web HTTPS/CSRF سمت سرور و revoke آزمون شده؛ D03 واقعی و امنیت تولید گیت بازند؛ browser E2E پایه در B06-07 پاس شد. مالک شروع B06-04 را تایید کرد؛ B06-04a هسته نوبت‌دهی synthetic تحویل شد. مالک ادامه B06-04b را تایید کرد؛ بخش چرخه نوبت و encounter تحویل شد. مالک B06-04c را هم تایید کرد؛ مدیریت تقویم/کاتالوگ، تفویض SCH و expiry در M017 آزمون شده‌اند. D04 واقعی بسته است؛ expiry خودکار synthetic در M021 تکمیل شد. مالک شروع B06-05 را تایید کرد و بخش CARE core در [B06-05a](B06-05a-CARE-CORE.md) اجرا شد؛ مالک ادامه COM را تایید کرد و [B06-05b](B06-05b-COM-CORE.md) هسته COM را در M019 آزمود؛ مالک ادامه FIN را تایید کرد و [B06-06a](B06-06a-FIN-CORE.md) در M020 اجرا و آزمون شد؛ مالک ادامه OPS را تایید کرد و [B06-06b](B06-06b-OPS-CORE.md) در M021 اجرا و آزمون شد؛ مالک ادامه B06-07 را تایید کرد؛ قرارداد executable و typed client تکمیل شد. browser E2E synthetic در B06-07 پاس شد. بازیابی همه commandها، audit/read/support policy و routeهای غیرفعال B05 باز. D08–D11 فقط fixture policy، نه تولید. D07 conservative synthetic، window واقعی باز است؛ D12/D14/D15 و delivery/storage/scan تولید بازند. B05 شامل چهار سند، DDL مرجع، OpenAPI JSON، نگاشت ۷۲ مفهوم دامنه به ۷۹ جدول، ۸۳ action، ۵۵ معیار پذیرش و ۵۸۱ حالت پایه نقش است. تست ایستا ۹ مثال DTO پاس شد؛ این نتیجه جای اجرای SQL، full OpenAPI lint، unit/integration/security یا race tests نیست. فایل [contracts/README](contracts/README.md) دستور اعتبارسنجی را دارد. تمام test matrixها planned هستند.
 
@@ -180,7 +184,8 @@
 - [x] B08-06a2 local: [بایگانی/بازگردانی، preview تعهدها، gate فعال، فرم تاریخ تولد/سن/تماس fixture و اختیار مجزا](B08-06a2-RECORD-LIFECYCLE.md)، M031 و ۱۷۴ operation؛ آزمون AT-08 جزئی synthetic.
 - [x] B08-06a3: [operator مستقل، وضعیت درخواست متقاضی، authority عضو، history فقط‌خواندنی archived](B08-06a3-ONBOARDING-AUTHORITY-HISTORY.md).
 - [x] B08-06a4: [تعهدهای قبلی archived، تنظیمات و ارزیابی هدف](B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md)، triage P0/AT؛ شواهد synthetic و شکاف‌های باقی‌مانده مشخص‌اند.
-- [ ] B08-06b پیشنهادی: independent security و device/CI/staging/soak و اصلاح blockerهای P0 قبل از release؛ PSP/export P1 گیت مستقل.
+- [x] B08-06b بخش محلی: [ممیزی ACL، ماتریس هفت نقش، mixed-load، restore و CI دستی](B08-06b-SECURITY-STAGING-GATE.md)؛ نه تایید مستقل یا release.
+- [ ] B08-06c پیشنهادی: پوش و اجرای CI remote، device واقعی، UX P0، review مستقل، وابستگی/سیاست/soak عملیاتی و رفع blockerهای P0؛ PSP/export P1 گیت مستقل.
 
 **شرط خروج B06:** API و worker local عملیاتی با داده مصنوعی، migrations executable از صفر و upgrade، authorization default deny + race/rollback/ledger constraints و coverage مستند P0، OpenAPI/client تولیدشده، no real data/provider/deployment؛ موارد P1 و policyهای باز منع، ثبت نتیجه واقعی تست‌ها. اگر محیط PG واقعی یا dependency access موجود نیست، blocker مشخص و از ادعای اجرای موفق پرهیز شود.
 
