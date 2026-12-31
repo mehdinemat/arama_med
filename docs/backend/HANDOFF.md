@@ -2,7 +2,9 @@
 
 **تاریخچه وضعیت تا ۳۰ دسامبر ۲۰۲۶ · B01–B05 تاییدشده؛ B06-01/02 و B06-03a/b/c تکمیل synthetic و push تاییدشده؛ B06-04a/b/c ظرفیت، درخواست/تغییر/حضور و encounter و مدیریت تقویم/کاتالوگ آزمون شده‌اند؛ SCH در حدود synthetic تحویل شد؛ B06-05a هسته CARE (M018) شامل هدف، بانک تمرین نسخه‌دار، برنامه/رخداد، outcome، پیشرفت و note/share اجرا شد. B06-05b هسته COM (M019) شامل گفت‌وگو، فایل آزمایشی، پیگیری، اعلان/یادآور و outbox آزمون شد. B06-06a FIN core (M020) تعرفه/quote/charge/ledger/refund/correction/cash close synthetic آزمون شد. B06-06b OPS core (M021) worker/lease/expiry/refresh و بازیابی محدود آزمون شد. B06-07 قرارداد اجرایی ۱۵۰ operation و typed client، ۷۰ تست backend/PG/browser و ۷ تست client پاس؛ browser E2E محلی تکمیل. مالک B07-01 را تایید کرد؛ IAM پنج کلاینت پیاده‌سازی شد؛ ۸ آزمون مستقل، ۷۱/۷۱ HTTP/PG/browser، ۳ smoke وب، Metro دو Android و Expo web build پاس؛ گیت device و launcher محلی/CI remote باز است. policy تولید باز. B07-02 با تایید مالک: پنل core SCH/CARE پنج کلاینت، M022 و ۱۵۳ operation؛ ۷۱/۷۱ PG/HTTP، ۱۱/۱۱ unit و ۳ smoke وب؛ شواهد و گیت‌های باقی‌مانده در سند B07-02. مالک D11 را تغییر داد و B07-03 را تایید کرد: checkout synthetic کلینیک/مطب مستقل + COM/FIN/OPS core، M023 و ۱۶۳ عملیات، ۷۲/۷۲ PG/HTTP/browser، ۱۳/۱۳ unit و ۳/۳ smoke؛ شواهد و محدودیت‌ها در سند B07-03.**
 
-**آخرین مرحله (B08-06b، ۳۱ دسامبر ۲۰۲۶):** مالک ادامه را تایید کرد؛ [گیت امنیت و staging](B08-06b-SECURITY-STAGING-GATE.md)، بدون migration یا API جدید؛ ۸۲/۸۲ backend، ۱۷۷/۱۷۷ wire، ممیزی ACL ۹۱ جدول/۲۰ RPC، ۳۴۸۰ درخواست ترکیبی، cold restore ۳۳ migration و launcher واقعی محلی پاس. CI دستی و چک‌لیست device/production، نه deployment. گیت‌های مستقل review/device/remote CI و P0، سیاست‌های واقعی و audit dependency باز؛ B07-03P و export P1 معوق. B08-06c پیشنهادی برای تایید دستگاه/CI و رفع blockerهای P0 پیش از release.
+**آخرین مرحله (B08-06c، ۳۱ دسامبر ۲۰۲۶):** مالک اجرا را تایید کرد؛ [آمادگی انتشار و گیت‌های باقی‌مانده](B08-06c-RELEASE-READINESS.md)؛ بخش محلی اجرا شد، خروج مرحله باز. hardening logout بین تب‌ها/پاسخ دیرهنگام و storage failure، مسیر debug USB گوشی Android و history guard؛ ۶۳/۶۳ IAM، ۷/۷ API client، ۱۴/۱۴ کلینیک، ۳۵/۳۸ unit backend (۳ skip PG)، ۲/۲ scanner tests؛ ۳ web و ۳ Android JS bundle موفق. history دو مسیر APK تاریخی (۴ blob، review مستقل باز)؛ PG17/Chromium/physical device/CI remote unavailable، هیچ گیت production بسته یا release نشده است. **تکمیل B08-06c کار بعدی است؛ B09-01 هنوز شروع نشود.**
+
+**مرحله پیشین (B08-06b، ۳۱ دسامبر ۲۰۲۶):** مالک ادامه را تایید کرد؛ [گیت امنیت و staging](B08-06b-SECURITY-STAGING-GATE.md)، بدون migration یا API جدید؛ ۸۲/۸۲ backend، ۱۷۷/۱۷۷ wire، ممیزی ACL ۹۱ جدول/۲۰ RPC، ۳۴۸۰ درخواست ترکیبی، cold restore ۳۳ migration و launcher واقعی محلی پاس. CI دستی و چک‌لیست device/production، نه deployment. گیت‌های مستقل review/device/remote CI و P0، سیاست‌های واقعی و audit dependency باز؛ B07-03P و export P1 معوق. B08-06c پیشنهادی برای تایید دستگاه/CI و رفع blockerهای P0 پیش از release.
 
 **مرحله پیشین (B08-06a4، ۳۱ دسامبر ۲۰۲۶):** تایید مالک؛ [تعهدهای قبلی بایگانی، تنظیمات و ارزیابی هدف](B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md)، M033، ۱۷۷/۱۷۷ wire، ۸۰/۸۰ backend و ۵۸/۵۸ IAM؛ cold restore ۳۳ migration پاس. انصراف دقیق P/G و رد staff، منع تایید/جابه‌جایی، صفحه‌بندی تاریخچه، account/workspace/site و ارزیابی هدف با journal/revision محدود. inventory P0/AT بازبینی شد؛ بسته‌شدن همه معیارها یا آمادگی تولید ادعا نمی‌شود. B08-06b پیشنهادی برای review مستقل امنیت، device/CI/staging/soak و بستن blockerهای P0؛ B07-03P و export P1 معوق.
 
@@ -75,7 +77,8 @@
 | ۳۷ | [B08-06a3 onboarding/authority/history](B08-06a3-ONBOARDING-AUTHORITY-HISTORY.md) | O مستقل، اختیار تفویض، P/G archived؛ M032 |
 | ۳۸ | [B08-06a4 archived obligations/settings](B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md) | M033، انصراف/رد درخواست قبلی، تنظیمات، ارزیابی هدف، triage P0 |
 | ۳۹ | [B08-06b security/staging gate](B08-06b-SECURITY-STAGING-GATE.md) | ACL, ماتریس نقش، load, restore و CI دستی؛ گیت‌های دستگاه و production باز |
-| ۴۰ | [B09 بانک بازی‌های کاردرمانی](B09-GAME-BANK-INTEGRATION-ROADMAP.md) | بررسی دو مخزن، ۸ مرحله آینده، قرارداد/گیت/پذیرش GAT؛ فقط برنامه‌ریزی |
+| ۴۰ | [B08-06c آمادگی انتشار](B08-06c-RELEASE-READINESS.md) | رفع اشکال نشست، اتصال USB debug، history review و شواهد محلی؛ گیت خروج باز |
+| ۴۱ | [B09 بانک بازی‌های کاردرمانی](B09-GAME-BANK-INTEGRATION-ROADMAP.md) | بررسی دو مخزن، ۸ مرحله آینده، قرارداد/گیت/پذیرش GAT؛ فقط برنامه‌ریزی |
 
 در صورت نیاز به جزئیات تجربه کاربری، از مستندات لینک‌شده در README ریشه و [قرارداد قدیمی پیشنهادی API](../API_SPEC.md) و سورس واقعی استفاده کنید. در تعارض، نیازمندی/تصمیم تاییدشده و طراحی جدید مقدم بر mock یا پیشنهاد تاریخی است. هر تعارض حل‌نشده را ثبت کنید؛ حدس را به تصمیم تاییدشده تبدیل نکنید.
 
@@ -133,7 +136,7 @@
 | B08-06a3 | تایید مالک؛ [operator onboarding، authority و تاریخچه archived](B08-06a3-ONBOARDING-AUTHORITY-HISTORY.md)، M032، ۱۷۷ operation؛ synthetic |
 | B08-06a4 | تایید مالک؛ [تعهدهای archived و تنظیمات](B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md)، M033؛ بازبینی P0؛ export P1/PSP مستقل |
 | B08-06b | تایید مالک؛ [گیت امنیت و staging](B08-06b-SECURITY-STAGING-GATE.md)، بخش local synthetic؛ device/CI/independent review و release باز |
-| B08-06c | پیشنهادی: تایید دستگاه، CI remote، review مستقل و بستن blockerهای P0 |
+| B08-06c | تایید مالک؛ [بخش محلی آمادگی انتشار](B08-06c-RELEASE-READINESS.md)؛ ۶۳/۶۳ IAM، ۳۵/۳۸ backend unit؛ گیت خروج device/PG/browser/CI/review/history هنوز باز |
 | B09-01…08 | [فاز جدید بانک بازی‌ها](B09-GAME-BANK-INTEGRATION-ROADMAP.md)؛ رودمپ ثبت شد؛ پس از گیت B08-06c و تایید مالک؛ هیچ مرحله اجرا نشده |
 
 ## ۴. تصمیم‌های ضروری برای حفظ
@@ -146,7 +149,7 @@
 - مالی کلینیک در P0 دفتر عملیاتی قابل حسابرسی، دریافت/بازپرداخت و صندوق است؛ نه پردازش بانکی واقعی. سیاست‌های قیمت/مالیات/درصد و اصلاح هنوز به تایید دقیق نیاز دارند.
 - مبنای معماری B04: modular monolith TypeScript/NestJS/Fastify، PostgreSQL 17 و Kysely/pg، REST /v1 و OpenAPI، worker و outbox در DB، storage خصوصی و authorization server-side + RLS. Redis/Kafka/Kubernetes/microservices اولیه جزء طرح نیستند. این انتخاب با تایید ادامه مرحله مبنای طراحی B05 است؛ نسخه دقیق dependencies، policy gates و runtime tests در B06.
 
-## ۵. کار بعدی: B08-06c پیشنهادی پس از تایید مالک؛ B07-03P و export P1 معوق
+## ۵. کار بعدی: تکمیل گیت خروج B08-06c؛ B07-03P و export P1 معوق
 
 **گیت ورود:** B05 برای ورود به B06 تایید شد؛ B06-01 و B06-02 تحویل داده شده و مالک شروع B06-03 را تایید کرد؛ هسته و گردش‌های محدود B06-03a/b/c آزمون شده‌اند؛ رمز تماس synthetic و web HTTPS/CSRF سمت سرور و revoke آزمون شده؛ D03 واقعی و امنیت تولید گیت بازند؛ browser E2E پایه در B06-07 پاس شد. مالک شروع B06-04 را تایید کرد؛ B06-04a هسته نوبت‌دهی synthetic تحویل شد. مالک ادامه B06-04b را تایید کرد؛ بخش چرخه نوبت و encounter تحویل شد. مالک B06-04c را هم تایید کرد؛ مدیریت تقویم/کاتالوگ، تفویض SCH و expiry در M017 آزمون شده‌اند. D04 واقعی بسته است؛ expiry خودکار synthetic در M021 تکمیل شد. مالک شروع B06-05 را تایید کرد و بخش CARE core در [B06-05a](B06-05a-CARE-CORE.md) اجرا شد؛ مالک ادامه COM را تایید کرد و [B06-05b](B06-05b-COM-CORE.md) هسته COM را در M019 آزمود؛ مالک ادامه FIN را تایید کرد و [B06-06a](B06-06a-FIN-CORE.md) در M020 اجرا و آزمون شد؛ مالک ادامه OPS را تایید کرد و [B06-06b](B06-06b-OPS-CORE.md) در M021 اجرا و آزمون شد؛ مالک ادامه B06-07 را تایید کرد؛ قرارداد executable و typed client تکمیل شد. browser E2E synthetic در B06-07 پاس شد. بازیابی همه commandها، audit/read/support policy و routeهای غیرفعال B05 باز. D08–D11 فقط fixture policy، نه تولید. D07 conservative synthetic، window واقعی باز است؛ D12/D14/D15 و delivery/storage/scan تولید بازند. B05 شامل چهار سند، DDL مرجع، OpenAPI JSON، نگاشت ۷۲ مفهوم دامنه به ۷۹ جدول، ۸۳ action، ۵۵ معیار پذیرش و ۵۸۱ حالت پایه نقش است. تست ایستا ۹ مثال DTO پاس شد؛ این نتیجه جای اجرای SQL، full OpenAPI lint، unit/integration/security یا race tests نیست. فایل [contracts/README](contracts/README.md) دستور اعتبارسنجی را دارد. تمام test matrixها planned هستند.
 
@@ -189,7 +192,8 @@
 - [x] B08-06a3: [operator مستقل، وضعیت درخواست متقاضی، authority عضو، history فقط‌خواندنی archived](B08-06a3-ONBOARDING-AUTHORITY-HISTORY.md).
 - [x] B08-06a4: [تعهدهای قبلی archived، تنظیمات و ارزیابی هدف](B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md)، triage P0/AT؛ شواهد synthetic و شکاف‌های باقی‌مانده مشخص‌اند.
 - [x] B08-06b بخش محلی: [ممیزی ACL، ماتریس هفت نقش، mixed-load، restore و CI دستی](B08-06b-SECURITY-STAGING-GATE.md)؛ نه تایید مستقل یا release.
-- [ ] B08-06c پیشنهادی: پوش و اجرای CI remote، device واقعی، UX P0، review مستقل، وابستگی/سیاست/soak عملیاتی و رفع blockerهای P0؛ PSP/export P1 گیت مستقل.
+- [x] B08-06c بخش محلی: [گزارش](B08-06c-RELEASE-READINESS.md)؛ اصلاح race/logout، fixture گوشی USB debug، تاریخچه Git و regression/unit/build، بدون migration.
+- [ ] B08-06c گیت خروج: پوش و اجرای CI remote از commit حاضر، PG17 و Chromium و rehearsal، device واقعی DEV-01…08، UX P0 و review مستقل، بررسی/تعیین تکلیف دو APK تاریخی، اجازه و انجام audit dependency، سیاست/soak/restore. PSP/export P1 گیت مستقل؛ نه ورود به B09 تا closure مرتبط.
 
 **شرط خروج B06:** API و worker local عملیاتی با داده مصنوعی، migrations executable از صفر و upgrade، authorization default deny + race/rollback/ledger constraints و coverage مستند P0، OpenAPI/client تولیدشده، no real data/provider/deployment؛ موارد P1 و policyهای باز منع، ثبت نتیجه واقعی تست‌ها. اگر محیط PG واقعی یا dependency access موجود نیست، blocker مشخص و از ادعای اجرای موفق پرهیز شود.
 
@@ -198,6 +202,8 @@
 B06: تمام مراحل core تا 07 در حدود synthetic اجرایی و آزمون شدند. ابتدا [B06-07 قرارداد و کلاینت](B06-07-CONTRACT-CLIENT.md) و [runtime-parity](contracts/runtime-parity.json)، سپس اسناد دامنه و policy مرتبط با هر slice.
 B07: پیاده‌سازی B07-01 در [IAM مشترک](B07-01-IAM-CLIENTS.md)؛ ۸ آزمون مستقل، ۷۱ PG/backend/browser و ۳ web smoke پاس، Metro دو Android و Expo web export موفق. device native و launcher dev/CI remote هنوز گیت باز. B07-02 با تایید مالک core schedule/CARE را در پنل مجزا اجرا کرد؛ [سند جاری](B07-02-SCHEDULE-CARE-CLIENTS.md). B07-03 با تایید مالک checkout دو مالک و COM/FIN/OPS core را اضافه کرد؛ [سند جاری](B07-03-COM-FIN-OPS-CLIENTS.md). انتخاب PSP، گیت‌ها، تکمیل parity صفحات و regression پیش از انتشار. هیچ اتصال production یا عملیات واقعی.
 B08: [B08-01 آزمون یکپارچه و cold recovery محلی](B08-01-LOCAL-VALIDATION-RECOVERY.md) تکمیل synthetic؛ [B08-02 تاب‌آوری/launcher](B08-02-CLIENT-RESILIENCE-FIXTURE.md) local تکمیل با گیت دستی باز؛ [B08-03 امنیت و عملیات محلی](B08-03-LOCAL-SECURITY-OPERATIONS.md) تکمیل synthetic؛ [B08-04](B08-04-COMMAND-RECOVERY.md) recovery پایدار پنل local تکمیل؛ [B08-05 core](B08-05-CONNECTED-SCREENS.md) محلی اجرا شد؛ [B08-05b](B08-05b-GUIDED-WORKFLOWS.md) محلی؛ [B08-05c](B08-05c-FINANCE-RECEIPTS.md) محلی؛ [B08-05d](B08-05d-ADMIN-CARE.md) محلی؛ [B08-05e](B08-05e-CALENDAR-MEMBERSHIP-ASSETS.md) محلی؛ [B08-05f](B08-05f-CATALOG-SERIES-SHARING.md) محلی؛ [B08-05g](B08-05g-PROVIDER-SERIES-COM.md) محلی؛ B08-06a پیشنهادی پس از تایید مالک. پایلوت کنترل‌شده فقط پس از رفع گیت‌های انتشار. PSP در B07-03P معوق است.
+
+B08-06c: [بخش محلی و ادامه گیت](B08-06c-RELEASE-READINESS.md) ثبت شد؛ هیچ گیت بیرونی را پاس فرض نکنید.
 
 B09: [بانک بازی‌های کاردرمانی و توانبخشی دیجیتال](B09-GAME-BANK-INTEGRATION-ROADMAP.md)؛ 01 طراحی/قرارداد/release، 02 registry/CARE/مجوز، 03 تقویم/launch/session، 04 دریافت گزارش، 05 اپ درمانگر، 06 اپ بیمار/صف آفلاین، 07 تحلیل/بازخورد، 08 آزمون سرتاسری/امنیت/اعتبار بالینی/انتشار. شروع بعد از گیت B08-06c؛ نه جایگزین B08 یا PSP. فقط طراحی رودمپ انجام شده؛ schema/API/فرانت و permission بدون تغییر.
 

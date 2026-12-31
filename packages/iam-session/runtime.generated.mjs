@@ -17971,6 +17971,10 @@ function sameMarker(a, b) {
 }
 
 // packages/iam-session/src/session.ts
+function fixtureNativeOrigin(platform, reverseTunnel = !1) {
+  if (platform !== "android" && platform !== "ios") throw Error("Unsupported fixture platform");
+  return platform === "android" && reverseTunnel === !1 ? "http://10.0.2.2:3100" : "http://127.0.0.1:3100";
+}
 var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"], operator: ["O"] }, unauthorized = (e) => e instanceof ApiError && e.status === 401, unknown = (e) => e instanceof ApiError && e.outcomeUnknown, message = (e) => {
   if (e instanceof ApiError) {
     if (e.outcomeUnknown) return "نتیجه درخواست نامشخص است؛ بدون بررسی، درخواست تازه ارسال نکنید.";
@@ -17995,6 +17999,8 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
     __publicField(this, "offline", !1);
     __publicField(this, "generation", 0);
     __publicField(this, "reconnectRequested", !1);
+    // Latch an observed cross-tab fence even if the storage event arrives after its removal.
+    __publicField(this, "webFenceObserved", !1);
     __publicField(this, "resumeScope");
     __publicField(this, "lost", !1);
     __publicField(this, "listeners", /* @__PURE__ */ new Set());
@@ -18014,7 +18020,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
       this.offline && (this.offline = !1, this.set({}), this.reconnectRequested = !0, this.state.busy || this.reconnect());
     });
     __publicField(this, "reconnect", () => this.exclusive(async () => {
-      if (this.reconnectRequested = !1, this.state.logoutPending || this.options.kind === "web" && this.options.logoutFence.get() || !this.lost && this.state.phase !== "connected") return;
+      if (this.reconnectRequested = !1, this.state.logoutPending || this.webFenced() || !this.lost && this.state.phase !== "connected") return;
       let previous = this.state;
       this.reset("boot", { pendingCommand: !!this.pending });
       try {
@@ -18024,7 +18030,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
       }
     }));
     __publicField(this, "restore", () => this.exclusive(async () => {
-      if (this.state.logoutPending || this.options.kind === "web" && this.options.logoutFence.get()) {
+      if (this.state.logoutPending || this.webFenced()) {
         this.reset("locked", { logoutPending: !0 });
         return;
       }
@@ -18050,7 +18056,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
         }
         await this.identity(previous);
       } catch (e) {
-        if (this.options.kind === "web" && this.options.logoutFence.get())
+        if (this.webFenced())
           throw this.reset("locked", { logoutPending: !0, pendingCommand: !!this.pending }), e;
         if (this.pending || this.offline)
           throw this.suspend(), e;
@@ -18059,7 +18065,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
     }));
     __publicField(this, "requestCode", (recipient) => this.exclusive(async () => {
       if (!["signedOut", "challenge"].includes(this.state.phase)) return;
-      if (this.options.kind === "web" && this.options.logoutFence.get()) {
+      if (this.webFenced()) {
         this.reset("locked", { logoutPending: !0 });
         return;
       }
@@ -18069,7 +18075,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
       this.assertConnection(generation), this.challenge = r.challengeId, this.reset("challenge", { challengeExpiresAt: r.expiresAt });
     }));
     __publicField(this, "verify", (code) => this.exclusive(async () => {
-      if (this.options.kind === "web" && this.options.logoutFence.get()) {
+      if (this.webFenced()) {
         this.reset("locked", { logoutPending: !0 });
         return;
       }
@@ -18081,8 +18087,10 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
         throw (unknown(e) || !this.challenge || !(e instanceof ApiError) || e.status === 409) && await this.drop("locked"), e;
       }
     }));
-    __publicField(this, "externalLogout", () => {
-      this.options.kind === "web" && this.options.logoutFence.get() && (this.pending = void 0, this.recovery = void 0, this.csrf = void 0, this.reset("locked", { logoutPending: !0 }));
+    __publicField(this, "externalLogout", (observed = !1) => {
+      if (this.options.kind !== "web") return;
+      let previouslyObserved = this.webFenceObserved;
+      !observed && !this.webFenced() || previouslyObserved && this.state.logoutPending || (this.webFenceObserved = !0, this.generation++, this.reconnectRequested = !1, this.resumeScope = void 0, this.pending = void 0, this.recovery = void 0, this.csrf = void 0, this.challenge = void 0, this.reset("locked", { logoutPending: !0 }));
     });
     __publicField(this, "revalidate", () => this.exclusive(async () => {
       if (this.state.phase !== "connected") return;
@@ -18091,7 +18099,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
       try {
         await this.identity(previous);
       } catch (e) {
-        throw this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }), e;
+        throw this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.webFenced() }), e;
       }
     }));
     __publicField(this, "select", (id) => this.exclusive(async () => {
@@ -18104,14 +18112,14 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
         if (!selected) throw new ApiError("http", 403);
         this.resumeScope = { accountId: this.state.account.id, context: selected }, this.set({ selected });
       } catch (e) {
-        throw this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }), e;
+        throw this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.webFenced() }), e;
       }
     }));
     __publicField(this, "logout", () => this.exclusive(async () => {
       this.pending = void 0, this.recovery = void 0, this.challenge = void 0, this.resumeScope = void 0, this.lost = !1, this.reset("locked", { logoutPending: !0 });
       try {
         if (this.options.kind === "web")
-          this.options.logoutFence.set(!0), this.assertConnection(), await this.webSession(!1), await this.client.call("webLogout", { body: {} }), this.options.logoutFence.set(!1);
+          this.options.logoutFence.set(!0), this.assertConnection(), await this.webSession(!1), await this.client.call("webLogout", { body: {} }), this.options.logoutFence.set(!1), this.webFenceObserved = !1;
         else {
           if (this.assertConnection(), await this.options.slot.get() && await this.rotateNative(), await this.clearNative(), !this.access) throw Error("no access");
           await this.client.call("revoke", { id: await this.currentSession(), body: {} });
@@ -18123,7 +18131,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
         } catch {
         }
         if (this.options.kind === "web" && unauthorized(e)) {
-          this.options.logoutFence.set(!1), await this.drop();
+          this.options.logoutFence.set(!1), this.webFenceObserved = !1, await this.drop();
           return;
         }
         this.set({ logoutPending: !0, error: "خروج محلی انجام شد؛ لغو نشست در سرور تایید نشده است." });
@@ -18147,7 +18155,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
         });
         this.stillScope(scope) && this.set({ domain: result });
       } catch (e) {
-        throw !validated || unauthorized(e) ? this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }) : this.set({ domain: void 0 }), e;
+        throw !validated || unauthorized(e) ? this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.webFenced() }) : this.set({ domain: void 0 }), e;
       }
     }));
     __publicField(this, "domainMutate", (intent) => this.exclusive(async () => {
@@ -18238,8 +18246,16 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
       connectionLost: this.lost,
       pendingCommand: !!(this.recovery || this.pending),
       canRetry: !!this.pending
-    }, this.state.recoveryAvailable = !!this.recovery && (!this.recovery.contextId || this.state.selected?.id === this.recovery.contextId), (this.offline || this.lost && this.state.phase !== "connected") && (this.state = { ...this.state, phase: this.offline ? "locked" : this.state.phase, account: void 0, contexts: [], selected: void 0, domain: void 0, onboarding: void 0, myOnboarding: void 0, challengeExpiresAt: void 0, notice: void 0 });
+    }, this.state.recoveryAvailable = !!this.recovery && (!this.recovery.contextId || this.state.selected?.id === this.recovery.contextId), (this.offline || this.lost && this.state.phase !== "connected") && (this.state = { ...this.state, phase: this.offline ? "locked" : this.state.phase, account: void 0, contexts: [], selected: void 0, domain: void 0, onboarding: void 0, myOnboarding: void 0, challengeExpiresAt: void 0, notice: void 0 }), this.webFenceObserved && (this.state = { ...this.state, phase: "locked", logoutPending: !0, account: void 0, contexts: [], selected: void 0, domain: void 0, onboarding: void 0, myOnboarding: void 0, challengeExpiresAt: void 0, notice: void 0, recoveryAvailable: !1 });
     for (let fn of this.listeners) fn();
+  }
+  webFenced() {
+    if (this.options.kind !== "web") return !1;
+    try {
+      return this.webFenceObserved || this.options.logoutFence.get();
+    } catch {
+      return this.webFenceObserved = !0, !0;
+    }
   }
   reset(phase, extra = {}) {
     this.state = { ...empty(phase), busy: this.state.busy }, this.set(extra);
@@ -18312,14 +18328,14 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
     throw Error("pagination");
   }
   async identity(previous) {
-    if (this.options.kind === "web" && this.options.logoutFence.get())
+    if (this.webFenced())
       throw this.reset("locked", { logoutPending: !0 }), Error("logout pending");
     let generation = this.generation;
     this.assertConnection();
     let prior = previous?.account && previous.selected ? { accountId: previous.account.id, context: previous.selected } : this.resumeScope, account = await this.client.call("me", {});
     this.assertConnection(generation);
     let contexts = await this.contexts();
-    if (this.assertConnection(generation), this.options.kind === "web" && this.options.logoutFence.get())
+    if (this.assertConnection(generation), this.webFenced())
       throw this.reset("locked", { logoutPending: !0 }), Error("logout pending");
     let same = previous?.account?.id === account.id, recovery = decodeMarker(await this.options.journal.get(account.id));
     this.assertConnection(generation), this.pending && (this.pending.accountId !== account.id || !sameMarker(this.pending.marker, recovery)) && (this.pending = void 0), this.recovery = recovery;
@@ -18341,7 +18357,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
     return phase === "connected" && account && selected ? { accountId: account.id, context: selected } : void 0;
   }
   stillScope(scope) {
-    return !this.offline && sameScope(scope, this.scope()) && !(this.options.kind === "web" && this.options.logoutFence.get());
+    return !this.offline && sameScope(scope, this.scope()) && !this.webFenced();
   }
   async forget(accountId, marker) {
     this.pending = void 0, this.set({});
@@ -18355,9 +18371,9 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
     let previous = this.state, generation = this.generation;
     try {
       if (await this.identity(previous), this.state.account?.id !== cmd.accountId || this.pending !== cmd || !sameMarker(this.recovery, cmd.marker)) return;
-      if (this.options.kind === "web" && await this.webSession(!1), this.assertConnection(generation), this.options.kind === "web" && this.options.logoutFence.get()) throw Error("logout pending");
+      if (this.options.kind === "web" && await this.webSession(!1), this.assertConnection(generation), this.webFenced()) throw Error("logout pending");
     } catch (e) {
-      throw this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }), e;
+      throw this.reset("locked", { pendingCommand: !!this.pending, logoutPending: this.webFenced() }), e;
     }
     if (cmd.scope && !this.stillScope(cmd.scope))
       throw this.set({ pendingCommand: !0 }), new ApiError("http", 403);
@@ -18366,7 +18382,7 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
     try {
       result = await cmd.run(cmd.marker.key);
     } catch (e) {
-      throw !wasAttempted && e instanceof ApiError && !unknown(e) && await this.forget(cmd.accountId, cmd.marker), unauthorized(e) && this.reset("locked", { logoutPending: this.options.kind === "web" && this.options.logoutFence.get() }), e;
+      throw !wasAttempted && e instanceof ApiError && !unknown(e) && await this.forget(cmd.accountId, cmd.marker), unauthorized(e) && this.reset("locked", { logoutPending: this.webFenced() }), e;
     }
     await this.forget(cmd.accountId, cmd.marker), this.set({ pendingCommand: !1 }), this.assertConnection(generation);
     try {
@@ -18378,5 +18394,6 @@ var allowed2 = { patient: ["P", "G"], therapist: ["T"], clinic: ["R", "M", "F"],
   }
 };
 export {
-  SessionController
+  SessionController,
+  fixtureNativeOrigin
 };

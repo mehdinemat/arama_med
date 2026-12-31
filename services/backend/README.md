@@ -165,3 +165,8 @@ No schema or contract changes. The fixture launcher smoke now publishes a privat
 ### B08-06a2: reviewed record archive and restore
 
 [M031 record lifecycle](../../docs/backend/B08-06a2-RECORD-LIFECYCLE.md). Two new scoped operations (174 total); the server checks all currently linked sites, exact review token, revision and acknowledgment. No deletion or automatic cancellation/settlement. Upgrade generated clients together. Synthetic only.
+
+
+### B08-06c release readiness (local / synthetic)
+
+[Evidence and physical-device debug fixture, DEV-01…08](../../docs/backend/B08-06c-RELEASE-READINESS.md). Android physical fixture uses explicit USB reverse and loopback only. No schema/API change. PostgreSQL/browser/actual-device and independent CI/review gates remain open; historical APK path findings require review. No production deployment.

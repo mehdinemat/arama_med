@@ -18,6 +18,21 @@ concurrency:
   group: arama-synthetic-staging-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  # Run history review independently: a historical finding must block the
+  # overall gate without suppressing synthetic DB/device-unit evidence.
+  history-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: node scripts/staging-secret-check.mjs --self-test && node --test scripts/staging-secret-check.test.mjs && node scripts/staging-secret-check.mjs --history
   rehearsal:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -34,7 +49,7 @@ jobs:
           node-version: "24"
           package-manager-cache: false
       - uses: pnpm/action-setup@v4
-      - run: node scripts/staging-secret-check.mjs --self-test && node scripts/staging-secret-check.mjs
+      - run: node scripts/staging-secret-check.mjs --self-test && node --test scripts/staging-secret-check.test.mjs && node scripts/staging-secret-check.mjs
       - run: pnpm install --filter arama --filter @arama/backend --filter @arama/api-client... --filter @arama/patient... --filter @arama/therapist... --filter @arama/patient-mobile... --filter @arama/therapist-mobile... --frozen-lockfile
       - name: Use PostgreSQL 17 and Chromium on this disposable runner
         shell: bash

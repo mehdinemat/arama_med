@@ -2,10 +2,11 @@ import React, {useEffect,useState,useSyncExternalStore} from 'react'
 import {SessionController} from './session'
 import {domainScreen} from './domain-ui'
 export {useDomainFields} from './domain-ui'
+const logoutFenceKey='arama-synthetic-logout-pending'
 export const modeRequested=()=>typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('arama')==='synthetic'
 export function webOptions(role){
   if(typeof window==='undefined'||location.protocol!=='https:'||!['localhost','127.0.0.1','[::1]'].includes(location.hostname)||!navigator.locks||!crypto.randomUUID) return null
-  const fence='arama-synthetic-logout-pending'
+  const fence=logoutFenceKey
   const journalKey=accountId=>'arama-synthetic-recovery-v1:'+role+':'+accountId
   try{localStorage.getItem(fence)}catch{return null}
   return {role,kind:'web',deviceLabel:'Synthetic '+role+' web',
@@ -27,7 +28,12 @@ export function useIam(options){
     const offline=()=>controller.networkChanged(false)
     const online=()=>controller.networkChanged(true)
     const visibility=()=>{if(document.visibilityState==='visible')focus()}
-    const storage=()=>{controller.externalLogout();if(!controller.snapshot().offline)void controller.revalidate()}
+    const storage=event=>{
+      // Read the event value, not just current storage: a fast set/remove can
+      // complete before the observing tab's event handler runs.
+      controller.externalLogout(event.key===logoutFenceKey&&event.newValue==='1')
+      if(!controller.snapshot().offline)void controller.revalidate()
+    }
     window.addEventListener('offline',offline);window.addEventListener('online',online);window.addEventListener('focus',focus);window.addEventListener('storage',storage);document.addEventListener('visibilitychange',visibility)
     return()=>{window.removeEventListener('offline',offline);window.removeEventListener('online',online);window.removeEventListener('focus',focus);window.removeEventListener('storage',storage);document.removeEventListener('visibilitychange',visibility)}
   },[controller,options.kind])

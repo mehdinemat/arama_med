@@ -3,6 +3,7 @@ import tokens from '../../theme/design-tokens.json'
 const colors=tokens.color
 import {ActivityIndicator, AppState, NativeModules, Platform, ScrollView, Text, TextInput, TouchableOpacity, View, StyleSheet} from 'react-native'
 import {modeRequested,webOptions,blocked,useIam,useFields,useDomainFields,useWorkflow,screen,roleNames,scopeKey} from './ui'
+import {fixtureNativeOrigin} from './session'
 const styles=StyleSheet.create({
   root:{flex:1,backgroundColor:colors.bg},wrap:{padding:18,paddingTop:38,paddingBottom:48,gap:12},
   brand:{color:'#196b60',fontSize:29,fontWeight:'700',textAlign:'right'},heading:{color:'#17362f',fontSize:19,fontWeight:'700',textAlign:'right'},
@@ -36,17 +37,26 @@ function NativeScreen({options}){
   </ScrollView>
 }
 function BlockedScreen(){return <View style={[styles.root,styles.wrap]}><Text style={styles.brand}>آراما</Text><Text style={styles.text}>{blocked}</Text></View>}
-export function ClinicGate({role='clinic',enabled=false,slot,children}){
+export function ClinicGate({role='clinic',enabled=false,reverseTunnel=false,slot,children}){
   if(Platform.OS==='web'){if(!modeRequested())return children;const options=webOptions(role);return options?<NativeScreen options={options}/>:<BlockedScreen/>}
   if(!enabled)return children
-  return <NativeScreen options={{kind:'native',role,deviceLabel:'Synthetic clinic Expo',origin:Platform.OS==='android'?'http://10.0.2.2:3100':'http://127.0.0.1:3100',slot,journal:slot.journal}}/>
+  return <NativeScreen options={{kind:'native',role,deviceLabel:'Synthetic clinic Expo',origin:fixtureNativeOrigin(Platform.OS,reverseTunnel===true),slot,journal:slot.journal}}/>
 }
 export function AndroidGate({role,children}){
   const [enabled,setEnabled]=useState(null)
   const slot=NativeModules.AramaIamSession
-  useEffect(()=>{let mounted=true;if(!slot){setEnabled(false);return}slot.isEnabled().then(v=>{if(mounted)setEnabled(v)},()=>{if(mounted)setEnabled('blocked')});return()=>{mounted=false}},[slot])
+  useEffect(()=>{
+    let mounted=true
+    if(!slot){setEnabled(false);return}
+    slot.isEnabled().then(async v=>{
+      // Older debug packages without the new method retain emulator-only behavior.
+      const reverse=v&&typeof slot.isReverseTunnelEnabled==='function'?await slot.isReverseTunnelEnabled():false
+      if(mounted)setEnabled(v?{reverse:reverse===true}:false)
+    }).catch(()=>{if(mounted)setEnabled('blocked')})
+    return()=>{mounted=false}
+  },[slot])
   if(enabled===null)return <View style={styles.root}><ActivityIndicator color="#196b60"/></View>
   if(enabled==='blocked')return <View style={[styles.root,styles.wrap]}><Text style={styles.text}>حالت آزمایشی قابل بررسی نیست.</Text></View>
   if(!enabled)return children
-  return <NativeScreen options={{kind:'native',role,deviceLabel:'Synthetic '+role+' Android',origin:'http://10.0.2.2:3100',slot:{get:()=>slot.get(),put:v=>slot.put(v),clear:()=>slot.clear(),newKey:()=>slot.newKey()},journal:{get:id=>slot.readCommand(id),put:(id,value)=>slot.writeCommand(id,value),clear:id=>slot.clearCommand(id)}}}/>
+  return <NativeScreen options={{kind:'native',role,deviceLabel:'Synthetic '+role+' Android',origin:fixtureNativeOrigin('android',enabled.reverse===true),slot:{get:()=>slot.get(),put:v=>slot.put(v),clear:()=>slot.clear(),newKey:()=>slot.newKey()},journal:{get:id=>slot.readCommand(id),put:(id,value)=>slot.writeCommand(id,value),clear:id=>slot.clearCommand(id)}}}/>
 }

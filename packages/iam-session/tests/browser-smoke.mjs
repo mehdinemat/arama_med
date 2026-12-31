@@ -424,8 +424,21 @@ try{
     await page.getByRole('button',{name:'اعلان‌ها',exact:true}).click()
     await page.getByRole('button',{name:'ثبت خواندن اعلان'}).click()
     await page.getByText('اعلان خوانده شد.',{exact:true}).waitFor()
-    await page.getByRole('button',{name:'خروج',exact:true}).click()
+    // A real second tab changes and immediately clears the shared fence. Even
+    // delayed StorageEvents must redact the first tab and require explicit exit.
+    const otherTab=await ctx.newPage()
+    await otherTab.goto(base+'/fixture-fence-source')
+    await otherTab.evaluate(()=>{
+      const k='arama-synthetic-logout-pending'
+      localStorage.setItem(k,'1')
+      localStorage.removeItem(k)
+    })
+    await page.getByText('لغو نشست در سرور تایید نشده است.',{exact:true}).waitFor()
+    assert.equal(await page.getByText('Synthetic '+app,{exact:true}).count(),0)
+    assert.equal(await page.getByRole('button',{name:/Fixture allowed/}).count(),0)
+    await otherTab.close()
+    await page.getByRole('button',{name:'پیگیری خروج',exact:true}).click()
     await page.getByLabel('شناسه آزمایشی').waitFor()
-    await ctx.close();console.log(app+' ('+role+'): demo / insecure gate / fixture login / role filtering / select / offline-lock / online-read-only / agenda / role-specific command / checkout or COM / notification / logout PASS')
+    await ctx.close();console.log(app+' ('+role+'): demo / insecure gate / fixture login / role filtering / select / offline-lock / online-read-only / agenda / role-specific command / checkout or COM / notification / cross-tab logout fence / explicit logout PASS')
   }
 }finally{await browser.close()}

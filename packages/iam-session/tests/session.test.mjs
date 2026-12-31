@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {SessionController} from '../runtime.generated.mjs'
+import {SessionController,fixtureNativeOrigin} from '../runtime.generated.mjs'
 const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0')
 const account={id:uuid(1),displayName:'Synthetic account',revision:'1'}
 const contexts=['P','G','T','R','M','F','O'].map((role,i)=>({id:uuid(i+2),label:'Fixture '+role,role}))
@@ -1218,4 +1218,62 @@ test('B08-06a4 goal assessment review locks target/revision and keeps clinical o
  await c.domainRead({kind:'sites'});await c.domainRead({kind:'site',id:fixtureSite.id});await c.domainRead({kind:'records'});await c.domainRead({kind:'record',id:record.id});await c.domainRead({kind:'cases'});await c.domainRead({kind:'case',id:cc.id});await c.domainRead({kind:'goals'})
  await c.domainRead({kind:'goalAssessReview',id:goal.id,stage:'baseline',observation:'Synthetic observation'});assert.equal(c.snapshot().domain.adminReview.kind,'goalAssess');assert(!history.some(x=>x.p.endsWith('/assessments')))
  await c.domainMutate({kind:'goalAssessReviewed'});assert.equal(history.filter(x=>x.p.endsWith('/assessments')).length,1);assert(!records.size)
+})
+
+test('B08-06c delayed cross-tab logout fence locks previously authorized projections even after shared flag is cleared',async()=>{
+ const {c,data,history}=mock('patient','web')
+ data.contexts=[{id:uuid(2),role:'P',label:'Fixture P',workspaceId:uuid(70),recordId:fixtureAppt.recordId}]
+ await c.restore();await c.select(uuid(2))
+ data.fail=p=>p.endsWith('/agenda')?json({items:[fixtureAppt]}):undefined
+ await c.domainRead({kind:'agenda',range});assert.equal(c.snapshot().domain.agenda.length,1)
+ // The other tab set and cleared the storage value before this event was delivered.
+ assert.equal(data.fence,false)
+ c.externalLogout(true)
+ assert.equal(c.snapshot().phase,'locked');assert(c.snapshot().logoutPending)
+ assert.equal(c.snapshot().account,undefined);assert.equal(c.snapshot().selected,undefined);assert.equal(c.snapshot().domain,undefined)
+ const before=history.length;await c.restore();await c.reconnect();assert.equal(history.length,before)
+ // Explicit logout resolves the local fence, not a reconnect or retry.
+ await c.logout();assert.equal(c.snapshot().phase,'signedOut');assert(!c.snapshot().logoutPending)
+})
+test('B08-06c cross-tab logout during a pending identity response cannot republish the old account',async()=>{
+ const {c,data,history}=mock('patient','web')
+ await c.restore()
+ let arrive,release
+ const entered=new Promise(r=>{arrive=r}),blocked=new Promise(r=>{release=r})
+ data.fail=async p=>{if(p.endsWith('/me')){arrive();await blocked;return json(account)}}
+ const pending=c.revalidate();await entered
+ try{c.externalLogout(true);assert.equal(c.snapshot().phase,'locked')}finally{release();await pending}
+ assert(c.snapshot().logoutPending);assert.equal(c.snapshot().account,undefined);assert.deepEqual(c.snapshot().contexts,[])
+ assert.equal(history.filter(x=>x.p.endsWith('/refresh')).length,0)
+})
+test('B08-06c inaccessible browser fence storage fails closed until an explicit logout',async()=>{
+ const {c,data,options,history}=mock('clinic','web')
+ await c.restore();await c.select(contexts[4].id)
+ options.logoutFence.get=()=>{throw Error('storage unavailable')}
+ assert.doesNotThrow(()=>c.externalLogout())
+ assert(c.snapshot().logoutPending);assert.equal(c.snapshot().account,undefined);assert.equal(c.snapshot().selected,undefined)
+ options.logoutFence.get=()=>data.fence
+ const before=history.length;await c.restore();assert.equal(history.length,before)
+ await c.logout();assert.equal(c.snapshot().phase,'signedOut')
+})
+test('B08-06c cross-tab fence never deletes a durable ambiguous command or replays it on reconnect',async()=>{
+ const {c,data,records,history}=mock('therapist','web')
+ await c.restore()
+ data.fail=p=>{if(p.endsWith('/private-practice'))throw Error('response lost')}
+ await c.privatePractice('Synthetic practice','Asia/Tehran')
+ const marker=records.get(account.id);assert(marker);assert(c.snapshot().pendingCommand)
+ c.externalLogout(true);assert(c.snapshot().logoutPending);assert(!c.snapshot().canRetry)
+ const calls=history.length;await c.restore();await c.retryCommand();await c.reconnect()
+ assert.equal(history.length,calls);assert.equal(records.get(account.id),marker)
+ data.fail=null;await c.logout();assert.equal(records.get(account.id),marker)
+ assert.equal(c.snapshot().phase,'signedOut')
+})
+
+test('B08-06c physical Android reverse fixture chooses only local endpoints without arbitrary host input',()=>{
+ assert.equal(fixtureNativeOrigin('android'),'http://10.0.2.2:3100')
+ assert.equal(fixtureNativeOrigin('android',true),'http://127.0.0.1:3100')
+ assert.equal(fixtureNativeOrigin('ios'),'http://127.0.0.1:3100')
+ assert.throws(()=>fixtureNativeOrigin('https://remote.example'))
+ const {options,fetcher}=mock()
+ assert.doesNotThrow(()=>new SessionController({...options,origin:fixtureNativeOrigin('android',true)},fetcher))
 })

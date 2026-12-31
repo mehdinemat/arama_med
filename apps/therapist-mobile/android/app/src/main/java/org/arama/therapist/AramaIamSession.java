@@ -53,6 +53,16 @@ public final class AramaIamSession extends ReactContextBaseJavaModule {
     }
     private void reject(Promise p){p.reject("IAM_SLOT_FAILED","Secure fixture session unavailable");}
     @ReactMethod public void isEnabled(Promise p){try{p.resolve(enabled());}catch(Exception e){reject(p);}}
+    /** Opt-in physical-device fixture through adb reverse; unavailable in release builds. */
+    @ReactMethod public void isReverseTunnelEnabled(Promise p){
+        try{
+            requireEnabled();
+            Activity activity=getCurrentActivity();
+            if(activity==null||activity.getIntent()==null)throw new IllegalStateException();
+            p.resolve(activity.getIntent().getBooleanExtra("aramaSyntheticReverse",false));
+        }catch(Exception e){reject(p);}
+    }
+
     @ReactMethod public synchronized void get(Promise p){
         try{
             requireEnabled();String record=storage.getString("ciphertext",null);

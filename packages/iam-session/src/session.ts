@@ -1,6 +1,12 @@
 import {AramaClient, ApiError, type Result} from '../../api-client/src/index'
 import {readDomain,prepareDomain,type DomainState,type ReadIntent,type Mutation} from './domain'
 import {commandKinds,decodeMarker,sameMarker,type RecoveryMarker,type CommandJournal} from './recovery'
+// No caller-supplied host. Physical Android uses an explicit debug-only
+// adb reverse tunnel to the same loopback fixture; emulator behavior is unchanged.
+export function fixtureNativeOrigin(platform:'android'|'ios',reverseTunnel=false){
+  if(platform!=='android'&&platform!=='ios')throw Error('Unsupported fixture platform')
+  return platform==='android'&&reverseTunnel===false?'http://10.0.2.2:3100':'http://127.0.0.1:3100'
+}
 export type Role = 'patient'|'therapist'|'clinic'|'operator'
 type Context = Result<'contexts'>['items'][number]
 type Account = Result<'me'>
@@ -47,6 +53,8 @@ export class SessionController {
   private offline=false
   private generation=0
   private reconnectRequested=false
+  // Latch an observed cross-tab fence even if the storage event arrives after its removal.
+  private webFenceObserved=false
   private resumeScope?:Scope
   private lost=false
   private listeners=new Set<()=>void>()
@@ -66,7 +74,13 @@ export class SessionController {
     this.state.recoveryAvailable=!!this.recovery&&(!this.recovery.contextId||this.state.selected?.id===this.recovery.contextId)
     // An asynchronous response must never republish projections after a disconnect.
     if(this.offline||this.lost&&this.state.phase!=='connected')this.state={...this.state,phase:this.offline?'locked':this.state.phase,account:undefined,contexts:[],selected:undefined,domain:undefined,onboarding:undefined,myOnboarding:undefined,challengeExpiresAt:undefined,notice:undefined}
+    if(this.webFenceObserved)this.state={...this.state,phase:'locked',logoutPending:true,account:undefined,contexts:[],selected:undefined,domain:undefined,onboarding:undefined,myOnboarding:undefined,challengeExpiresAt:undefined,notice:undefined,recoveryAvailable:false}
     for(const fn of this.listeners)fn()
+  }
+  private webFenced(){
+    if(this.options.kind!=='web')return false
+    try{return this.webFenceObserved||this.options.logoutFence.get()}
+    catch{this.webFenceObserved=true;return true} // unavailable storage is not proof of authorization
   }
   private reset(phase:Phase,extra:Partial<State>={}){this.state={...empty(phase),busy:this.state.busy};this.set(extra)}
   private remember(){const scope=this.scope();if(scope)this.resumeScope=scope}
@@ -87,7 +101,7 @@ export class SessionController {
   }
   reconnect=()=>this.exclusive(async()=>{
     this.reconnectRequested=false
-    if(this.state.logoutPending||(this.options.kind==='web'&&this.options.logoutFence.get()))return
+    if(this.state.logoutPending||this.webFenced())return
     if(!this.lost&&this.state.phase!=='connected')return
     const previous=this.state;this.reset('boot',{pendingCommand:!!this.pending})
     try{await this.identity(previous)}
@@ -155,7 +169,7 @@ export class SessionController {
     throw Error('pagination')
   }
   private async identity(previous?:{account?:Account;selected?:Context;onboarding?:Onboarding}){
-    if(this.options.kind==='web'&&this.options.logoutFence.get()){this.reset('locked',{logoutPending:true});throw Error('logout pending')}
+    if(this.webFenced()){this.reset('locked',{logoutPending:true});throw Error('logout pending')}
     const generation=this.generation
     this.assertConnection()
     const prior=previous?.account&&previous.selected?{accountId:previous.account.id,context:previous.selected}:this.resumeScope
@@ -163,7 +177,7 @@ export class SessionController {
     this.assertConnection(generation)
     const contexts=await this.contexts()
     this.assertConnection(generation)
-    if(this.options.kind==='web'&&this.options.logoutFence.get()){this.reset('locked',{logoutPending:true});throw Error('logout pending')}
+    if(this.webFenced()){this.reset('locked',{logoutPending:true});throw Error('logout pending')}
     // Reconnect can restore only the same immutable scope after fresh authorization.
     const same=previous?.account?.id===account.id
     const recovery=decodeMarker(await this.options.journal.get(account.id))
@@ -176,7 +190,7 @@ export class SessionController {
     this.reset('connected',{account,contexts,selected,onboarding:same?previous?.onboarding:undefined,pendingCommand:!!this.pending})
   }
   restore=()=>this.exclusive(async()=>{
-    if(this.state.logoutPending||(this.options.kind==='web'&&this.options.logoutFence.get())){this.reset('locked',{logoutPending:true});return}
+    if(this.state.logoutPending||this.webFenced()){this.reset('locked',{logoutPending:true});return}
     const previous=this.state
     this.remember()
     this.reset('boot')
@@ -189,14 +203,14 @@ export class SessionController {
       }
       await this.identity(previous)
     }catch(e){
-      if(this.options.kind==='web'&&this.options.logoutFence.get()){this.reset('locked',{logoutPending:true,pendingCommand:!!this.pending});throw e}
+      if(this.webFenced()){this.reset('locked',{logoutPending:true,pendingCommand:!!this.pending});throw e}
       if(this.pending||this.offline){this.suspend();throw e}
       await this.drop(unauthorized(e)?'signedOut':'locked');if(!unauthorized(e))throw e
     }
   })
   requestCode=(recipient:string)=>this.exclusive(async()=>{
     if(!['signedOut','challenge'].includes(this.state.phase))return
-    if(this.options.kind==='web'&&this.options.logoutFence.get()){this.reset('locked',{logoutPending:true});return}
+    if(this.webFenced()){this.reset('locked',{logoutPending:true});return}
     if(!/^fixture-[a-z0-9-]{1,60}$/.test(recipient))throw new ApiError('invalid_input')
     this.challenge=undefined;this.reset('signedOut')
     const generation=this.generation,r=await this.client.call('challenge',{body:{recipient,purpose:'login'}})
@@ -204,7 +218,7 @@ export class SessionController {
     this.challenge=r.challengeId;this.reset('challenge',{challengeExpiresAt:r.expiresAt})
   })
   verify=(code:string)=>this.exclusive(async()=>{
-    if(this.options.kind==='web'&&this.options.logoutFence.get()){this.reset('locked',{logoutPending:true});return}
+    if(this.webFenced()){this.reset('locked',{logoutPending:true});return}
     if(this.state.phase!=='challenge'||!this.challenge||!/^\d{6}$/.test(code))throw new ApiError('invalid_input')
     try{
       const generation=this.generation,opt={id:this.challenge,body:{code,deviceLabel:this.options.deviceLabel}}
@@ -217,12 +231,23 @@ export class SessionController {
       throw e
     }
   })
-  externalLogout=()=>{if(this.options.kind==='web'&&this.options.logoutFence.get()){this.pending=undefined;this.recovery=undefined;this.csrf=undefined;this.reset('locked',{logoutPending:true})}}
+  externalLogout=(observed=false)=>{
+    if(this.options.kind!=='web')return
+    const previouslyObserved=this.webFenceObserved
+    if(!observed&&!this.webFenced())return
+    if(previouslyObserved&&this.state.logoutPending)return
+    this.webFenceObserved=true
+    // Fence every in-flight response, including ones from an earlier account.
+    // The durable opaque journal is deliberately not deleted here.
+    this.generation++;this.reconnectRequested=false;this.resumeScope=undefined
+    this.pending=undefined;this.recovery=undefined;this.csrf=undefined;this.challenge=undefined
+    this.reset('locked',{logoutPending:true})
+  }
   revalidate=()=>this.exclusive(async()=>{
     if(this.state.phase!=='connected')return
     const previous=this.state;this.remember();this.reset('boot')
     try{await this.identity(previous)}
-    catch(e){this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()});throw e}
+    catch(e){this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.webFenced()});throw e}
   })
   select=(id:string)=>this.exclusive(async()=>{
     if(this.state.phase!=='connected'||!this.state.contexts.some(c=>c.id===id))return
@@ -233,7 +258,7 @@ export class SessionController {
       const selected=this.state.contexts.find(c=>c.id===id)
       if(!selected)throw new ApiError('http',403)
       this.resumeScope={accountId:this.state.account!.id,context:selected};this.set({selected})
-    }catch(e){this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()});throw e}
+    }catch(e){this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.webFenced()});throw e}
   })
   private async currentSession(){
     let cursor:string|undefined;const seen=new Set<string>()
@@ -254,6 +279,7 @@ export class SessionController {
         this.assertConnection()
         await this.webSession(false);await this.client.call('webLogout',{body:{}})
         this.options.logoutFence.set(false)
+        this.webFenceObserved=false
       }else {
         // Remove the stored token before revocation; no local re-entry if the network fails.
         this.assertConnection()
@@ -265,14 +291,14 @@ export class SessionController {
       await this.drop();this.set({notice:'خروج از نشست تایید شد.'})
     }catch(e){
       try{await this.clearNative()}catch{/* remain locked */}
-      if(this.options.kind==='web'&&unauthorized(e)){this.options.logoutFence.set(false);await this.drop();return}
+      if(this.options.kind==='web'&&unauthorized(e)){this.options.logoutFence.set(false);this.webFenceObserved=false;await this.drop();return}
       this.set({logoutPending:true,error:'خروج محلی انجام شد؛ لغو نشست در سرور تایید نشده است.'})
     }
   },true)
   // Native operator can abandon an unconfirmed revocation only after explicitly acknowledging it.
   abandonLocal=()=>this.exclusive(async()=>{if(this.options.kind==='native'&&this.state.logoutPending){await this.drop();this.set({notice:'نشست پیشین در سرور تایید نشده است.'})}})
   private scope():Scope|undefined{const {phase,account,selected}=this.state;return phase==='connected'&&account&&selected?{accountId:account.id,context:selected}:undefined}
-  private stillScope(scope:Scope){return !this.offline&&sameScope(scope,this.scope())&&!(this.options.kind==='web'&&this.options.logoutFence.get())}
+  private stillScope(scope:Scope){return !this.offline&&sameScope(scope,this.scope())&&!this.webFenced()}
   domainRead=(intent:ReadIntent)=>this.exclusive(async()=>{
     const scope=this.scope();if(!scope)return
     // PUT of exact fixture bytes is same-content idempotent, not an operation-record command.
@@ -285,7 +311,7 @@ export class SessionController {
       validated=true
       const result=await readDomain(this.client,scope.context,domain,intent,()=>{this.assertConnection(generation);if(!this.stillScope(scope))throw new ApiError('transport')})
       if(this.stillScope(scope))this.set({domain:result})
-    }catch(e){if(!validated||unauthorized(e))this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()});else this.set({domain:undefined});throw e}
+    }catch(e){if(!validated||unauthorized(e))this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.webFenced()});else this.set({domain:undefined});throw e}
   })
   domainMutate=(intent:Mutation)=>this.exclusive(async()=>{
     const scope=this.scope();if(!scope||this.pending||this.recovery)return
@@ -329,8 +355,8 @@ export class SessionController {
       if(this.state.account?.id!==cmd.accountId||this.pending!==cmd||!sameMarker(this.recovery,cmd.marker))return
       if(this.options.kind==='web')await this.webSession(false)
       this.assertConnection(generation)
-      if(this.options.kind==='web'&&this.options.logoutFence.get())throw Error('logout pending')
-    }catch(e){this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()});throw e}
+      if(this.webFenced())throw Error('logout pending')
+    }catch(e){this.reset('locked',{pendingCommand:!!this.pending,logoutPending:this.webFenced()});throw e}
     if(cmd.scope&&!this.stillScope(cmd.scope)){this.set({pendingCommand:true});throw new ApiError('http',403)}
     let result:void|DomainState
     const wasAttempted=cmd.attempted
@@ -341,7 +367,7 @@ export class SessionController {
       // A definitive failure of the first attempt can clear the marker. A subsequent
       // 401/404/409 cannot prove a previous ambiguous request didn't commit.
       if(!wasAttempted&&e instanceof ApiError&&!unknown(e))await this.forget(cmd.accountId,cmd.marker)
-      if(unauthorized(e))this.reset('locked',{logoutPending:this.options.kind==='web'&&this.options.logoutFence.get()})
+      if(unauthorized(e))this.reset('locked',{logoutPending:this.webFenced()})
       throw e
     }
     await this.forget(cmd.accountId,cmd.marker)

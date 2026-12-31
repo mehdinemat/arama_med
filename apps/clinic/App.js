@@ -175,7 +175,7 @@ export default function App() {
     <SafeAreaProvider style={{ backgroundColor: '#e2efeb' }}>
       <StatusBar barStyle="dark-content" />
       {ready ? (
-        <ClinicGate enabled={__DEV__ && process.env.EXPO_PUBLIC_ARAMA_SYNTHETIC_IAM === '1'} slot={fixtureSlot}><Reception /></ClinicGate>
+        <ClinicGate enabled={__DEV__ && process.env.EXPO_PUBLIC_ARAMA_SYNTHETIC_IAM === '1'} reverseTunnel={__DEV__ && process.env.EXPO_PUBLIC_ARAMA_SYNTHETIC_REVERSE === '1'} slot={fixtureSlot}><Reception /></ClinicGate>
       ) : (
         <View style={[grow, center]}>
           {error ? <Text>{error.message}</Text> : <ActivityIndicator color={C.teal} />}
