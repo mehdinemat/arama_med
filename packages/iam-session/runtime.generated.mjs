@@ -10991,6 +10991,133 @@ var routes = {
     binaryOut: !1,
     response: "CaseProjection"
   },
+  recordLifecyclePreview: {
+    method: "GET",
+    path: "/records/{id}/lifecycle",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      }
+    ],
+    body: null,
+    bodyRequired: !1,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "RecordLifecycleImpact"
+  },
+  recordLifecycleChange: {
+    method: "POST",
+    path: "/records/{id}/lifecycle",
+    auth: "scoped",
+    params: [
+      {
+        name: "id",
+        in: "path",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "X-Context-Id",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "Idempotency-Key",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          format: "uuid",
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        name: "If-Match",
+        in: "header",
+        required: !0,
+        schema: {
+          type: "string",
+          pattern: '^"[1-9][0-9]{0,18}"$'
+        }
+      },
+      {
+        name: "X-CSRF-Token",
+        in: "header",
+        required: !1,
+        schema: {
+          type: "string",
+          pattern: "^[a-f0-9]{64}$"
+        },
+        description: "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    body: {
+      type: "object",
+      properties: {
+        targetState: {
+          enum: [
+            "active",
+            "archived"
+          ],
+          type: "string"
+        },
+        reviewToken: {
+          type: "string",
+          pattern: "^[a-f0-9]{64}$"
+        },
+        acknowledged: {
+          type: "boolean"
+        },
+        reason: {
+          enum: [
+            "patient_request",
+            "administrative",
+            "correction",
+            "other"
+          ],
+          type: "string"
+        }
+      },
+      required: [
+        "targetState",
+        "reviewToken",
+        "acknowledged",
+        "reason"
+      ],
+      additionalProperties: !1
+    },
+    bodyRequired: !0,
+    binaryIn: !1,
+    binaryOut: !1,
+    response: "Record"
+  },
   recordAccessInvitations: {
     method: "GET",
     path: "/records/{id}/access-invitations",
@@ -12329,6 +12456,66 @@ var routes = {
       "membershipId",
       "practitionerId",
       "startsAt"
+    ],
+    additionalProperties: !1
+  },
+  RecordLifecycleImpact: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        format: "uuid",
+        pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      revision: {
+        type: "string",
+        pattern: "^[1-9][0-9]{0,18}$"
+      },
+      state: {
+        enum: [
+          "active",
+          "archived"
+        ],
+        type: "string"
+      },
+      targetState: {
+        enum: [
+          "active",
+          "archived"
+        ],
+        type: "string"
+      },
+      openAppointments: {
+        type: "integer",
+        minimum: 0
+      },
+      pendingRequests: {
+        type: "integer",
+        minimum: 0
+      },
+      openPlans: {
+        type: "integer",
+        minimum: 0
+      },
+      unsettledCharges: {
+        type: "integer",
+        minimum: 0
+      },
+      reviewToken: {
+        type: "string",
+        pattern: "^[a-f0-9]{64}$"
+      }
+    },
+    required: [
+      "id",
+      "revision",
+      "state",
+      "targetState",
+      "openAppointments",
+      "pendingRequests",
+      "openPlans",
+      "unsettledCharges",
+      "reviewToken"
     ],
     additionalProperties: !1
   },
@@ -15736,7 +15923,7 @@ function movementReviewAmount(amount, reason, cap) {
 var movementCap = (r, mode) => mode === "refund" ? r.refundAvailableMinor : mode === "decrease" ? r.correctionDecreaseAvailableMinor : r.correctionIncreaseAvailableMinor;
 
 // packages/iam-session/src/domain.ts
-var delegatedActions = ["schedule.agenda.read", "schedule.availability.preview", "schedule.shift.read", "schedule.shift.change", "appointment.confirm", "booking_request.read"], fixtureText = "ARAMA SYNTHETIC FIXTURE", fixtureBytes = () => Uint8Array.from(Array.from(fixtureText, (x) => x.charCodeAt(0))), pngBytes = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 96, 168, 175, 7, 0, 1, 129, 0, 255, 125, 67, 218, 24, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130], equalBytes = (b, x) => b.length === x.length && b.every((v, i) => v === x[i]), patientAccessScopes = {
+var delegatedActions = ["schedule.agenda.read", "schedule.availability.preview", "schedule.shift.read", "schedule.shift.change", "appointment.confirm", "booking_request.read", "patient.record.archive_restore"], fixtureText = "ARAMA SYNTHETIC FIXTURE", fixtureBytes = () => Uint8Array.from(Array.from(fixtureText, (x) => x.charCodeAt(0))), pngBytes = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 96, 168, 175, 7, 0, 1, 129, 0, 255, 125, 67, 218, 24, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130], equalBytes = (b, x) => b.length === x.length && b.every((v, i) => v === x[i]), patientAccessScopes = {
   identity: ["patient.identity.read"],
   booking: ["patient.identity.read", "schedule.agenda.read", "schedule.availability.preview", "booking_request.create", "booking_request.read", "booking_request.withdraw"]
 }, patient = (c) => c.role === "P" || c.role === "G", staff = (c) => c.role === "T" || c.role === "R" || c.role === "M", therapist = (c) => c.role === "T", finance = (c) => staff(c) || c.role === "F", communications = (c) => patient(c) || therapist(c);
@@ -15852,6 +16039,10 @@ function siteId(d) {
 function caseId(d) {
   return need(d.careCase).id;
 }
+function identityFields(i) {
+  let validDate3 = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v + "T00:00:00Z")) && (/* @__PURE__ */ new Date(v + "T00:00:00Z")).toISOString().slice(0, 10) === v;
+  return permit(!(i.birthDate !== void 0 && i.ageMonths !== void 0) && i.ageMonths !== void 0 == (i.ageAsOf !== void 0)), i.birthDate !== void 0 && permit(validDate3(i.birthDate)), i.ageMonths !== void 0 && permit(Number.isInteger(i.ageMonths) && i.ageMonths >= 0 && i.ageMonths <= 2400 && validDate3(need(i.ageAsOf))), i.contact !== void 0 && permit(/^fixture-[a-z0-9-]{1,60}$/.test(i.contact)), { ...i.birthDate !== void 0 ? { birthDate: i.birthDate } : {}, ...i.ageMonths !== void 0 ? { reportedAgeMonths: i.ageMonths, ageAsOf: i.ageAsOf } : {}, ...i.contact !== void 0 ? { contact: i.contact } : {} };
+}
 function cleanRecord(d, record) {
   return { ...d, recordInvitations: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, checkoutAnchor: void 0, lastCashReceipt: void 0, record, cases: void 0, careCase: void 0, goals: void 0, drafts: void 0, draft: void 0, plans: void 0, plan: void 0, occurrences: void 0, progress: void 0, notes: void 0, shareOptions: void 0, preview: void 0, receipt: void 0, talkCaseId: void 0, conversation: void 0, conversations: void 0, peers: void 0, messages: void 0, checkout: void 0, checkoutIntent: void 0, checkoutReceipts: void 0, cashReceipts: void 0 };
 }
@@ -15874,6 +16065,14 @@ async function readDomain(api, c, d, i, guard = () => {
 }) {
   let contextId = c.id;
   switch (permit(patient(c) || finance(c)), d = { ...d, adminReview: void 0, ...["noteShareOptions", "noteShareReview", "shareRevokeReview", "adminReviewCancel"].includes(i.kind) ? {} : { shareOptions: void 0 }, ...i.kind !== "adminReviewCancel" && !i.kind.startsWith("asset") && i.kind !== "attachmentList" ? { attachments: void 0 } : {} }, (!i.kind.startsWith("booking") || i.kind === "bookingOptions") && (d = { ...d, booking: void 0 }), i.kind !== "cashReview" && i.kind !== "cashReviewCancel" && (d = { ...d, cashReview: void 0 }), i.kind !== "movementReview" && i.kind !== "movementReviewCancel" && (d = { ...d, movementReview: void 0 }), i.kind !== "cashDayReceipts" && (d = { ...d, dayReceiptView: void 0 }), i.kind) {
+    case "recordLifecycleReview": {
+      permit(staff(c));
+      let r = need(d.record);
+      permit(["patient_request", "administrative", "correction", "other"].includes(i.reason));
+      let impact = await api.call("recordLifecyclePreview", { contextId, id: r.id });
+      if (guard(), impact.id !== r.id || impact.revision !== r.revision || impact.state !== r.state || impact.targetState === r.state) throw new ApiError("http", 409);
+      return { ...d, adminReview: { kind: "recordLifecycle", impact, reason: i.reason } };
+    }
     case "recordAccessInvitations": {
       permit(staff(c));
       let record = need(d.record);
@@ -16178,8 +16377,11 @@ async function readDomain(api, c, d, i, guard = () => {
       let site = checked(d.sites, i.id);
       return { range: d.range, sites: d.sites, site, agenda: d.agenda, requests: d.requests, workspaceKind: d.workspaceKind };
     }
-    case "records":
-      return permit(staff(c)), { ...d, records: await pages((q) => api.call("records", { contextId, id: siteId(d), query: { ...q, ...i.q ? { q: i.q } : {} } })) };
+    case "records": {
+      permit(staff(c));
+      let archived = i.archived === !0, rows = await pages((q) => api.call("records", { contextId, id: siteId(d), query: { ...q, ...i.q ? { q: i.q } : {}, ...archived ? { archived: !0 } : {} } }));
+      return d.record && d.record.state === "archived" !== archived ? { ...cleanRecord(d, d.record), record: void 0, records: rows, recordsArchived: archived } : { ...d, records: rows, recordsArchived: archived };
+    }
     case "record":
       return permit(staff(c)), checked(d.records, i.id), cleanRecord(d, await api.call("record", { contextId, id: i.id }));
     case "ownRecord":
@@ -16473,6 +16675,18 @@ async function readDomain(api, c, d, i, guard = () => {
 function prepareDomain(c, d, i) {
   let contextId = c.id, done = (patch, receipt) => ({ ...d, adminReview: void 0, recordInvitations: void 0, accessReviews: void 0, shareOptions: void 0, attachments: void 0, home: void 0, booking: void 0, cashReview: void 0, movementReview: void 0, dayReceiptView: void 0, lastCashReceipt: void 0, preview: void 0, ...patch, receipt });
   switch (permit(patient(c) || finance(c)), i.kind) {
+    case "recordLifecycleReviewed": {
+      permit(staff(c));
+      let r = need(d.record), review = need(d.adminReview);
+      if (review.kind !== "recordLifecycle") throw new ApiError("invalid_input");
+      let x = review.impact;
+      permit(x.id === r.id && x.revision === r.revision && x.state === r.state && x.targetState !== r.state);
+      let body = { targetState: x.targetState, reviewToken: x.reviewToken, acknowledged: !0, reason: review.reason };
+      return async (api, key) => {
+        let result = await api.call("recordLifecycleChange", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body });
+        return (result.id !== r.id || result.state !== x.targetState || result.revision === r.revision) && unknownResponse(), { ...cleanRecord(done({}, ""), result), records: void 0, recordsArchived: result.state === "archived", receipt: result.state === "archived" ? "پرونده بایگانی شد؛ سوابق و تعهدهای قبلی حفظ شدند." : "پرونده به حالت فعال بازگشت." };
+      };
+    }
     case "patientAccessInviteReviewed":
     case "patientAccessRevokeInviteReviewed": {
       permit(staff(c));
@@ -16768,16 +16982,18 @@ function prepareDomain(c, d, i) {
     }
     case "createRecord": {
       permit(staff(c));
-      let id = siteId(d), body = { displayName: i.name, ...i.ageMonths !== void 0 ? { reportedAgeMonths: i.ageMonths, ageAsOf: need(i.ageAsOf) } : {} };
+      let id = siteId(d), body = { displayName: i.name, ...identityFields(i) };
       return async (api, key) => ({ ...cleanRecord(d, await api.call("createRecord", { contextId, id, idempotencyKey: key, body })), records: void 0, receipt: "پرونده از سرور ایجاد شد." });
     }
     case "updateRecord": {
       permit(staff(c));
-      let r = need(d.record), body = { displayName: i.name };
-      return async (api, key) => ({ ...cleanRecord(d, await api.call("updateRecord", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body })), records: void 0, receipt: "پرونده به‌روزرسانی شد." });
+      let r = need(d.record);
+      permit(r.state === "active");
+      let body = { ...i.name?.trim() ? { displayName: i.name } : {}, ...identityFields(i) };
+      return permit(Object.keys(body).length > 0), async (api, key) => ({ ...cleanRecord(d, await api.call("updateRecord", { contextId, id: r.id, revision: r.revision, idempotencyKey: key, body })), records: void 0, receipt: "پرونده به‌روزرسانی شد." });
     }
     case "createCase": {
-      permit(therapist(c));
+      permit(therapist(c)), permit(need(d.record).state === "active");
       let id = recordId(c, d), body = { category: i.category };
       return async (api, key) => {
         let result = await api.call("createCase", { contextId, id, idempotencyKey: key, body });
@@ -17009,6 +17225,7 @@ function prepareDomain(c, d, i) {
 
 // packages/iam-session/src/recovery.ts
 var commandKinds = {
+  recordLifecycleReviewed: "recordLifecycleChange",
   patientAccessInviteReviewed: "invitePatient",
   patientAccessRevokeInviteReviewed: "revokeInvitation",
   identityDecisionReviewed: "decideReview",

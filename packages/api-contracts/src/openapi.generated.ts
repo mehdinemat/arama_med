@@ -2956,6 +2956,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/records/{id}/lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * record Lifecycle Preview
+         * @description Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.
+         */
+        get: operations["recordLifecyclePreview"];
+        put?: never;
+        /**
+         * record Lifecycle Change
+         * @description Synthetic local API only. Server enforces current entitlement and domain constraints. Added during executable B06.
+         */
+        post: operations["recordLifecycleChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/records/{id}/access-invitations": {
         parameters: {
             query?: never;
@@ -3317,6 +3341,20 @@ export interface components {
             startsAt: string;
             /** Format: date-time */
             revokedAt?: string;
+        };
+        RecordLifecycleImpact: {
+            /** Format: uuid */
+            id: string;
+            revision: string;
+            /** @enum {string} */
+            state: "active" | "archived";
+            /** @enum {string} */
+            targetState: "active" | "archived";
+            openAppointments: number;
+            pendingRequests: number;
+            openPlans: number;
+            unsettledCharges: number;
+            reviewToken: string;
         };
         Record: {
             /** Format: uuid */
@@ -11544,6 +11582,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaseProjection"];
+                };
+            };
+            400: components["responses"]["SafeError"];
+            401: components["responses"]["SafeError"];
+            403: components["responses"]["SafeError"];
+            404: components["responses"]["SafeError"];
+            409: components["responses"]["SafeError"];
+            412: components["responses"]["SafeError"];
+            413: components["responses"]["SafeError"];
+            415: components["responses"]["SafeError"];
+            422: components["responses"]["SafeError"];
+            429: components["responses"]["SafeError"];
+            500: components["responses"]["SafeError"];
+            503: components["responses"]["SafeError"];
+        };
+    };
+    recordLifecyclePreview: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Context-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful synthetic response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordLifecycleImpact"];
+                };
+            };
+            400: components["responses"]["SafeError"];
+            401: components["responses"]["SafeError"];
+            403: components["responses"]["SafeError"];
+            404: components["responses"]["SafeError"];
+            409: components["responses"]["SafeError"];
+            412: components["responses"]["SafeError"];
+            413: components["responses"]["SafeError"];
+            415: components["responses"]["SafeError"];
+            422: components["responses"]["SafeError"];
+            429: components["responses"]["SafeError"];
+            500: components["responses"]["SafeError"];
+            503: components["responses"]["SafeError"];
+        };
+    };
+    recordLifecycleChange: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Context-Id": string;
+                "Idempotency-Key": string;
+                "If-Match": string;
+                /** @description Required for cookie-authenticated mutations; omitted for native bearer. */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    targetState: "active" | "archived";
+                    reviewToken: string;
+                    acknowledged: boolean;
+                    /** @enum {string} */
+                    reason: "patient_request" | "administrative" | "correction" | "other";
+                };
+            };
+        };
+        responses: {
+            /** @description Successful synthetic response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Record"];
                 };
             };
             400: components["responses"]["SafeError"];

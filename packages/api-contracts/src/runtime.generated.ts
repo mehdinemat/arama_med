@@ -10986,6 +10986,133 @@ export const routes = {
     "binaryOut": false,
     "response": "CaseProjection"
   },
+  "recordLifecyclePreview": {
+    "method": "GET",
+    "path": "/records/{id}/lifecycle",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      }
+    ],
+    "body": null,
+    "bodyRequired": false,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "RecordLifecycleImpact"
+  },
+  "recordLifecycleChange": {
+    "method": "POST",
+    "path": "/records/{id}/lifecycle",
+    "auth": "scoped",
+    "params": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "X-Context-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^\"[1-9][0-9]{0,18}\"$"
+        }
+      },
+      {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "description": "Required for cookie-authenticated mutations; omitted for native bearer."
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "targetState": {
+          "enum": [
+            "active",
+            "archived"
+          ],
+          "type": "string"
+        },
+        "reviewToken": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "acknowledged": {
+          "type": "boolean"
+        },
+        "reason": {
+          "enum": [
+            "patient_request",
+            "administrative",
+            "correction",
+            "other"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "targetState",
+        "reviewToken",
+        "acknowledged",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "bodyRequired": true,
+    "binaryIn": false,
+    "binaryOut": false,
+    "response": "Record"
+  },
   "recordAccessInvitations": {
     "method": "GET",
     "path": "/records/{id}/access-invitations",
@@ -12325,6 +12452,66 @@ export const schemas = {
       "membershipId",
       "practitionerId",
       "startsAt"
+    ],
+    "additionalProperties": false
+  },
+  "RecordLifecycleImpact": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "revision": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,18}$"
+      },
+      "state": {
+        "enum": [
+          "active",
+          "archived"
+        ],
+        "type": "string"
+      },
+      "targetState": {
+        "enum": [
+          "active",
+          "archived"
+        ],
+        "type": "string"
+      },
+      "openAppointments": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "pendingRequests": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "openPlans": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "unsettledCharges": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "reviewToken": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
+    },
+    "required": [
+      "id",
+      "revision",
+      "state",
+      "targetState",
+      "openAppointments",
+      "pendingRequests",
+      "openPlans",
+      "unsettledCharges",
+      "reviewToken"
     ],
     "additionalProperties": false
   },

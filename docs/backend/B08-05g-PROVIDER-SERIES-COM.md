@@ -68,3 +68,5 @@ P1 جدا: PT-06/export طبق گیت B08-05f غیرفعال، SC-11 group/publi
 ابتدا B08-06a: triage و بستن شکاف‌های P0 فوق با اولویت identity invitation/review & controlled patient lifecycle/permissions؛ همزمان acceptance mapping AT و تست deny، بدون تغییر قواعد تاییدشده. سپس B08-06b: independent security، threat model، Android/iOS و Expo device real، CI/staging pipeline و تست soak با fixture. انتشار/داده واقعی فقط پس از رفع گیت‌های D و تصمیم مالک؛ PSP B07-03P و export P1 مسیر مستقل.
 
 **پیگیری:** [B08-06a1](B08-06a1-PATIENT-ACCESS-WORKFLOW.md) بخش دعوت/بررسی مستقل و رابطه را تکمیل کرد؛ archive/restore و سایر موارد P0 این inventory در B08-06a2 و مراحل بعدی باقی‌اند.
+
+**پیگیری:** [B08-06a2](B08-06a2-RECORD-LIFECYCLE.md) archive/restore و بخش فرم PT-01 و اختیار مجزا را پوشش داد. باقی inventory هنوز گیت است؛ B08-06a3 برای operator onboarding، authority و history/تعهدها پیشنهاد می‌شود.

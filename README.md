@@ -136,3 +136,5 @@ pnpm test
 [B08-05g انتساب درمانگر، مرور تغییر سری، پیام+پیوست و inventory P0](docs/backend/B08-05g-PROVIDER-SERIES-COM.md): M029، API و client هماهنگ (۱۷۰ operation)، صرفاً synthetic؛ برای ادامه از inventory و HANDOFF استفاده کنید. B08-06a پس از تایید مالک؛ PSP و export واقعی معوق.
 
 [B08-06a1 دعوت و دسترسی بیمار/همراه](docs/backend/B08-06a1-PATIENT-ACCESS-WORKFLOW.md): M030، ۱۷۲ operation، گردش دعوت، review مستقل و grant/revoke در پنل مشترک synthetic؛ ادامه B08-06a2 برای چرخه پرونده و P0 باقی‌مانده.
+
+[B08-06a2 چرخه پرونده و اطلاعات اداری](docs/backend/B08-06a2-RECORD-LIFECYCLE.md): M031، ۱۷۴ operation، بایگانی/بازگردانی با مرور تعهدها و مجوز تمام شعب، فرم تاریخ تولد/سن/تماس fixture؛ B08-06a3 برای باقی P0.

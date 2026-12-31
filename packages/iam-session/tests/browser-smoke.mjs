@@ -23,6 +23,7 @@ try{
     const block={id:id(64),revision:'2',startsAt:'2027-01-03T09:00:00Z',endsAt:'2027-01-03T10:00:00Z'}
     const invite={id:id(65),state:'pending',expiresAt:'2027-01-03T00:00:00Z'}
     const accessInvite={id:id(91),state:'pending',expiresAt:invite.expiresAt}
+    let lifecycleMutations=0,lifecycleRecord={id:id(9),revision:'1',displayName:'Synthetic linked record',state:'active'}
     let accessReview={id:id(92),recordId:id(9),invitationId:id(93),kind:'caregiver',state:'pending',createdAt:'2027-01-01T08:00:00Z',actionIds:['patient.identity.read'],canGrant:false,evidence:{id:id(94),decision:'approve',expiresAt:invite.expiresAt}}
     const fixtureBody=Buffer.from('ARAMA SYNTHETIC FIXTURE'),assetId=id(66),link={id:id(67),assetId,state:'accepted'}
     const noteCase={id:id(71),revision:'1',recordId:id(9),category:'Synthetic note case',state:'active'}
@@ -101,7 +102,12 @@ try{
       else if(path.endsWith('/identity-reviews/'+accessReview.id+'/decide')){assert.deepEqual(r.request().postDataJSON(),{decision:'approve',evidenceRef:accessReview.evidence.id,reason:'Synthetic browser decision'});accessMutations++;value={id:accessReview.id};accessReview={...accessReview,state:'approved',evidence:undefined,canGrant:true}}
       else if(path.endsWith('/records/'+id(9)+'/access-grants')){assert.deepEqual(r.request().postDataJSON(),{invitationId:accessReview.invitationId,reviewId:accessReview.id,actionIds:accessReview.actionIds});accessMutations++;value={id:id(95),revision:'1'};accessReview={...accessReview,canGrant:false,grant:{...value,state:'active',canRevoke:true}}}
       else if(path.endsWith('/access-grants/'+id(95)+'/revoke')){assert.equal(r.request().headers()['if-match'],'"1"');accessMutations++;value={id:id(95),revision:'2'};accessReview={...accessReview,grant:{...value,state:'revoked',canRevoke:false}}}
-      else if(path.endsWith('/records/'+id(9))){assert.notEqual(role,'P');value={id:id(9),revision:'1',displayName:'Synthetic linked record',state:'active'}}
+      else if(path.endsWith('/records/'+id(9)+'/lifecycle')){
+        assert.equal(role,'M');const targetState=lifecycleRecord.state==='active'?'archived':'active'
+        if(r.request().method()==='GET')value={id:lifecycleRecord.id,revision:lifecycleRecord.revision,state:lifecycleRecord.state,targetState,openAppointments:2,pendingRequests:1,openPlans:1,unsettledCharges:1,reviewToken:'a'.repeat(64)}
+        else{assert.deepEqual(r.request().postDataJSON(),{targetState,reviewToken:'a'.repeat(64),acknowledged:true,reason:'administrative'});assert.equal(r.request().headers()['if-match'],'"'+lifecycleRecord.revision+'"');lifecycleMutations++;lifecycleRecord={...lifecycleRecord,state:targetState,revision:String(+lifecycleRecord.revision+1)};value=lifecycleRecord}
+      }
+      else if(path.endsWith('/records/'+id(9))){assert.notEqual(role,'P');value=lifecycleRecord}
       else if(path==='/v1/booking-requests'&&r.request().method()==='POST'){
         assert.equal(role,'P');assert.equal(r.request().headers()['x-context-id'],id(3));assert(r.request().headers()['idempotency-key'])
         const body=r.request().postDataJSON();assert.equal(body.kind,'cancel');assert.equal(body.baseRevision,'2');assert.equal(body.recordId,id(9))
@@ -195,6 +201,8 @@ try{
       await second.waitFor({state:'detached'})
     }
     // The real browser offline/online events must hide all scoped data and not dispatch writes.
+    // Let the preceding selection/read finish before measuring the offline fence.
+    await page.waitForTimeout(350)
     const beforeOffline=requests
     await ctx.setOffline(true)
     await page.getByText('ارتباط قطع است؛ داده‌ها پنهان شده‌اند. هیچ درخواست جدیدی ارسال نمی‌شود.',{exact:true}).waitFor()
@@ -350,6 +358,14 @@ try{
       await page.getByRole('button',{name:'نوبت‌ها',exact:true}).click()
       await page.getByRole('button',{name:'دریافت تقویم',exact:true}).click()
       await page.getByRole('button',{name:'پرونده مراجع',exact:true}).click()
+      await page.getByRole('button',{name:'مرور اثر بایگانی',exact:true}).click()
+      await page.getByText(/نوبت باز: 2/).waitFor();assert.equal(lifecycleMutations,0)
+      await page.getByRole('button',{name:'تأیید بایگانی پرونده',exact:true}).click()
+      await page.getByText('پرونده بایگانی شد؛ سوابق و تعهدهای قبلی حفظ شدند.',{exact:true}).waitFor();assert.equal(lifecycleMutations,1)
+      assert.equal(await page.getByRole('button',{name:'مشاهده دعوت‌های خودم',exact:true}).count(),0)
+      await page.getByRole('button',{name:'مرور بازگردانی',exact:true}).click()
+      await page.getByRole('button',{name:'تأیید بازگردانی پرونده',exact:true}).click()
+      await page.getByText('پرونده به حالت فعال بازگشت.',{exact:true}).waitFor();assert.equal(lifecycleMutations,2)
       await page.getByRole('button',{name:'مشاهده دعوت‌های خودم',exact:true}).click()
       await page.getByRole('button',{name:'همراه مجاز',exact:true}).click()
       await page.getByLabel('شناسه آزمایشی گیرنده',{exact:true}).last().fill('fixture-browser-patient')

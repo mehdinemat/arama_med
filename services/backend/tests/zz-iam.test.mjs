@@ -73,7 +73,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
     assert.equal((await q("SELECT count(*)::int n FROM permission_grant WHERE membership_id=$1 AND action_id IN ('service.read','service.manage','practitioner.profile.read','practitioner.profile.update')",[oldMember])).rows[0].n,4)
     assert(catalogResult.some(r=>r.migrationName==='012_iam_review_team'&&r.status==='Success'))
     assert(catalogResult.some(r=>r.migrationName==='013_catalog'&&r.status==='Success'))
-    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success'],['018_care_core','Success'],['019_com_core','Success'],['020_fin_core','Success'],['021_ops_core','Success'],['022_client_discovery','Success'],['023_checkout','Success'],['024_command_recovery','Success'],['025_finance_receipt_projection','Success'],['026_admin_command_recovery','Success'],['027_calendar_membership_attachment_recovery','Success'],['028_catalog_note_discovery','Success'],['029_provider_series_discovery','Success'],['030_patient_access_workflow','Success']])
+    assert.deepEqual(result.map(r=>[r.migrationName,r.status]),[['014_iam_security','Success'],['015_schedule_core','Success'],['016_schedule_lifecycle','Success'],['017_schedule_admin','Success'],['018_care_core','Success'],['019_com_core','Success'],['020_fin_core','Success'],['021_ops_core','Success'],['022_client_discovery','Success'],['023_checkout','Success'],['024_command_recovery','Success'],['025_finance_receipt_projection','Success'],['026_admin_command_recovery','Success'],['027_calendar_membership_attachment_recovery','Success'],['028_catalog_note_discovery','Success'],['029_provider_series_discovery','Success'],['030_patient_access_workflow','Success'],['031_patient_record_lifecycle','Success']])
     assert.equal((await q("SELECT convalidated FROM pg_constraint WHERE conname='contact_envelope_v1'")).rows[0].convalidated,true)
     assert.equal((await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:migrationUrl})).length,0)
     assert.equal((await q("SELECT count(*)::int n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='arama' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].n,91)
@@ -1989,6 +1989,66 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
         assert.equal((await req('GET','/operations/health',actor)).status,404)
         const health=await req('GET','/operations/health',{token:operatorToken,context:operatorContext});assert.equal(health.status,200);assert.deepEqual(health.body,{state:'degraded'})
       }finally{await op2.close()}
+    })
+    await t.test('B08-06a2 reviewed reversible archive: scoped impact, stale review, preservation, new work blocked, recovery',async()=>{
+      const privateActor={token:therapist.accessToken,context:privateContext},managerActor={token:clinicOwnerToken,context:ownerContext}
+      const get=(id,actor)=>req('GET','/records/'+id+'/lifecycle',actor)
+      const change=(id,actor,impact,key=randomUUID(),extra={})=>req('POST','/records/'+id+'/lifecycle',{...actor,key,revision:impact.revision,payload:{targetState:impact.targetState,reviewToken:impact.reviewToken,acknowledged:true,reason:'administrative',...extra}})
+      const ok=x=>{assert.equal(x.status,200,JSON.stringify(x.body));return x.body}
+      assert.equal((await get(record.id,managerActor)).status,404)
+      assert.equal((await get(newRecord.id,privateActor)).status,404)
+      const clinicImpact=ok(await get(newRecord.id,managerActor))
+      assert.equal(clinicImpact.state,'active');assert(clinicImpact.openAppointments+clinicImpact.pendingRequests+clinicImpact.openPlans+clinicImpact.unsettledCharges>0)
+      // The clinic owner can archive with existing obligations as well; neither rows nor their revisions change.
+      const clinicCommitments=async()=>({appointments:(await q('SELECT id,state,revision FROM appointment WHERE record_id=$1 ORDER BY id',[newRecord.id])).rows,
+        requests:(await q('SELECT id,state,revision FROM booking_request WHERE record_id=$1 ORDER BY id',[newRecord.id])).rows,
+        charges:(await q('SELECT v.id,v.state,v.revision FROM visit_charge v JOIN appointment a ON a.id=v.appointment_id WHERE a.record_id=$1 ORDER BY v.id',[newRecord.id])).rows})
+      const clinicBefore=await clinicCommitments()
+      assert.equal(ok(await change(newRecord.id,managerActor,clinicImpact)).state,'archived')
+      assert.deepEqual(await clinicCommitments(),clinicBefore)
+      assert.equal(ok(await change(newRecord.id,managerActor,ok(await get(newRecord.id,managerActor)))).state,'active')
+      assert.deepEqual(await clinicCommitments(),clinicBefore)
+      // Earlier fixture linked clinicRecord to a second branch; a branch-only context cannot preview a whole-record mutation.
+      const branchActor={token:managerToken.accessToken,context:manager.context}
+      assert.equal((await get(clinicRecord.id,branchActor)).status,404)
+      // No identifying information or clinical/financial detail in impact.
+      assert.deepEqual(Object.keys(clinicImpact).sort(),['id','openAppointments','openPlans','pendingRequests','reviewToken','revision','state','targetState','unsettledCharges'].sort())
+      const impact=ok(await get(record.id,privateActor))
+      assert.equal(impact.targetState,'archived');assert(impact.openPlans>0)
+      assert.equal((await change(record.id,privateActor,impact,randomUUID(),{acknowledged:false})).status,409)
+      assert.equal((await change(record.id,privateActor,impact,randomUUID(),{reviewToken:'0'.repeat(64)})).status,409)
+      const snapshot=async()=>({appointments:(await q('SELECT id,state,revision FROM appointment WHERE record_id=$1 ORDER BY id',[record.id])).rows,
+        plans:(await q('SELECT p.id,p.state,p.revision FROM treatment_plan p JOIN care_case cc ON cc.id=p.case_id WHERE cc.record_id=$1 ORDER BY p.id',[record.id])).rows,
+        cases:(await q('SELECT id,state,revision FROM care_case WHERE record_id=$1 ORDER BY id',[record.id])).rows})
+      const before=await snapshot(),key=randomUUID()
+      const archive=ok(await change(record.id,privateActor,impact,key));assert.equal(archive.state,'archived')
+      assert.deepEqual(ok(await change(record.id,privateActor,impact,key)),archive)
+      assert.deepEqual(await snapshot(),before)
+      assert.equal(ok(await req('GET','/records/'+record.id,privateActor)).state,'archived')
+      assert(ok(await req('GET','/sites/'+privateSite+'/records?archived=true',privateActor)).items.some(x=>x.id===record.id))
+      assert(!ok(await req('GET','/sites/'+privateSite+'/records',privateActor)).items.some(x=>x.id===record.id))
+      assert.equal((await req('POST','/records/'+record.id+'/cases',{...privateActor,key:randomUUID(),payload:{category:'Synthetic blocked'}})).status,404)
+      assert(ok(await req('GET','/records/'+record.id+'/cases',privateActor)).items.some(x=>x.id===clinicalCase.id))
+      const plan=before.plans.find(x=>x.state==='active');assert(plan)
+      assert.equal((await req('GET','/plans/'+plan.id+'/published',privateActor)).status,200)
+      const version=(await q("SELECT id FROM exercise_version WHERE approval_state IN ('private','approved') LIMIT 1")).rows[0].id
+      const today=new Date().toISOString().slice(0,10),planData={title:'Synthetic blocked',effectiveFrom:today,effectiveTo:today,timezone:'Asia/Tehran',items:[{exerciseVersionId:version,weekdays:[1],dose:{repetitions:1}}]}
+      assert.equal((await req('POST','/cases/'+clinicalCase.id+'/plans',{...privateActor,key:randomUUID(),payload:planData})).status,404)
+      const svc=(await q("SELECT so.id,pa.practitioner_id FROM service_offering so JOIN service_provider_assignment pa ON pa.service_id=so.id WHERE so.workspace_id=$1 AND so.active AND pa.revoked_at IS NULL LIMIT 1",[(await q('SELECT workspace_id FROM actor_context WHERE id=$1',[privateContext])).rows[0].workspace_id])).rows[0]
+      assert(svc,'expected active private service fixture');assert.equal((await req('POST','/appointments',{...privateActor,key:randomUUID(),payload:{siteId:privateSite,recordId:record.id,practitionerId:svc.practitioner_id,serviceId:svc.id,slot:{localDate:today,localTime:'09:00',timezone:'Asia/Tehran',startsAt:today+'T05:30:00Z',durationMinutes:45}}})).status,404)
+      assert.deepEqual(ok(await req('POST','/operations/recovery',{...privateActor,payload:{clientKey:key,commandKind:'recordLifecycleChange'}})),{state:'committed'})
+      assert.deepEqual(ok(await req('POST','/operations/recovery',{...managerActor,payload:{clientKey:key,commandKind:'recordLifecycleChange'}})),{state:'sealed'}) // only its own key
+      const restore=ok(await get(record.id,privateActor));assert.equal(restore.targetState,'active')
+      assert.equal((await change(record.id,privateActor,impact)).status,412)
+      assert.equal(ok(await change(record.id,privateActor,restore)).state,'active')
+      assert.deepEqual(await snapshot(),before)
+      // A record-wide action cannot be delegated by a branch-only scope or leak private data.
+      assert.equal((await get(record.id,{token:therapist.accessToken,context:clinician.context})).status,404)
+      assert.equal((await q("SELECT count(*)::int n FROM audit_event WHERE resource_id=$1 AND verb IN ('patient.record.archive','patient.record.restore')",[record.id])).rows[0].n,2)
+      const fresh=ok(await req('POST','/sites/'+privateSite+'/records',{...privateActor,key:randomUUID(),payload:{displayName:'Synthetic lifecycle stale'}}))
+      const stale=ok(await get(fresh.id,privateActor))
+      ok(await req('PATCH','/records/'+fresh.id,{...privateActor,key:randomUUID(),revision:fresh.revision,payload:{displayName:'Synthetic reviewed stale'}}))
+      assert.equal((await change(fresh.id,privateActor,stale)).status,412)
     })
     await t.test('encrypted record contacts: retry, record binding, rotation, projections and fail-closed tamper',async()=>{
       const actor={token:therapist.accessToken,context:privateContext},path='/sites/'+privateSite+'/records'

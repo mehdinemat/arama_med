@@ -1164,6 +1164,20 @@
     },
     {
       "method": "GET",
+      "path": "/records/{id}/lifecycle",
+      "operationId": "recordLifecyclePreview",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "POST",
+      "path": "/records/{id}/lifecycle",
+      "operationId": "recordLifecycleChange",
+      "b05": null,
+      "status": "implemented-added"
+    },
+    {
+      "method": "GET",
       "path": "/records/{id}/access-invitations",
       "operationId": "recordAccessInvitations",
       "b05": null,

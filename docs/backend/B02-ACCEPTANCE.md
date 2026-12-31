@@ -96,3 +96,5 @@
 **FN-10 معیار تاییدشده B07-03:** بیمار self هزینه و مقصد واقعی owner نوبت را مشاهده کند؛ پرداخت مصنوعی success/fail، تفکیک clinic/private و deny cross-context، receipt و refund، محاسبه مانده و گزارش صندوق بدون آنلاین؛ آزمون موفق HTTP/PG، عدم تلقی به عنوان پرداخت بانکی. [شواهد](B07-03-COM-FIN-OPS-CLIENTS.md).
 
 **شواهد اجرایی بعدی B08-06a1:** [ردیابی ID-03/ID-04، AT-03/AT-04 و PT-04/AT-08](B08-06a1-PATIENT-ACCESS-WORKFLOW.md) — پوشش synthetic جزئی گردش دعوت و review مستقل؛ گیت‌های واقعی و AT-08 همچنان باز. نتایج آزمون محلی در همان سند ثبت شده‌اند.
+
+**شواهد بعدی B08-06a2:** [PT-04 / AT-08 و PT-01](B08-06a2-RECORD-LIFECYCLE.md) آزمون synthetic بایگانی/بازگردانی، اثر تعهدها، عدم حذف و منع ایجاد رزرو/تجویز/پرونده جدید؛ گیت history و review مستقل device/production همچنان باز.

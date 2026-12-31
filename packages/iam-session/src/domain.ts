@@ -20,7 +20,7 @@ type MovementReview={source:Item<'finChargeReceipts'>;mode:CashMovementMode;amou
 type CashReview={day:Item<'finCashList'>}&ReturnType<typeof cashReviewAmounts>
 type ShiftFields=Omit<CallOptions<'scheduleShiftCreate'>['body'],'practitionerId'>
 type PlanBody=CallOptions<'planPatch'>['body']
-export const delegatedActions=['schedule.agenda.read','schedule.availability.preview','schedule.shift.read','schedule.shift.change','appointment.confirm','booking_request.read'] as const
+export const delegatedActions=['schedule.agenda.read','schedule.availability.preview','schedule.shift.read','schedule.shift.change','appointment.confirm','booking_request.read','patient.record.archive_restore'] as const
 type ExceptionKind=CallOptions<'scheduleException'>['body']['kind']
 type RevokeReason=CallOptions<'revokeMembership'>['body']['reason']
 type InviteRole=CallOptions<'inviteMembership'>['body']['role']
@@ -42,7 +42,10 @@ export const patientAccessScopes={
 } as const
 type AccessInvitation=Result<'recordAccessInvitations'>['items'][number]
 type AccessReview=Result<'accessReviewQueue'>['items'][number]
+type RecordIdentityFields={birthDate?:string;ageMonths?:number;ageAsOf?:string;contact?:string}
+type LifecycleReason=CallOptions<'recordLifecycleChange'>['body']['reason']
 type AdminReview=
+ |{kind:'recordLifecycle';impact:Result<'recordLifecyclePreview'>;reason:LifecycleReason}
  |{kind:'patientAccessInvite';recordId:string;body:CallOptions<'invitePatient'>['body']}
  |{kind:'patientAccessRevokeInvite';recordId:string;invitation:AccessInvitation}
  |{kind:'identityDecision'|'identityGrant'|'identityRevokeGrant';item:AccessReview;reason:string}
@@ -71,6 +74,7 @@ type AdminReview=
  |{kind:'draftEdit';id:string;revision:string;body:PlanBody}
  |{kind:'planRenew';id:string;revision:string;body:PlanBody}
 export type DomainState={
+  recordsArchived?:boolean;
   recordInvitations?:{recordId:string;items:AccessInvitation[]};accessReviews?:AccessReview[];
   profile?:Result<'ownProfile'>;adminServices?:Item<'services'>[];adminService?:Item<'services'>;adminProviders?:Item<'providers'>[];providerCandidates?:Result<'providerCandidates'>['items'];shareOptions?:ShareOptions;sharedNoteCases?:Result<'sharedNoteCases'>['items'];sharedNoteCaseId?:string;adminReview?:AdminReview;exceptions?:Item<'scheduleExceptions'>[];attachments?:AttachmentFlow;lastInvite?:Result<'inviteMembership'>;memberships?:Item<'memberships'>[];booking?:BookingFlow;cashReview?:CashReview;movementReview?:MovementReview;dayReceiptView?:{day:Item<'finCashList'>;items:Item<'finDayReceipts'>[]};checkoutAnchor?:{appointmentId:string;chargeId:string};lastCashReceipt?:Result<'finPayment'>;todayPlans?:Item<'plans'>[];home?:HomeSnapshot;range?:DateRange;sites?:Item<'sites'>[];site?:Item<'sites'>;records?:Item<'records'>[];record?:Result<'record'>;
   agenda?:Item<'agenda'>[];requests?:Item<'bookingRequests'>[];services?:Item<'services'>[];service?:Item<'services'>;providers?:Item<'providers'>[];
@@ -85,6 +89,7 @@ export type DomainState={
   progress?:Result<'progress'>;notes?:Item<'notes'>[];receipt?:string;
 }
 export type ReadIntent=
+ |{kind:'recordLifecycleReview';reason:LifecycleReason}
  |{kind:'recordAccessInvitations'|'accessReviewQueue'}
  |{kind:'patientAccessInviteReview';recipient:string;accessKind:'self'|'caregiver';scope:keyof typeof patientAccessScopes}
  |{kind:'patientAccessRevokeInviteReview';id:string}
@@ -127,7 +132,7 @@ export type ReadIntent=
  |{kind:'movementReview';id:string;mode:CashMovementMode;amountMinor:string;reason:string}
  |{kind:'home'|'agenda'|'occurrences'|'progress'|'checkoutList'|'checkoutSummary';range:DateRange}
  |{kind:'requests'|'sites'|'services'|'providers'|'bookingOptions'|'cases'|'goals'|'exercises'|'drafts'|'plans'|'notes'|'shifts'|'blocks'}
- |{kind:'records';q?:string}
+ |{kind:'records';q?:string;archived?:boolean}
  |{kind:'recordFromAgenda'|'site'|'record'|'service'|'case'|'draft'|'plan';id:string}
  |{kind:'ownRecord'}
  |{kind:'financeWorkspace'|'talkCases'|'notifications'|'preferences'|'reminders'|'followups'|'checkoutTerms'}
@@ -139,6 +144,7 @@ export type ReadIntent=
  |{kind:'refreshProjection';projectionKey:'agenda'|'notifications'|'conversations'|'finance.charges'|'finance.cash'}
  |{kind:'preview';purpose:'book'|'reschedule'|'approve';practitionerId?:string;targetId?:string;range:DateRange;duration:Duration}
 export type Mutation=
+ |{kind:'recordLifecycleReviewed'}
  |{kind:'patientAccessInviteReviewed'|'patientAccessRevokeInviteReviewed'|'identityDecisionReviewed'|'identityGrantReviewed'|'identityRevokeGrantReviewed'}
  |{kind:'profileReviewed'|'serviceCreateReviewed'|'serviceUpdateReviewed'|'providerRevokeReviewed'|'providerAssignReviewed'|'seriesRescheduleReviewed'|'messageAssetReviewed'|'seriesCancelReviewed'|'noteShareReviewed'|'shareRevokeReviewed'}
  |{kind:'exceptionCreateReviewed'|'exceptionUpdateReviewed'|'exceptionRevokeReviewed'|'blockCreateReviewed'|'blockUpdateReviewed'|'blockRevokeReviewed'|'inviteMemberReviewed'|'revokeMemberReviewed'|'revokeInviteReviewed'|'assetCreateReviewed'|'assetLinkReviewed'|'assetRevokeReviewed'}
@@ -146,8 +152,8 @@ export type Mutation=
  |{kind:'bookReviewed'|'cashCloseReviewed'|'cashRefundReviewed'|'cashCorrectionReviewed'}
  |{kind:'newRequestLocal';optionId:string;day:string;from:string;to:string}
  |{kind:'changeRequestLocal';id:string;day:string;from:string;to:string}
- |{kind:'createRecord';name:string;ageMonths?:number;ageAsOf?:string}
- |{kind:'updateRecord';name:string}
+ |({kind:'createRecord';name:string}&RecordIdentityFields)
+ |({kind:'updateRecord';name?:string}&RecordIdentityFields)
  |{kind:'createCase';category:string}
  |{kind:'book'|'reschedule'|'approveSlot';startsAt:string}
  |{kind:'confirm'|'cancel'|'arrival'|'clinicalStart'|'clinicalComplete';id:string}
@@ -266,6 +272,14 @@ function unknownResponse():never{throw new ApiError('invalid_response',undefined
 function recordId(c:Context,d:DomainState){return patient(c)?need(c.recordId):need(d.record).id}
 function siteId(d:DomainState){return need(d.site).id}
 function caseId(d:DomainState){return need(d.careCase).id}
+function identityFields(i:RecordIdentityFields){
+ const validDate=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v
+ permit(!(i.birthDate!==undefined&&i.ageMonths!==undefined)&&(i.ageMonths!==undefined)===(i.ageAsOf!==undefined))
+ if(i.birthDate!==undefined)permit(validDate(i.birthDate))
+ if(i.ageMonths!==undefined)permit(Number.isInteger(i.ageMonths)&&i.ageMonths>=0&&i.ageMonths<=2400&&validDate(need(i.ageAsOf)))
+ if(i.contact!==undefined)permit(/^fixture-[a-z0-9-]{1,60}$/.test(i.contact))
+ return {...(i.birthDate!==undefined?{birthDate:i.birthDate}:{}),...(i.ageMonths!==undefined?{reportedAgeMonths:i.ageMonths,ageAsOf:i.ageAsOf}:{}),...(i.contact!==undefined?{contact:i.contact}:{})}
+}
 function cleanRecord(d:DomainState,record:Result<'record'>):DomainState{
  return {...d,recordInvitations:undefined,home:undefined,booking:undefined,cashReview:undefined,movementReview:undefined,dayReceiptView:undefined,checkoutAnchor:undefined,lastCashReceipt:undefined,record,cases:undefined,careCase:undefined,goals:undefined,drafts:undefined,draft:undefined,plans:undefined,plan:undefined,occurrences:undefined,progress:undefined,notes:undefined,shareOptions:undefined,preview:undefined,receipt:undefined,talkCaseId:undefined,conversation:undefined,conversations:undefined,peers:undefined,messages:undefined,checkout:undefined,checkoutIntent:undefined,checkoutReceipts:undefined,cashReceipts:undefined}
 }
@@ -290,6 +304,12 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
  if(i.kind!=='movementReview'&&i.kind!=='movementReviewCancel')d={...d,movementReview:undefined}
  if(i.kind!=='cashDayReceipts')d={...d,dayReceiptView:undefined}
  switch(i.kind){
+  case 'recordLifecycleReview':{
+   permit(staff(c));const r=need(d.record);permit(['patient_request','administrative','correction','other'].includes(i.reason))
+   const impact=await api.call('recordLifecyclePreview',{contextId,id:r.id});guard()
+   if(impact.id!==r.id||impact.revision!==r.revision||impact.state!==r.state||impact.targetState===(r.state))throw new ApiError('http',409)
+   return {...d,adminReview:{kind:'recordLifecycle',impact,reason:i.reason}}
+  }
   case 'recordAccessInvitations':{
    permit(staff(c));const record=need(d.record);permit(record.state==='active')
    const items=await pages(q=>{guard();return api.call('recordAccessInvitations',{contextId,id:record.id,query:q})});guard()
@@ -528,7 +548,10 @@ export async function readDomain(api:AramaClient,c:Context,d:DomainState,i:ReadI
   case 'requests':permit(patient(c)||staff(c));return {...d,requests:await pages(q=>api.call('bookingRequests',{contextId,query:q})),preview:undefined}
   case 'sites':permit(finance(c));return {...d,sites:await pages(q=>api.call('sites',{contextId,id:need(c.workspaceId),query:q}))}
   case 'site':{permit(finance(c));const site=checked(d.sites,i.id);return {range:d.range,sites:d.sites,site,agenda:d.agenda,requests:d.requests,workspaceKind:d.workspaceKind}}
-  case 'records':permit(staff(c));return {...d,records:await pages(q=>api.call('records',{contextId,id:siteId(d),query:{...q,...(i.q?{q:i.q}:{})}}))}
+  case 'records':{permit(staff(c));const archived=i.archived===true,rows=await pages(q=>api.call('records',{contextId,id:siteId(d),query:{...q,...(i.q?{q:i.q}:{}),...(archived?{archived:true}:{})}}))
+   if(d.record&&((d.record.state==='archived')!==archived))return {...cleanRecord(d,d.record),record:undefined,records:rows,recordsArchived:archived}
+   return {...d,records:rows,recordsArchived:archived}
+  }
   case 'record':permit(staff(c));checked(d.records,i.id);return cleanRecord(d,await api.call('record',{contextId,id:i.id}))
   case 'ownRecord':permit(patient(c));return cleanRecord(d,await api.call('record',{contextId,id:need(c.recordId)}))
   case 'services':permit(finance(c));return {...d,services:await pages(q=>api.call('services',{contextId,id:siteId(d),query:q})),service:undefined,providers:undefined,preview:undefined}
@@ -729,6 +752,16 @@ export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClie
  const done=(patch:Partial<DomainState>,receipt:string):DomainState=>({...d,adminReview:undefined,recordInvitations:undefined,accessReviews:undefined,shareOptions:undefined,attachments:undefined,home:undefined,booking:undefined,cashReview:undefined,movementReview:undefined,dayReceiptView:undefined,lastCashReceipt:undefined,preview:undefined,...patch,receipt})
  permit(patient(c)||finance(c))
  switch(i.kind){
+  case 'recordLifecycleReviewed':{
+   permit(staff(c));const r=need(d.record),review=need(d.adminReview)
+   if(review.kind!=='recordLifecycle')throw new ApiError('invalid_input')
+   const x=review.impact;permit(x.id===r.id&&x.revision===r.revision&&x.state===r.state&&x.targetState!==r.state)
+   const body={targetState:x.targetState,reviewToken:x.reviewToken,acknowledged:true,reason:review.reason}
+   return async(api,key)=>{const result=await api.call('recordLifecycleChange',{contextId,id:r.id,revision:r.revision,idempotencyKey:key,body})
+    if(result.id!==r.id||result.state!==x.targetState||result.revision===r.revision)unknownResponse()
+    return {...cleanRecord(done({},''),result),records:undefined,recordsArchived:result.state==='archived',receipt:result.state==='archived'?'پرونده بایگانی شد؛ سوابق و تعهدهای قبلی حفظ شدند.':'پرونده به حالت فعال بازگشت.'}
+   }
+  }
   case 'patientAccessInviteReviewed':case 'patientAccessRevokeInviteReviewed':{
    permit(staff(c));const review=need(d.adminReview),record=need(d.record),list=need(d.recordInvitations)
    if(review.kind!=='patientAccessInvite'&&review.kind!=='patientAccessRevokeInvite')throw new ApiError('invalid_input')
@@ -954,9 +987,9 @@ export function prepareDomain(c:Context,d:DomainState,i:Mutation):(api:AramaClie
    permit(patient(c));const ap=checked(d.agenda,i.id)
    return prepareDomain(c,d,{kind:'changeRequest',id:i.id,change:'reschedule',window:localWindow(i.day,i.from,i.to,ap.site.timezone)})
   }
-  case 'createRecord':{permit(staff(c));const id=siteId(d),body={displayName:i.name,...(i.ageMonths!==undefined?{reportedAgeMonths:i.ageMonths,ageAsOf:need(i.ageAsOf)}:{})};return async(api,key)=>({...cleanRecord(d,await api.call('createRecord',{contextId,id,idempotencyKey:key,body})),records:undefined,receipt:'پرونده از سرور ایجاد شد.'})}
-  case 'updateRecord':{permit(staff(c));const r=need(d.record),body={displayName:i.name};return async(api,key)=>({...cleanRecord(d,await api.call('updateRecord',{contextId,id:r.id,revision:r.revision,idempotencyKey:key,body})),records:undefined,receipt:'پرونده به‌روزرسانی شد.'})}
-  case 'createCase':{permit(therapist(c));const id=recordId(c,d),body={category:i.category};return async(api,key)=>{const result=await api.call('createCase',{contextId,id,idempotencyKey:key,body});return done({cases:undefined,careCase:result.state==='active'?result:undefined,goals:undefined,drafts:undefined,draft:undefined,notes:undefined},'پرونده درمانی: '+result.state+' — '+result.id)}}
+  case 'createRecord':{permit(staff(c));const id=siteId(d),body={displayName:i.name,...identityFields(i)};return async(api,key)=>({...cleanRecord(d,await api.call('createRecord',{contextId,id,idempotencyKey:key,body})),records:undefined,receipt:'پرونده از سرور ایجاد شد.'})}
+  case 'updateRecord':{permit(staff(c));const r=need(d.record);permit(r.state==='active');const body={...(i.name?.trim()?{displayName:i.name}:{}),...identityFields(i)};permit(Object.keys(body).length>0);return async(api,key)=>({...cleanRecord(d,await api.call('updateRecord',{contextId,id:r.id,revision:r.revision,idempotencyKey:key,body})),records:undefined,receipt:'پرونده به‌روزرسانی شد.'})}
+  case 'createCase':{permit(therapist(c));permit(need(d.record).state==='active');const id=recordId(c,d),body={category:i.category};return async(api,key)=>{const result=await api.call('createCase',{contextId,id,idempotencyKey:key,body});return done({cases:undefined,careCase:result.state==='active'?result:undefined,goals:undefined,drafts:undefined,draft:undefined,notes:undefined},'پرونده درمانی: '+result.state+' — '+result.id)}}
   case 'book':case 'reschedule':case 'approveSlot':{
     permit(staff(c));const p=need(d.preview),purpose=i.kind==='approveSlot'?'approve':i.kind;permit(p.purpose===purpose)
     const slot=slotFrom(need(p.windows.find(w=>w.startsAt===i.startsAt)),p)

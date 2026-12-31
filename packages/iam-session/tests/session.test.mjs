@@ -1065,3 +1065,56 @@ test('B08-06a1 independent review has no writes without evidence, exact grant sc
  await read('accessReviewQueue');await read('identityRevokeGrantReview',{id:item.id,reason:'fixture withdrawal'});await c.domainMutate({kind:'identityRevokeGrantReviewed'});assert.equal(item.grant.state,'revoked');assert(!records.size)
  await read('accessReviewQueue');await read('identityRevokeGrantReview',{id:item.id,reason:'fixture repeat'});assert(!c.snapshot().domain?.adminReview)
 })
+
+test('record lifecycle reviews are exact, separate from commit, journal opaque, archived list and restore',async()=>{
+ const {c,data,records,history,login}=mock('therapist');const ctx={...contexts.find(x=>x.role==='T'),workspaceId:uuid(70)};data.contexts=[ctx]
+ let record={id:fixtureAppt.recordId,revision:'1',displayName:'Synthetic lifecycle',state:'active'}
+ let stale=false,mutations=0
+ data.fail=(p,init,body)=>{
+  if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+  if(p.endsWith('/records'))return json({items:[record]})
+  if(p.endsWith('/records/'+record.id))return json(record)
+  if(p.endsWith('/records/'+record.id+'/lifecycle')){
+   const target=record.state==='active'?'archived':'active'
+   if(init.method==='GET')return json({id:record.id,revision:stale?'99':record.revision,state:record.state,targetState:target,openAppointments:2,pendingRequests:1,openPlans:1,unsettledCharges:1,reviewToken:'a'.repeat(64)})
+   assert.deepEqual(body,{targetState:target,reviewToken:'a'.repeat(64),acknowledged:true,reason:'administrative'})
+   assert.equal(init.headers['If-Match'],'"'+record.revision+'"')
+   const marker=records.get(account.id);assert.equal(JSON.parse(marker).kind,'recordLifecycleChange');assert(!marker.includes(record.id));assert(!marker.includes(body.reviewToken))
+   mutations++;record={...record,state:target,revision:String(+record.revision+1)};return json(record)
+  }
+ }
+ await c.restore();await login();await c.select(ctx.id)
+ const read=(kind,extra={})=>c.domainRead({kind,...extra})
+ const load=async(archived=false)=>{await read('sites');await read('site',{id:fixtureSite.id});await read('records',{archived});await read('record',{id:record.id})}
+ await load();await c.domainMutate({kind:'recordLifecycleReviewed'});assert.equal(mutations,0)
+ await load();stale=true;await read('recordLifecycleReview',{reason:'administrative'});assert(!c.snapshot().domain?.adminReview)
+ stale=false;await load();await read('recordLifecycleReview',{reason:'administrative'})
+ assert.equal(c.snapshot().domain.adminReview.impact.openAppointments,2);assert.equal(mutations,0)
+ await c.domainMutate({kind:'recordLifecycleReviewed'});assert.equal(mutations,1);assert.equal(c.snapshot().domain.record.state,'archived');assert(!c.snapshot().domain.adminReview);assert(!records.size)
+ await read('records',{archived:true});await read('record',{id:record.id});await read('recordLifecycleReview',{reason:'administrative'})
+ await c.domainMutate({kind:'recordLifecycleReviewed'});assert.equal(mutations,2);assert.equal(c.snapshot().domain.record.state,'active');assert(!records.size)
+})
+
+test('administrative record demographics allow date or age snapshot and only fixture contact, with partial revision update',async()=>{
+ const {c,data,login,records}=mock('therapist');const ctx={...contexts.find(x=>x.role==='T'),workspaceId:uuid(70)};data.contexts=[ctx]
+ let record, writes=0
+ data.fail=(p,init,body)=>{
+   if(p.endsWith('/sites'))return json({items:[fixtureSite]})
+   if(p.endsWith('/records')&&init.method==='POST'){
+     assert.deepEqual(body,{displayName:'Synthetic age',reportedAgeMonths:42,ageAsOf:'2026-12-31',contact:'fixture-contact-demo'})
+     assert(!records.get(account.id).includes(body.contact));writes++
+     record={id:fixtureAppt.recordId,revision:'1',state:'active',...body};return json(record)
+   }
+   if(p.endsWith('/records')&&init.method==='GET')return json({items:record?[record]:[]})
+   if(record&&p.endsWith('/records/'+record.id)&&init.method==='PATCH'){
+     assert.deepEqual(body,{birthDate:'2023-01-01'});assert.equal(init.headers['If-Match'],'"1"');writes++
+     record={id:record.id,revision:'2',state:'active',displayName:record.displayName,birthDate:body.birthDate};return json(record)
+   }
+ }
+ await c.restore();await login();await c.select(ctx.id)
+ const readSite=async()=>{await c.domainRead({kind:'sites'});await c.domainRead({kind:'site',id:fixtureSite.id})}
+ await readSite();await c.domainMutate({kind:'createRecord',name:'Synthetic',birthDate:'2023-01-01',ageMonths:42,ageAsOf:'2026-12-31'});assert.equal(writes,0)
+ await readSite();await c.domainMutate({kind:'createRecord',name:'Synthetic',ageMonths:42,ageAsOf:'2026-12-31',contact:'invalid-contact'});assert.equal(writes,0)
+ await readSite();await c.domainMutate({kind:'createRecord',name:'Synthetic age',ageMonths:42,ageAsOf:'2026-12-31',contact:'fixture-contact-demo'});assert.equal(writes,1)
+ await c.domainMutate({kind:'updateRecord',birthDate:'2023-01-01'});assert.equal(writes,2);assert.equal(c.snapshot().domain.record.birthDate,'2023-01-01');assert(!records.size)
+})

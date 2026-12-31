@@ -36,6 +36,7 @@ const money=obj({amountMinor:minor,currencyCode})
 const parentKind=enumOf('conversation','message','note_revision','exercise_version','prescription_item','record')
 const checkoutMode=enumOf('in_person','optional','full','deposit')
 export const fields={
+ recordState:enumOf('active','archived'),lifecycleReason:enumOf('patient_request','administrative','correction','other'),reviewToken:pattern('^[a-f0-9]{64}$'),
  checkoutMode,
  text:text(200),uuid,date:{...date,description:'Valid calendar date no later than 2100-01-01'},age:range(0,2400),location:enumOf('physical','online'),login:enumOf('login'),otp:pattern('^\\d{6}$'),locale:enumOf('fa','en'),zone:{type:'string',minLength:1,maxLength:100},
  actions:unique({type:'string',minLength:1,maxLength:100},0),kind:enumOf('self','caregiver'),uuids:unique(uuid),staffRole:enumOf('T','R'),onboardingKind:enumOf('clinic','therapist'),decision:enumOf('approve','reject'),boolean:bool,modality,durations:unique({type:'integer',minimum:1}),timestamp:{...timestamp,pattern:'^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?(Z|[+-]\\d{2}:\\d{2})$'},
@@ -82,6 +83,7 @@ export const schemas={
  ProviderCandidatePage:page(obj({id:uuid,practitionerId:uuid,label:string})),
  SeriesRescheduleImpact:obj({advisory:bool,canApply:bool,targetId:uuid,seriesId:uuid,revision,seriesRevision:revision,scope:enumOf('later','all'),items:arr(obj({...idFields,...timed,proposedStartsAt:timestamp,proposedEndsAt:timestamp}),{minItems:1,maxItems:12})}),
  Provider:obj({...idFields,siteId:uuid,serviceId:uuid,membershipId:uuid,practitionerId:uuid,startsAt:timestamp},{revokedAt:timestamp}),
+ RecordLifecycleImpact:obj({id:uuid,revision,state:fields.recordState,targetState:fields.recordState,openAppointments:{...integer,minimum:0},pendingRequests:{...integer,minimum:0},openPlans:{...integer,minimum:0},unsettledCharges:{...integer,minimum:0},reviewToken:fields.reviewToken}),
  Record:obj(recordFields,{birthDate:date,reportedAgeMonths:integer,ageAsOf:date,contact:string}),
  CareCase:obj(caseFields),
  BookingOption:obj({id:uuid,site:ref('Site'),service:ref('Service')}),
@@ -144,6 +146,7 @@ export const schemas={
 }
 for(const name of ['CheckoutListItem','ConversationCase','CheckoutReceipt','CareCase','PlanDraft','BookingOption','Context','Session','Site','Membership','OnboardingQueueItem','IdentityReview','Service','Provider','Record','Shift','Exception','Block','Appointment','BookingRequest','Exercise','Goal','PlanPublished','Occurrence','NoteProjection','Conversation','Peer','Message','Followup','Reminder','AttachmentLink','Notification','Preference','Receipt','ChargeReceipt','CashDay']) schemas[name+'Page']=page(ref(name))
 export const responses={
+ recordLifecyclePreview:'RecordLifecycleImpact',recordLifecycleChange:'Record',
  challenge:'Challenge',verify:'TokenPair',refresh:'TokenPair',webVerify:'WebSession',webRefresh:'WebSession',webCsrf:'Csrf',webLogout:'Ack',
  recoverScoped:'Recovery',recoverSelf:'Recovery',opsSync:'Sync',opsHealth:'OpsHealth',opsByKey:'Operation',opsById:'Operation',
  checkoutList:'CheckoutListItemPage',checkoutSummary:'CheckoutSummary',checkoutTerms:'CheckoutTerms',checkoutTermsSet:'Ack',checkoutGet:'Checkout',checkoutReceipts:'CheckoutReceiptPage',checkoutIntent:'CheckoutIntent',checkoutSimulate:'CheckoutIntent',checkoutRefund:'CheckoutReceipt',

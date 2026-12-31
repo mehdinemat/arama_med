@@ -33,3 +33,5 @@
 
 ## گیت بعدی پیشنهادی (نیازمند تایید مالک)
 **B08-06a2:** ابتدا طراحی و تست archive/restore مطابق D02 و AT-08 (preview تعهد باز، حفظ تاریخچه، منع کار جدید/restore مجاز)، سپس triage مابقی P0 مربوط به سن/تماس، authority، رابط اصلی و operator onboarding. inventory کامل [B08-05g](B08-05g-PROVIDER-SERIES-COM.md) همچنان مرجع است. B08-06b برای security/device/CI/staging/soak پس از P0. B07-03P بانک واقعی و export P1 معوق و مستقل. هیچ تایید انتشار یا پایلوت بالینی در این سند وجود ندارد.
+
+**پیگیری:** [B08-06a2 چرخه پرونده](B08-06a2-RECORD-LIFECYCLE.md) پیاده شد؛ B08-06a3 برای تکمیل operator onboarding / authority / history و شکاف‌های باقی‌مانده پیشنهاد می‌شود.

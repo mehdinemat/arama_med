@@ -4,7 +4,7 @@ import { IamService, fail, type Json } from './service.js'
 export const IAM_SERVICE=Symbol('IAM_SERVICE')
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const date=/^\d{4}-\d{2}-\d{2}$/
-type Field='text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'|'staffRole'|'onboardingKind'|'decision'|'boolean'|'modality'|'durations'|'timestamp'|'membershipRevokeReason'|'inviteRevokeReason'|'time'|'weekday'|'duration'|'recurrenceCount'|'slot'|'recurrence'|'exceptionKind'|'cancelScope'|'cancelReason'|'requestKind'|'requestReason'|'requestState'|'revision'|'windows'|'buffer'|'batchLimit'|'careShort'|'careLong'|'dose'|'weekdays'|'planItems'|'goalState'|'outcomeResult'|'versionNumber'|'attachmentSize'|'parentKind'|'followupKind'|'followupState'|'notificationChannel'|'minor'|'signedMinor'|'currencyCode'|'money'|'movementMethod'|'allocations'|'checkoutMode'
+type Field='recordState'|'lifecycleReason'|'reviewToken'|'text'|'uuid'|'date'|'age'|'location'|'login'|'otp'|'locale'|'zone'|'actions'|'kind'|'uuids'|'staffRole'|'onboardingKind'|'decision'|'boolean'|'modality'|'durations'|'timestamp'|'membershipRevokeReason'|'inviteRevokeReason'|'time'|'weekday'|'duration'|'recurrenceCount'|'slot'|'recurrence'|'exceptionKind'|'cancelScope'|'cancelReason'|'requestKind'|'requestReason'|'requestState'|'revision'|'windows'|'buffer'|'batchLimit'|'careShort'|'careLong'|'dose'|'weekdays'|'planItems'|'goalState'|'outcomeResult'|'versionNumber'|'attachmentSize'|'parentKind'|'followupKind'|'followupState'|'notificationChannel'|'minor'|'signedMinor'|'currencyCode'|'money'|'movementMethod'|'allocations'|'checkoutMode'
 function check(value:unknown,type:Field):boolean {
   if(type==='money')return objectFields(value,{amountMinor:'minor',currencyCode:'currencyCode'})
   if(type==='allocations')return Array.isArray(value)&&value.length>=1&&value.length<=100&&value.every(v=>objectFields(v,{originalMovementId:'uuid',amountMinor:'minor'}))
@@ -36,6 +36,9 @@ function check(value:unknown,type:Field):boolean {
   if(type==='age')return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=2400
   if(typeof value!=='string')return false
   switch(type) {
+    case 'recordState':return ['active','archived'].includes(value)
+    case 'lifecycleReason':return ['patient_request','administrative','correction','other'].includes(value)
+    case 'reviewToken':return /^[a-f0-9]{64}$/.test(value)
     case 'minor':return /^(0|[1-9][0-9]{0,12})$/.test(value)&&BigInt(value)<=1000000000000n
     case 'signedMinor':return /^(0|-?[1-9][0-9]{0,12})$/.test(value)&&BigInt(value)>=-1000000000000n&&BigInt(value)<=1000000000000n
     case 'currencyCode':return /^[A-Z]{3}$/.test(value)
@@ -404,6 +407,8 @@ export class IamController {
   @Get('notification-preferences') notificationPreferences(@Req() req:FastifyRequest){page(req);return this.scoped(req,'comPreferenceList')}
   @Put('notification-preferences') notificationPreference(@Req() req:FastifyRequest){return this.scoped(req,'comPreferenceUpdate',{...body(req,{eventType:'careShort',channel:'notificationChannel',enabled:'boolean'}),...mutation(req,true)})}
   @Get('cases/:id') readCase(@Req() req:FastifyRequest){return this.scoped(req,'case',{id:target(req)})}
+  @Get('records/:id/lifecycle') recordLifecyclePreview(@Req() req:FastifyRequest){return this.scoped(req,'recordLifecyclePreview',{id:target(req)})}
+  @Post('records/:id/lifecycle') @HttpCode(200) recordLifecycleChange(@Req() req:FastifyRequest){return this.scoped(req,'recordLifecycleChange',{id:target(req),...body(req,{targetState:'recordState',reviewToken:'reviewToken',acknowledged:'boolean',reason:'lifecycleReason'}),...mutation(req,true)})}
   @Get('records/:id/access-invitations') recordAccessInvitations(@Req() req:FastifyRequest){return this.scoped(req,'recordAccessInvitations',{id:target(req),...page(req)})}
   @Get('identity-reviews') accessReviewQueue(@Req() req:FastifyRequest){return this.scoped(req,'accessReviewQueue',page(req))}
   @Post('records/:id/access-invitations') @HttpCode(200) async invitePatient(@Req() req:FastifyRequest){

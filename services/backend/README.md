@@ -161,3 +161,7 @@ No schema or contract changes. The fixture launcher smoke now publishes a privat
 ### B08-06a1: patient/caregiver invitation and independent review
 
 [M030 patient access workflow](../../docs/backend/B08-06a1-PATIENT-ACCESS-WORKFLOW.md). Upgrade API and generated clients together (172 operations). Current authorization and exact issuer/reviewer context gate bounded projections and recovery; synthetic pre-provisioned evidence remains mandatory; no production identity proof or PSP. B08-06a2 is still open.
+
+### B08-06a2: reviewed record archive and restore
+
+[M031 record lifecycle](../../docs/backend/B08-06a2-RECORD-LIFECYCLE.md). Two new scoped operations (174 total); the server checks all currently linked sites, exact review token, revision and acknowledgment. No deletion or automatic cancellation/settlement. Upgrade generated clients together. Synthetic only.
