@@ -65,14 +65,20 @@ jobs:
           set -euo pipefail
           for variant in debug release; do
             mapfile -t files < <(find "apps/$APP/android/app/build/intermediates/merged_manifests/$variant" -type f -name AndroidManifest.xml)
-            if [ "${#files[@]}" != 1 ]; then
-              echo "Expected exactly one merged $variant manifest; found ${#files[@]}" >&2
+            # Patient Gradle declares four ABI splits plus the universal APK.
+            # Inspect every generated output rather than picking one arbitrarily.
+            expected=1
+            if [ "$APP" = patient-mobile ]; then expected=5; fi
+            if [ "${#files[@]}" != "$expected" ]; then
+              echo "Expected $expected merged $variant manifests; found ${#files[@]}" >&2
               exit 1
             fi
             extra=()
             if [ "$variant" = debug ] && [ "$APP" != clinic ]; then
               extra=(--network-config "apps/$APP/android/app/src/debug/res/xml/arama_fixture_network.xml")
             fi
-            python3 scripts/check-android-privacy.py "$APP" "$variant" "${files[0]}" "${extra[@]}"
+            for manifest in "${files[@]}"; do
+              python3 scripts/check-android-privacy.py "$APP" "$variant" "$manifest" "${extra[@]}"
+            done
           done
           # No APK or report containing device identifiers is created/uploaded here.
