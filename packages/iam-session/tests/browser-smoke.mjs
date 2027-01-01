@@ -35,6 +35,9 @@ try{
       const u=new URL(r.request().url()),path=u.pathname
       if(!['https://127.0.0.1:3100','http://127.0.0.1:3100'].includes(u.origin))return r.abort()
       if(path==='/')return r.fulfill({contentType:'text/html',body:html})
+      // A script-free same-origin source for the real cross-tab storage event.
+      // An empty 404 is not a document on every Chromium version.
+      if(u.origin===base&&path==='/fixture-fence-source')return r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><title>Fence source</title>'})
       if(!path.startsWith('/v1/')){
         if(clinic){
           const file=resolve(clinicDir,'.'+path)
@@ -427,7 +430,9 @@ try{
     // A real second tab changes and immediately clears the shared fence. Even
     // delayed StorageEvents must redact the first tab and require explicit exit.
     const otherTab=await ctx.newPage()
-    await otherTab.goto(base+'/fixture-fence-source')
+    const fenceSource=await otherTab.goto(base+'/fixture-fence-source')
+    assert.equal(fenceSource?.status(),200)
+    assert.equal(await otherTab.evaluate(()=>location.origin),base)
     await otherTab.evaluate(()=>{
       const k='arama-synthetic-logout-pending'
       localStorage.setItem(k,'1')
