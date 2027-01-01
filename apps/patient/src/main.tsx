@@ -4,12 +4,14 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/vazirmatn'
 import '@arama/theme'
 import './style.css'
+import { GlassNav } from '@arama/ui/GlassNav'
 import {
-  House,
-  CalendarRange,
-  CalendarDays,
-  MessageCircle,
-  UserRound,
+  patientTabs,
+  patientTab,
+  usePatientUnread,
+  type PatientTab,
+} from '../../../packages/ui/patientNav'
+import {
   ChevronRight,
   ChevronLeft,
   Play,
@@ -62,8 +64,10 @@ const titles = {
   training: 'تمرین',
 }
 type Page = keyof typeof titles
-const tabs = ['today', 'plan', 'visits', 'messages', 'profile'] as const
-const icons = [House, CalendarRange, CalendarDays, MessageCircle, UserRound]
+function linkedTab() {
+  if (!location.hash) return 'today'
+  return patientTabs.find((item) => location.hash === '#tab/' + item.id)?.id
+}
 function initial() {
   const db = load()
   try {
@@ -74,7 +78,9 @@ function initial() {
 function App() {
   const [db, commit] = useState(initial),
     [prefs, set] = useState(preferences)
-  const [page, show] = useState<Page>('today'),
+  const [page, show] = useState<Page>(() =>
+      prefs.mode === 'child' ? 'today' : (linkedTab() ?? 'today'),
+    ),
     [previous, origin] = useState<Page>('today')
   const [entry, task] = useState<Activity>(),
     [date, select] = useState(today),
@@ -91,6 +97,20 @@ function App() {
   const child = prefs.mode === 'child',
     simple = prefs.mode === 'simple',
     care = prefs.caregiver && !child
+  const unread = usePatientUnread(db, person?.id, !child && page === 'messages')
+  useEffect(() => {
+    function restoreTab() {
+      const tab = linkedTab()
+      if (child || !tab) return
+      silence()
+      tell('')
+      subject('')
+      if (tab === 'plan') select(today)
+      show(tab)
+    }
+    window.addEventListener('hashchange', restoreTab)
+    return () => window.removeEventListener('hashchange', restoreTab)
+  }, [child])
   const sender = care ? 'همراه مراجع' : 'مراجع'
   useEffect(() => {
     function refresh(event: StorageEvent) {
@@ -156,6 +176,9 @@ function App() {
     update({ gardens: { ...prefs.gardens, [pid]: { ...garden, ...patch } } })
   }
   function go(p: Page) {
+    if (!child && patientTabs.some((item) => item.id === p) && linkedTab() !== p) {
+      window.history.pushState(null, '', '#tab/' + p)
+    }
     silence()
     tell('')
     origin(page)
@@ -602,33 +625,15 @@ function App() {
         </div>
       )}
       {nav && (
-        <nav>
-          {tabs.map((p, i) => {
-            const Icon = icons[i],
-              active =
-                page === p ||
-                (p === 'plan' && page === 'progress') ||
-                (p === 'visits' && page === 'session') ||
-                (p === 'profile' && page === 'people') ||
-                (p === 'today' && page === 'garden')
-            return (
-              <button
-                key={p}
-                aria-current={active ? 'page' : undefined}
-                onClick={() => {
-                  if (p === 'plan') select(today)
-                  if (p === 'messages') subject('')
-                  go(p)
-                }}
-              >
-                <span>
-                  <Icon size={23} strokeWidth={active ? 2.4 : 1.8} />
-                </span>
-                {titles[p]}
-              </button>
-            )
-          })}
-        </nav>
+        <GlassNav<PatientTab>
+          items={patientTabs.map((item) => ({ ...item, unread: item.id === 'messages' && unread }))}
+          active={patientTab(page)}
+          onSelect={(p) => {
+            if (p === 'plan') select(today)
+            if (p === 'messages') subject('')
+            go(p)
+          }}
+        />
       )}
     </div>
   )

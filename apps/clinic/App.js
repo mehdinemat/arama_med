@@ -17,6 +17,7 @@ import { useFonts } from 'expo-font';
 import { createClinic } from './src/clinic';
 import { C, Clinic, T, center, grow } from './src/ui';
 import { Home } from './src/Home';
+import { ClinicNav, clinicTabs } from './src/ClinicNav';
 import { Scenario } from './src/Page';
 import { Sheets } from './src/Sheets';
 import * as visits from './src/Visits';
@@ -47,8 +48,17 @@ const screens = {
   pay: cash.PayScreen,
   receipt: cash.ReceiptScreen,
 };
+function linkedTab() {
+  if (Platform.OS !== 'web') return;
+  return clinicTabs.find((item) => window.location.hash === '#tab/' + item.id)?.id;
+}
 function Reception() {
-  const [store] = useState(createClinic);
+  const [store] = useState(() => {
+    const value = createClinic();
+    const tab = linkedTab();
+    if (tab) value.act('root:' + tab);
+    return value;
+  });
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const { width: viewport, fontScale } = useWindowDimensions();
   const width = Platform.OS === 'web' && viewport > 780 ? 412 : Math.min(viewport, 520),
@@ -61,7 +71,18 @@ function Reception() {
     const esc = (e) => {
       if (e.key === 'Escape') state.hardwareBack();
     };
-    const previous = () => {
+    const previous = (event) => {
+      const current = store.getSnapshot();
+      const tab = linkedTab() || (event.state?.clinic && !window.location.hash ? 'home' : null);
+      if (
+        tab &&
+        !current.modal &&
+        !current.scenario &&
+        clinicTabs.some((item) => item.id === current.screen.name)
+      ) {
+        if (tab !== current.screen.name) store.act('root:' + tab);
+        return;
+      }
       if (!state.hardwareBack()) {
         window.history.back();
         return;
@@ -69,6 +90,8 @@ function Reception() {
       window.history.pushState({ clinic: true }, '');
     };
     if (Platform.OS === 'web') {
+      const viewport = document.querySelector('meta[name="viewport"]');
+      if (viewport && !viewport.content.includes('viewport-fit=')) viewport.content += ', viewport-fit=cover';
       try {
         if (!window.history.state?.clinic) window.history.pushState({ clinic: true }, '');
       } catch {}
@@ -84,6 +107,13 @@ function Reception() {
       store.dispose();
     };
   }, [store]);
+  const showNav = !state.scenario && clinicTabs.some((item) => item.id === state.screen.name);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !showNav) return;
+    if ((linkedTab() || 'home') !== state.screen.name) {
+      window.history.pushState({ clinic: true }, '', '#tab/' + state.screen.name);
+    }
+  }, [showNav, state.screen.name]);
   const content = useRef(null);
   useEffect(() => {
     if (Platform.OS === 'web' && content.current) content.current.inert = !!state.modal;
@@ -123,6 +153,13 @@ function Reception() {
           pointerEvents={state.modal ? 'none' : 'auto'}
         >
           <Screen />
+          {showNav && (
+            <ClinicNav
+              active={state.screen.name}
+              bottom={insets.bottom}
+              onSelect={(id) => state.act('root:' + id)}
+            />
+          )}
         </View>
         {state.modal && <Sheets key={state.modal.key} />}
         {!!state.message && (

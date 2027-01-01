@@ -4,6 +4,7 @@
   "version": "2.0.0",
   "type": "module",
   "exports": {
+    "./GlassNav": "./GlassNav.tsx",
     "./Attachment": "./Attachment.tsx"
   },
   "dependencies": {

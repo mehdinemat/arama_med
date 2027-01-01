@@ -38,7 +38,7 @@ public final class LocalRecords extends ReactContextBaseJavaModule {
             return Arrays.asList(new LocalRecords(context), new PatientMedia(context));
         }
         @Override public List<ViewManager> createViewManagers(ReactApplicationContext context) {
-            return Arrays.asList(new MotionManager(), new TimerRing());
+            return Arrays.asList(new MotionManager(), new TimerRing(), new org.arama.ui.NavBlur());
         }
     }
 }

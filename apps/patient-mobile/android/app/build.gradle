@@ -35,6 +35,7 @@ android {
     }
     androidResources { noCompress += ['mp3'] }
     sourceSets.main.assets.srcDir('../../../patient/src/assets')
+    sourceSets.main.java.srcDir('../../../../packages/ui/android')
     sourceSets.main.assets.srcDir('build/generated/arama/assets')
     sourceSets.main.res.srcDir('build/generated/arama/res')
     compileOptions {

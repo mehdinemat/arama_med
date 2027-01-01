@@ -1,3 +1,10 @@
+import { NativeGlassNav } from '../../../packages/ui/NativeGlassNav'
+import {
+  patientTabs,
+  patientTab,
+  usePatientUnread,
+  type PatientTab,
+} from '../../../packages/ui/patientNav'
 import { AndroidGate } from '../../../packages/iam-session/native.generated.js'
 import React, { useEffect, useRef, useState } from 'react'
 import {
@@ -10,6 +17,7 @@ import {
   StatusBar,
   View,
   useWindowDimensions,
+  requireNativeComponent,
 } from 'react-native'
 import type { Appointment, DB } from '@arama/types'
 import { seed } from '@arama/services/store'
@@ -45,8 +53,7 @@ const titles = {
 }
 type Page = keyof typeof titles
 type Saved = { db: DB; prefs: Preferences }
-const tabs = ['today', 'plan', 'visits', 'messages', 'profile'] as const
-const icons = ['House', 'CalendarRange', 'CalendarDays', 'MessageCircle', 'UserRound'] as const
+const Blur = requireNativeComponent('AramaNavBlur')
 const records = NativeModules.AramaPatientRecords as {
   read(): Promise<string | null>
   write(value: string): Promise<void>
@@ -133,6 +140,13 @@ function DemoApp() {
       busy.current = false
     }
   }
+  const people = saved?.db.patients.filter((p) => !p.archived) ?? []
+  const person = people.find((p) => p.id === saved?.prefs.patientId) || people[0]
+  const unread = usePatientUnread(
+    saved?.db,
+    person?.id,
+    page === 'messages' && saved?.prefs.mode !== 'child',
+  )
   if (!saved)
     return (
       <View style={[s.center, s.grow, { backgroundColor: c.bg }]}>
@@ -144,8 +158,6 @@ function DemoApp() {
       </View>
     )
   const { db, prefs } = saved
-  const people = db.patients.filter((p) => !p.archived),
-    person = people.find((p) => p.id === prefs.patientId) || people[0]
   if (!person) return <Txt>هنوز پروندهٔ فعالی وجود ندارد.</Txt>
   const pid = person.id,
     child = prefs.mode === 'child',
@@ -184,16 +196,7 @@ function DemoApp() {
       : prefs.gardens
     return persist({ db: next, prefs: { ...prefs, gardens } })
   }
-  const active =
-    page === 'session'
-      ? 'visits'
-      : page === 'progress'
-        ? 'plan'
-        : page === 'garden'
-          ? 'today'
-          : page === 'people'
-            ? 'profile'
-            : page
+  const nav = !child && page !== 'training'
   const sound =
     page === 'lock' ? undefined : page === 'session' ? 'visits' : page === 'people' ? 'profile' : page
   return (
@@ -209,7 +212,7 @@ function DemoApp() {
             contentContainerStyle={{
               paddingHorizontal: width <= 375 ? 12 : 19,
               paddingTop: 20,
-              paddingBottom: 26,
+              paddingBottom: nav ? 135 : 26,
               gap: width <= 375 ? 11 : 13,
             }}
           >
@@ -334,53 +337,17 @@ function DemoApp() {
               <Lock unlock={() => update({ mode: 'standard' }, () => go('profile'))} />
             )}
           </ScrollView>
-          {!child && page !== 'training' && (
-            <View
-              style={[
-                s.row,
-                {
-                  gap: 0,
-                  paddingHorizontal: 4,
-                  paddingVertical: 9,
-                  borderTopWidth: 1,
-                  borderTopColor: '#e7ede8',
-                  backgroundColor: 'white',
-                },
-              ]}
-            >
-              {tabs.map((p, i) => {
-                const chosen = p === active,
-                  tone = chosen ? c.teal : '#586e68'
-                return (
-                  <Tap
-                    key={p}
-                    selected={chosen}
-                    onPress={() => {
-                      if (p === 'messages') subject('')
-                      go(p)
-                    }}
-                    style={[s.grow, s.center, { gap: 3 }]}
-                  >
-                    <View
-                      style={[
-                        s.center,
-                        {
-                          borderRadius: 22,
-                          minWidth: 50,
-                          height: 33,
-                          backgroundColor: chosen ? c.mint : 'transparent',
-                        },
-                      ]}
-                    >
-                      <Icon name={icons[i]} size={23} color={tone} />
-                    </View>
-                    <Txt center size={12.2} bold={chosen} tone={tone}>
-                      {titles[p]}
-                    </Txt>
-                  </Tap>
-                )
-              })}
-            </View>
+          {nav && (
+            <NativeGlassNav<PatientTab>
+              Blur={Blur}
+              items={patientTabs.map((item) => ({ ...item, unread: item.id === 'messages' && unread }))}
+              active={patientTab(page)}
+              motion={prefs.motion}
+              onSelect={(p) => {
+                if (p === 'messages') subject('')
+                go(p)
+              }}
+            />
           )}
         </View>
       </View>

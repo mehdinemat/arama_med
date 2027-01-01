@@ -15,6 +15,10 @@ import { uid } from '@arama/utils'
 import type { Params, Route } from '@arama/types'
 
 const tabs = new Set(['home', 'calendar', 'patients', 'more'])
+function linkedTab() {
+  if (!location.hash) return 'home'
+  return [...tabs].find((name) => location.hash === '#tab/' + name)
+}
 const entry = (name: string, params: Params = {}) => ({ ...params, name, key: uid() })
 type Prompt = { title: string; body: string; action: () => void; danger?: boolean }
 
@@ -27,7 +31,7 @@ function App() {
     window.addEventListener('storage', refresh)
     return () => window.removeEventListener('storage', refresh)
   }, [])
-  const [stack, setStack] = useState(() => [entry(db.loggedOut ? 'welcome' : 'home')])
+  const [stack, setStack] = useState(() => [entry(db.loggedOut ? 'welcome' : (linkedTab() ?? 'home'))])
   const [cached, cache] = useState<ReturnType<typeof entry>[]>([])
   const [prompt, ask] = useState<Prompt>()
   const [message, tell] = useState('')
@@ -74,6 +78,17 @@ function App() {
     confirm: (title, body, action, danger) => ask({ title, body, action, danger }),
   })
   const top = stack[stack.length - 1]
+  // Only root tabs have public fragment links. Forms and account gates keep their own stack.
+  useLayoutEffect(() => {
+    if (db.loggedOut || !tabs.has(top.name)) return
+    if (linkedTab() !== top.name) window.history.pushState(null, '', '#tab/' + top.name)
+    const restore = () => {
+      const name = linkedTab()
+      if (name && name !== top.name && !document.querySelector('.overlay')) context(top).reset(name)
+    }
+    window.addEventListener('hashchange', restore)
+    return () => window.removeEventListener('hashchange', restore)
+  }, [top.key, db.loggedOut])
   useLayoutEffect(() => {
     const screen = document.querySelector<HTMLElement>('.screen:not([hidden])')
     if (screen && !screen.contains(document.activeElement) && !document.querySelector('.overlay'))

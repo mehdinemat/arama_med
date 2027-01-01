@@ -30,7 +30,7 @@ public final class LocalRecords extends ReactContextBaseJavaModule {
             return Collections.singletonList(new LocalRecords(context));
         }
         @Override public List<ViewManager> createViewManagers(ReactApplicationContext context) {
-            return Collections.emptyList();
+            return Collections.singletonList(new org.arama.ui.NavBlur());
         }
     }
 }

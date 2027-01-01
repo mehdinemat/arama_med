@@ -7,7 +7,6 @@ import {
   center,
   Row,
   Stack,
-  T,
   Small,
   H,
   Icon,
@@ -25,43 +24,6 @@ export const NewButton = () => (
     نوبت جدید
   </Button>
 );
-const tabs = [
-  ['home', 'امروز', 'house'],
-  ['calendar', 'نوبت‌ها', 'calendar-days'],
-  ['people', 'مراجعان', 'users-round'],
-  ['cash', 'صندوق', 'wallet'],
-];
-function Nav() {
-  const { screen, big } = useClinic();
-  return (
-    <Row gap={0} style={{ paddingTop: 7, paddingBottom: 6, paddingHorizontal: 5 }}>
-      {tabs.map(([a, title, icon]) => {
-        let on = screen.name === a;
-        return (
-          <Press
-            key={a}
-            role="tab"
-            selected={on}
-            a={'root:' + a}
-            style={[center, grow, { gap: 3, minHeight: 57 }, big && { flexBasis: '42%' }]}
-          >
-            <V
-              style={[
-                center,
-                { width: 64, height: 32, borderRadius: 22, backgroundColor: on ? C.mint : 'transparent' },
-              ]}
-            >
-              <Icon name={icon} size={23} color={on ? C.teal : C.muted} weight={on ? 2.35 : 1.8} />
-            </V>
-            <T s={12.5} w={on ? 810 : 550} h={1.55} c={on ? C.dark : C.muted}>
-              {title}
-            </T>
-          </Press>
-        );
-      })}
-    </Row>
-  );
-}
 function Header({ title, action, root }) {
   const { branchName, pending, small, pad, big } = useClinic();
   return (
@@ -156,13 +118,13 @@ export function Page({ title, action, root = false, foot, children, nav = root }
         scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: pad,
-          paddingBottom: 24 + (nav || foot ? 0 : bottom),
+          paddingBottom: nav ? 135 + bottom : 24 + (foot ? 0 : bottom),
           paddingTop: screen.name === 'home' && !scenario ? 6 : 12,
         }}
       >
         {children}
       </ScrollView>
-      {(nav || !!foot) && (
+      {!nav && !!foot && (
         <V
           style={{
             borderTopWidth: 1,
@@ -172,20 +134,16 @@ export function Page({ title, action, root = false, foot, children, nav = root }
             boxShadow: '0px -4px 18px #18353704',
           }}
         >
-          {nav ? (
-            <Nav />
-          ) : (
-            <Row
-              style={{ paddingHorizontal: pad, paddingVertical: 12, alignItems: 'stretch' }}
-              gap={small ? 8 : 10}
-            >
-              {React.Children.toArray(foot).map((child, i) =>
-                React.cloneElement(child, {
-                  style: [{ flex: i ? 0.52 : 1 }, big && { flexBasis: '80%' }, child.props.style],
-                }),
-              )}
-            </Row>
-          )}
+          <Row
+            style={{ paddingHorizontal: pad, paddingVertical: 12, alignItems: 'stretch' }}
+            gap={small ? 8 : 10}
+          >
+            {React.Children.toArray(foot).map((child, i) =>
+              React.cloneElement(child, {
+                style: [{ flex: i ? 0.52 : 1 }, big && { flexBasis: '80%' }, child.props.style],
+              }),
+            )}
+          </Row>
         </V>
       )}
     </>

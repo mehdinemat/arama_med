@@ -1,10 +1,11 @@
+import { NativeGlassNav } from '../../../packages/ui/NativeGlassNav'
 import { AndroidGate } from '../../../packages/iam-session/native.generated.js'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
   BackHandler,
-  Image,
+  requireNativeComponent,
   ImageBackground,
   KeyboardAvoidingView,
   NativeModules,
@@ -40,13 +41,9 @@ type Page =
   | 'جزئیات جلسه'
   | 'پیام'
 type Route = { page: Page; id?: string }
-const icons = [
-  require('../assets/House.png'),
-  require('../assets/CalendarDays.png'),
-  require('../assets/Plus.png'),
-  require('../assets/UsersRound.png'),
-  require('../assets/Ellipsis.png'),
-]
+const Blur = requireNativeComponent('AramaNavBlur')
+const icons = ['home', 'calendar', 'add', 'people', 'more'] as const
+const destinations = tabs.map((title, i) => ({ id: title, title, icon: icons[i] }))
 const records = NativeModules.AramaRecords as {
   read(): Promise<string | null>
   write(value: string): Promise<void>
@@ -182,7 +179,7 @@ function DemoApp() {
         <ScrollView
           ref={scroll}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ padding: 16, paddingTop: 4, paddingBottom: 32, gap: 12 }}
+          contentContainerStyle={{ padding: 16, paddingTop: 4, paddingBottom: top ? 135 : 32, gap: 12 }}
         >
           {page === 'خانه' && (
             <>
@@ -571,49 +568,12 @@ function DemoApp() {
           )}
         </ScrollView>
         {top && (
-          <View
-            style={[
-              s.row,
-              {
-                gap: 0,
-                backgroundColor: 'white',
-                paddingVertical: 7,
-                borderTopWidth: 1,
-                borderColor: color.line,
-              },
-            ]}
-          >
-            {tabs.map((t, i) => (
-              <Pressable
-                accessibilityRole="tab"
-                accessibilityState={{ selected: page === t }}
-                key={t}
-                onPress={() => navigate([{ page: t }])}
-                style={{ flex: 1, alignItems: 'center', gap: 2 }}
-              >
-                <View
-                  style={{
-                    paddingHorizontal: 14,
-                    paddingVertical: 4,
-                    borderRadius: 15,
-                    backgroundColor: t === 'افزودن' ? color.accent : page === t ? color.mint : 'white',
-                  }}
-                >
-                  <Image
-                    style={{
-                      width: 21,
-                      height: 21,
-                      tintColor: t === 'افزودن' ? 'white' : page === t ? color.accent : color.muted,
-                    }}
-                    source={icons[i]}
-                  />
-                </View>
-                <Label size={12} bold={page === t}>
-                  {t}
-                </Label>
-              </Pressable>
-            ))}
-          </View>
+          <NativeGlassNav<Tab>
+            Blur={Blur}
+            items={destinations}
+            active={stack[0].page as Tab}
+            onSelect={(t) => navigate([{ page: t }])}
+          />
         )}
       </View>
     </KeyboardAvoidingView>

@@ -397,34 +397,12 @@ h2.section {
 .green svg {
   color: var(--teal);
 }
-nav {
-  display: flex;
-  background: white;
-  box-shadow: 0 -3px 17px #16443807;
-  border-top: 1px solid #e7ede8;
-  padding: 9px 4px max(9px, env(safe-area-inset-bottom));
+.app:has(> .arama-nav-host) > main {
+  padding-bottom: calc(135px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: 118px;
 }
-nav button {
-  flex-direction: column;
-  gap: 3px;
-  flex: 1;
-  color: #586e68;
-  font-weight: 520;
-  font-size: 0.81em;
-}
-nav span {
-  display: grid;
-  place-items: center;
-  min-width: 50px;
-  height: 33px;
-  border-radius: 22px;
-}
-nav button[aria-current] {
-  color: var(--teal);
-  font-weight: 780;
-}
-nav button[aria-current] span {
-  background: var(--mint);
+.app:has(> .arama-nav-host) > .toast {
+  bottom: calc(94px + env(safe-area-inset-bottom, 0px));
 }
 .detail .art {
   width: 100%;

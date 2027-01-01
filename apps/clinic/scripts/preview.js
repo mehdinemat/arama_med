@@ -20,6 +20,10 @@ for (const name of fs.readdirSync(path.join(dist, 'assets'), { recursive: true }
 const shell =
   '<style>body{margin:0;background:#e2efeb}@media(min-width:781px){body{display:grid;place-items:center;background:radial-gradient(ellipse at 38% 38%, #fff 0%, #f2f9f7 40%, #e1efed 100%)}#root{width:412px;height:min(calc(100dvh - 42px),892px);border:8px solid #183337;border-radius:42px;overflow:hidden;box-shadow:0 0 0 2px #718487,0 28px 80px -24px #143f4055}}</style>';
 const html = index
+  .replace(/<link rel="preload" href="[^"]+\.css" as="style">/g, '')
+  .replace(/<link rel="stylesheet" href="([^"]+\.css)">/g, (_, css) =>
+    '<style>' + fs.readFileSync(path.join(dist, css), 'utf8') + '</style>')
+  .replace('shrink-to-fit=no', 'shrink-to-fit=no, viewport-fit=cover')
   .replace('lang="en"', 'lang="fa"')
   .replace('</head>', shell + '</head>')
   .replace(script, () => '<script>' + js.replaceAll('</script', '<\\/script') + '</script>');

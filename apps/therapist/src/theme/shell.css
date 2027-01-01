@@ -40,49 +40,14 @@ body,
 .device:has(.overlay) .screen:not(:has(.overlay)) {
   overscroll-behavior: none;
 }
-.tabs {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  align-items: center;
-  padding: 8px 7px calc(10px + var(--safe-bottom));
-  border-top: 1px solid #e6ece9;
-  box-shadow: 0 -4px 20px #15403804;
-  background: #fff;
-  flex-shrink: 0;
+.device:has(> .arama-nav-host) .screen {
+  scroll-padding-bottom: 118px;
 }
-.tabs button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 52px;
-  color: var(--muted);
-  font-size: var(--font-label);
-  line-height: 1.55;
-  font-weight: 550;
-  gap: 4px;
+.device:has(> .arama-nav-host) .screen > .content:last-child {
+  padding-bottom: calc(135px + var(--safe-bottom));
 }
-.tabs button[aria-current] {
-  color: var(--teal);
-  font-weight: 750;
-}
-.tabs button[aria-current] svg {
-  stroke-width: 2.1;
-  fill: #dceee7;
-}
-.tabs .plus {
-  justify-self: center;
-  align-self: start;
-  background: var(--teal);
-  color: white;
-  width: 54px;
-  height: 54px;
-  box-shadow: var(--shadow-fab);
-  border-radius: 19px;
-  margin-top: -3px;
-}
-.tabs .plus svg {
-  stroke-width: 2;
+.device:has(> .arama-nav-host) .screen:not(:has(> .content:last-child)) {
+  padding-bottom: calc(135px + var(--safe-bottom));
 }
 .quick button {
   padding: 18px 4px;
@@ -146,9 +111,6 @@ body,
       0 30px 75px #213c3826,
       0 1px 5px #1639310a,
       0 0 0 1px #fff9;
-  }
-  .tabs {
-    padding-bottom: 16px;
   }
 }
 .quick.grid2 {
