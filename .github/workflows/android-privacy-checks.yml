@@ -10,17 +10,19 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
+      # Avoid burst downloads from Maven on concurrent disposable runners.
+      max-parallel: 1
       matrix:
         include:
+          - app: clinic
+            sdk: 36
+            tools: 36.0.0
           - app: patient-mobile
             sdk: 36
             tools: 36.0.0
           - app: therapist-mobile
             sdk: 35
             tools: 35.0.0
-          - app: clinic
-            sdk: 36
-            tools: 36.0.0
     steps:
       - uses: actions/checkout@v5
         with:
@@ -47,7 +49,7 @@ jobs:
           EXPO_OFFLINE: '1'
         run: |
           npm ci --no-audit --no-fund
-          node --test tests/android-privacy.test.js
+          node --test tests/android-privacy.test.js tests/native-codegen.test.js
           ./node_modules/.bin/expo prebuild --platform android --no-install
       - name: Audit sources and generate both merged manifests
         env:

@@ -63,6 +63,9 @@
       "postcss": "8.5.35",
       "glob": "15.0.21"
     },
+    "@react-native/codegen@0.81.5": {
+      "glob": "7.2.3"
+    },
     "@expo/config": {
       "glob": "15.0.21"
     },
