@@ -1,0 +1,78 @@
+name: Android native privacy manifests
+# Manual, source/merged manifests only. No package signing, upload, publish or deploy.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  manifests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: patient-mobile
+            sdk: 36
+            tools: 36.0.0
+          - app: therapist-mobile
+            sdk: 35
+            tools: 35.0.0
+          - app: clinic
+            sdk: 36
+            tools: 36.0.0
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install Android SDK used by this app
+        env:
+          SDK: ${{ matrix.sdk }}
+          BUILD_TOOLS: ${{ matrix.tools }}
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-$SDK" "build-tools;$BUILD_TOOLS" >/dev/null'
+      - name: Generate the independent clinic Android project from pinned dependencies
+        if: matrix.app == 'clinic'
+        working-directory: apps/clinic
+        env:
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+          EXPO_OFFLINE: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          node --test tests/android-privacy.test.js
+          ./node_modules/.bin/expo prebuild --platform android --no-install
+      - name: Audit sources and generate both merged manifests
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts -p test_check_android_privacy.py
+          python3 scripts/check-android-privacy.py "$APP" release "apps/$APP/android/app/src/main/AndroidManifest.xml" --source
+          cd "apps/$APP/android"
+          ./gradlew --no-daemon --max-workers=2 :app:processDebugManifest :app:processReleaseManifest
+      - name: Validate merged release and debug privacy boundaries
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          set -euo pipefail
+          for variant in debug release; do
+            mapfile -t files < <(find "apps/$APP/android/app/build/intermediates/merged_manifests/$variant" -type f -name AndroidManifest.xml)
+            if [ "${#files[@]}" != 1 ]; then
+              echo "Expected exactly one merged $variant manifest; found ${#files[@]}" >&2
+              exit 1
+            fi
+            extra=()
+            if [ "$variant" = debug ] && [ "$APP" != clinic ]; then
+              extra=(--network-config "apps/$APP/android/app/src/debug/res/xml/arama_fixture_network.xml")
+            fi
+            python3 scripts/check-android-privacy.py "$APP" "$variant" "${files[0]}" "${extra[@]}"
+          done
+          # No APK or report containing device identifiers is created/uploaded here.

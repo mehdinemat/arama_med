@@ -7,11 +7,17 @@
     "backgroundColor": "#f5f8f6",
     "android": {
       "package": "com.arama.clinic",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "softwareKeyboardLayoutMode": "resize",
       "edgeToEdgeEnabled": true
     },
     "ios": { "bundleIdentifier": "com.arama.clinic", "supportsTablet": true },
-    "plugins": ["expo-font", "expo-secure-store"],
+    "plugins": ["expo-font", "expo-secure-store", "./scripts/with-android-release-privacy.cjs"],
     "web": { "bundler": "metro" }
   }
 }
