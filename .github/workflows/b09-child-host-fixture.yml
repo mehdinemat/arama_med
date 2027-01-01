@@ -1,0 +1,39 @@
+name: B09 synthetic actual host
+on:
+  push:
+    paths:
+      - 'docs/backend/fixtures/b09-01/actual-host/**'
+      - '.github/workflows/b09-child-host-fixture.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mehdinemat/arama_game
+          ref: cffcd181aa6c38c4eb1d105708b971b8e32fd8b3
+          path: pinned-game-fixture
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install jsonschema==4.26.0 playwright==1.62.0
+      - run: |
+          python docs/backend/fixtures/b09-01/check_child_artifact.py pinned-game-fixture --evidence docs/backend/evidence/B09-01B-synthetic-browser-envelopes.json
+          node docs/backend/fixtures/b09-01/actual-host/test_session.mjs pinned-game-fixture
+          command -v google-chrome
+          python docs/backend/fixtures/b09-01/actual-host/test_browser.py pinned-game-fixture --evidence /tmp/arama-host-evidence.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-host-evidence
+          path: /tmp/arama-host-evidence.json

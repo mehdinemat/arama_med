@@ -103,3 +103,5 @@
 **B08-06c G02/G03/G05:** [privacy و review evidence](B08-06c-G02-G03-G05-REVIEW-EVIDENCE.md)؛ deny backup/cleartext release صریح؛ بدون تغییر ACL/route/مدل، مستقل review/device باز.
 
 **B09-01B شروع:** [سه خروجی synthetic](B09-01B-CHILD-FIXTURE.md)؛ هیچ GAT واقعی بسته نشده. DEV-01…08 و native acceptance در B09-08؛ contract/review پیش از B09-02.
+
+**B09-01B ادامه:** [synthetic host](B09-01B-ACTUAL-HOST.md) میزبان وب با ۴۶ unit/replay و CI جدا؛ صرفاً شاهد fixture، نه GAT واقعی یا RLS.

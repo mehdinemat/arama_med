@@ -48,3 +48,5 @@
 [B08-06b گیت امنیت و staging](B08-06b-SECURITY-STAGING-GATE.md): بخش محلی synthetic، ماتریس P/G/T/R/M/F/O، ممیزی effective ACL، بار ترکیبی و restore؛ workflow دستی و چک‌لیست گیت‌ها. B08-06c پیشنهادی برای بستن device/CI و blockerهای P0؛ PSP واقعی معوق.
 
 [B09-01B — سه child fixture و تصمیم دستگاه](B09-01B-CHILD-FIXTURE.md): وضعیت جاری؛ خروج 01B باز.
+
+[B09-01B — میزبان وب واقعی synthetic](B09-01B-ACTUAL-HOST.md): validation/pin/CI و گیت‌های باقی‌مانده.

@@ -1,0 +1,30 @@
+{
+  "status": "synthetic-only-unreviewed",
+  "bridgeVersion": "1.0-draft",
+  "runnerVersion": "0.1.0-fixture",
+  "parentOrigin": "http://127.0.0.1:39101",
+  "entries": [
+    {
+      "gameId": "garden",
+      "gameVersion": "1.1.0",
+      "artifact": "child-fixture-garden.html",
+      "artifactSha256": "802251703c43fdcea22c07f8f117b0d4597ecc0254addd83a8cbe0fbe75f9df6",
+      "bytes": 178852
+    },
+    {
+      "gameId": "trail",
+      "gameVersion": "1.1.0",
+      "artifact": "child-fixture-trail.html",
+      "artifactSha256": "5cf7190817d2237112d242874e00d0721bb62716f713e8a7114d5e5d1e55e187",
+      "bytes": 179455
+    },
+    {
+      "gameId": "lights",
+      "gameVersion": "1.1.0",
+      "artifact": "child-fixture-lights.html",
+      "artifactSha256": "9d4ac24c4cec6741955d76aeb12234fd8b32ec22827d63432b9398c45632159c",
+      "bytes": 178869
+    }
+  ],
+  "sourceCommit": "cffcd181aa6c38c4eb1d105708b971b8e32fd8b3"
+}
