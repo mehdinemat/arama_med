@@ -1,0 +1,496 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "bridgeVersion": {
+          "const": "1.0-draft"
+        },
+        "kind": {
+          "const": "ready"
+        },
+        "messageId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sessionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "gameId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,39}$"
+            },
+            "gameVersion": {
+              "type": "string",
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+            },
+            "artifactSha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "gameId",
+            "gameVersion",
+            "artifactSha256"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "bridgeVersion",
+        "kind",
+        "messageId",
+        "sessionId",
+        "nonce",
+        "sequence",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "bridgeVersion": {
+          "const": "1.0-draft"
+        },
+        "kind": {
+          "const": "initAccepted"
+        },
+        "messageId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sessionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "configSha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "configSha256"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "bridgeVersion",
+        "kind",
+        "messageId",
+        "sessionId",
+        "nonce",
+        "sequence",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "bridgeVersion": {
+          "const": "1.0-draft"
+        },
+        "kind": {
+          "const": "event"
+        },
+        "messageId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sessionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "enum": [
+                "sessionStarted",
+                "sessionPaused",
+                "sessionResumed",
+                "trialCompleted",
+                "levelCompleted",
+                "sessionCompleted",
+                "sessionAbandoned",
+                "exitRequested",
+                "gameError"
+              ]
+            },
+            "activeMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 900000
+            }
+          },
+          "required": [
+            "name",
+            "activeMs"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "bridgeVersion",
+        "kind",
+        "messageId",
+        "sessionId",
+        "nonce",
+        "sequence",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "bridgeVersion": {
+          "const": "1.0-draft"
+        },
+        "kind": {
+          "const": "deliver"
+        },
+        "messageId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sessionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "reportSha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "report": {
+              "$ref": "#/$defs/normalizedReport"
+            }
+          },
+          "required": [
+            "reportSha256",
+            "report"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "bridgeVersion",
+        "kind",
+        "messageId",
+        "sessionId",
+        "nonce",
+        "sequence",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "bridgeVersion": {
+          "const": "1.0-draft"
+        },
+        "kind": {
+          "const": "checkpoint"
+        },
+        "messageId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sessionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "checkpointSha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "checkpoint": {
+              "$ref": "#/$defs/normalizedReport"
+            }
+          },
+          "required": [
+            "checkpointSha256",
+            "checkpoint"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "bridgeVersion",
+        "kind",
+        "messageId",
+        "sessionId",
+        "nonce",
+        "sequence",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "$comment": "Design-only shape fixture. Deliver and checkpoint use minimal DTO; cross-field role/host/source/sequence/digest checks and raw policy are separate. NOT usable as a runtime validator.",
+  "$defs": {
+    "normalizedReport": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0-draft"
+        },
+        "sessionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "gameId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,39}$"
+        },
+        "gameVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "artifactSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "assignmentRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "effectiveSettingsSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "activeMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 900000
+        },
+        "pausedMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "reason": {
+          "enum": [
+            "limit",
+            "timeout",
+            "exit",
+            "interrupted"
+          ]
+        },
+        "trials": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "startMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 900000
+              },
+              "endMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 900000
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "error",
+                  "none"
+                ]
+              },
+              "level": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
+              },
+              "configSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "rtMs": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 900000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "hints": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "retry": {
+                "type": "boolean"
+              },
+              "metrics": {
+                "type": "object",
+                "maxProperties": 32,
+                "propertyNames": {
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                },
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 900000000
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 900000
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "index",
+              "startMs",
+              "endMs",
+              "status",
+              "level",
+              "configSha256",
+              "rtMs",
+              "hints",
+              "retry",
+              "metrics"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "comparisonContext": {
+          "type": "object",
+          "properties": {
+            "viewportCssPx": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 16384
+              }
+            },
+            "inputKind": {
+              "enum": [
+                "touch",
+                "mouse",
+                "pen",
+                "mixed",
+                "unknown"
+              ]
+            }
+          },
+          "required": [
+            "viewportCssPx",
+            "inputKind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "sessionId",
+        "gameId",
+        "gameVersion",
+        "artifactSha256",
+        "assignmentRevision",
+        "effectiveSettingsSha256",
+        "activeMs",
+        "pausedMs",
+        "reason",
+        "trials",
+        "comparisonContext"
+      ],
+      "additionalProperties": false,
+      "$comment": "Synthetic minimal envelope only. Cross-field checks, grant, role, origin, per-version metric validation and canonical digest required; no clinical assessment or runtime authorization."
+    }
+  }
+}

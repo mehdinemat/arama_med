@@ -1,0 +1,68 @@
+{
+  "bridgeVersion": "1.0-draft",
+  "kind": "init",
+  "messageId": "init-fixture",
+  "sessionId": "session-fixture",
+  "nonce": "nonce-fixture",
+  "sequence": 2,
+  "payload": {
+    "config": {
+      "patientId": "subject-fixture",
+      "therapistId": "author-fixture",
+      "assignmentId": "assignment-fixture",
+      "sessionId": "session-fixture",
+      "gameId": "garden",
+      "difficultyConfig": {
+        "level": 1,
+        "stimuli": 3,
+        "target": 1,
+        "speed": 1,
+        "complexity": 1,
+        "hints": true,
+        "sound": false,
+        "repetitions": 3,
+        "success": 80,
+        "adaptive": false,
+        "autoAdvance": false
+      },
+      "sessionDuration": 120,
+      "allowedLevels": [
+        1
+      ],
+      "maxAttempts": 12,
+      "language": "fa",
+      "accessibilitySettings": {
+        "reducedMotion": false
+      }
+    },
+    "runnerRules": {
+      "stages": 0,
+      "minSeconds": 0,
+      "minimum": 1,
+      "pass": 70,
+      "response": 0,
+      "breaks": 0,
+      "breakSec": 10,
+      "down": 50,
+      "overrides": {},
+      "appearance": {
+        "volume": 40,
+        "music": false,
+        "voice": false,
+        "visual": true,
+        "feedback": "full",
+        "hand": "right",
+        "sensitivity": 1,
+        "tolerance": 1,
+        "showMs": 0,
+        "theme": "default",
+        "size": 1,
+        "distractions": 1,
+        "rewards": true,
+        "choice": true,
+        "canPause": true
+      }
+    },
+    "configSha256": "1111111111111111111111111111111111111111111111111111111111111111"
+  }
+}

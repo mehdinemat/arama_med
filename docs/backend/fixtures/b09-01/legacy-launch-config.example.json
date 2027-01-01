@@ -1,0 +1,29 @@
+{
+  "patientId": "subject-fixture",
+  "therapistId": "author-fixture",
+  "assignmentId": "assignment-fixture",
+  "sessionId": "session-fixture",
+  "gameId": "garden",
+  "difficultyConfig": {
+    "level": 1,
+    "stimuli": 3,
+    "target": 1,
+    "speed": 1,
+    "complexity": 1,
+    "hints": true,
+    "sound": false,
+    "repetitions": 3,
+    "success": 80,
+    "adaptive": false,
+    "autoAdvance": false
+  },
+  "sessionDuration": 120,
+  "allowedLevels": [
+    1
+  ],
+  "maxAttempts": 12,
+  "language": "fa",
+  "accessibilitySettings": {
+    "reducedMotion": false
+  }
+}

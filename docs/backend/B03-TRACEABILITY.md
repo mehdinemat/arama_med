@@ -91,3 +91,6 @@
 **G05-R:** [شواهد اصلاح وابستگی](B08-06c-G05-R-DEPENDENCY-REMEDIATION.md)؛ ۵/۵ workspace، ۱۷/۱۷ کلینیک، ۸۲/۸۲ backend و ۱۷۷/۱۷۷ wire. صفر match از advisoryهای قبلی در recheck آفلاین، سپس اسکن تازه واقعی npm (تایید مالک) صفر match و exit=0؛ نه بازبینی مستقل یا SBOM native. AT/device/CI/production مستقل طبق گیت‌ها.
 
 **B08-06c شواهد محلی نهایی:** [ماتریس جاری](B08-06c-LOCAL-FINAL-GATES.md)؛ ۸۲/۸۲ و ۱۷۷/۱۷۷، ۳۴۸۰ درخواست paced هفت نقش، restore/WAL، source SBOM ۱۰۷۰ و چهار APK تاریخی؛ G02…07 باز. این شواهد پذیرش production، device یا B09 نیستند.
+
+
+**B09-01A:** [معماری/ماتریس TH-01…08 و evidence](B09-01-DESIGN-CONTRACT-RELEASE.md)؛ ردیابی GAT-01…10 همچنان در رودمپ مصوب؛ ۹/۹ fixture design و ۵/۵ demo reproducible، نه GAT واقعی، ACL، bridge یا release acceptance. candidate permissions default deny و B09-01B باز.

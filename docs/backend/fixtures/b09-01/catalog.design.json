@@ -1,0 +1,1057 @@
+{
+  "designStatus": "not-runtime-not-approved",
+  "sourceCommit": "00e5b727c41281250b43df8a6c4f700d5e258b74",
+  "manifestVersion": "draft-1",
+  "commonSettings": {
+    "level": {
+      "label": {
+        "fa": "سطح",
+        "en": "Level"
+      },
+      "schema": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "default": 1,
+      "owner": "therapist",
+      "control": "number"
+    },
+    "stimuli": {
+      "label": {
+        "fa": "تعداد محرک پایه",
+        "en": "Base items"
+      },
+      "schema": {
+        "type": "integer",
+        "minimum": 2,
+        "maximum": 5
+      },
+      "default": 3,
+      "owner": "therapist",
+      "control": "number"
+    },
+    "target": {
+      "label": {
+        "fa": "ضریب اندازه",
+        "en": "Size factor"
+      },
+      "schema": {
+        "type": "number",
+        "minimum": 0.8,
+        "maximum": 1.15
+      },
+      "default": 1,
+      "owner": "therapist",
+      "control": "number"
+    },
+    "speed": {
+      "label": {
+        "fa": "سرعت",
+        "en": "Speed"
+      },
+      "schema": {
+        "type": "number",
+        "minimum": 0.6,
+        "maximum": 1.5
+      },
+      "default": 1,
+      "owner": "therapist",
+      "control": "number"
+    },
+    "complexity": {
+      "label": {
+        "fa": "پیچیدگی",
+        "en": "Complexity"
+      },
+      "schema": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "default": 1,
+      "owner": "therapist",
+      "control": "number"
+    },
+    "hints": {
+      "label": {
+        "fa": "راهنما",
+        "en": "Hints"
+      },
+      "schema": {
+        "type": "boolean"
+      },
+      "default": true,
+      "owner": "therapist",
+      "control": "toggle"
+    },
+    "sound": {
+      "label": {
+        "fa": "صدا",
+        "en": "Sound"
+      },
+      "schema": {
+        "type": "boolean"
+      },
+      "default": false,
+      "owner": "therapist",
+      "control": "toggle"
+    },
+    "repetitions": {
+      "label": {
+        "fa": "کوشش در بلوک",
+        "en": "Trials per block"
+      },
+      "schema": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 20
+      },
+      "default": 3,
+      "owner": "therapist",
+      "control": "number"
+    },
+    "success": {
+      "label": {
+        "fa": "آستانه موفقیت بلوک",
+        "en": "Block success %"
+      },
+      "schema": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "default": 80,
+      "owner": "therapist",
+      "control": "number"
+    },
+    "adaptive": {
+      "label": {
+        "fa": "تطبیقی",
+        "en": "Adaptive"
+      },
+      "schema": {
+        "type": "boolean"
+      },
+      "default": false,
+      "owner": "therapist",
+      "control": "toggle"
+    },
+    "autoAdvance": {
+      "label": {
+        "fa": "اجازه ارتقا",
+        "en": "Allow promotion"
+      },
+      "schema": {
+        "type": "boolean"
+      },
+      "default": true,
+      "owner": "therapist",
+      "control": "toggle"
+    }
+  },
+  "commonAppearanceCandidate": {
+    "type": "object",
+    "properties": {
+      "volume": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "music": {
+        "const": false
+      },
+      "voice": {
+        "const": false
+      },
+      "visual": {
+        "type": "boolean"
+      },
+      "feedback": {
+        "enum": [
+          "full",
+          "gentle",
+          "quiet"
+        ]
+      },
+      "hand": {
+        "enum": [
+          "left",
+          "right"
+        ]
+      },
+      "sensitivity": {
+        "type": "number",
+        "minimum": 0.8,
+        "maximum": 1.2
+      },
+      "tolerance": {
+        "type": "number",
+        "minimum": 0.8,
+        "maximum": 1.2
+      },
+      "showMs": {
+        "oneOf": [
+          {
+            "const": 0
+          },
+          {
+            "type": "integer",
+            "minimum": 550,
+            "maximum": 5000
+          }
+        ]
+      },
+      "theme": {
+        "enum": [
+          "default",
+          "soft",
+          "warm"
+        ]
+      },
+      "size": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 1.3
+      },
+      "distractions": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+      },
+      "rewards": {
+        "type": "boolean"
+      },
+      "choice": {
+        "type": "boolean"
+      },
+      "canPause": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "volume",
+      "music",
+      "voice",
+      "visual",
+      "feedback",
+      "hand",
+      "sensitivity",
+      "tolerance",
+      "showMs",
+      "theme",
+      "size",
+      "distractions",
+      "rewards",
+      "choice",
+      "canPause"
+    ],
+    "additionalProperties": false
+  },
+  "entries": [
+    {
+      "gameId": "garden",
+      "gameVersion": "1.1.0",
+      "historicalSampleVersion": "1.0.0",
+      "definitionVersion": "draft-1",
+      "status": "candidate",
+      "childArtifact": null,
+      "label": {
+        "fa": "باغ رنگارنگ",
+        "en": "Colorful Garden"
+      },
+      "skills": [
+        "eye-hand-coordination",
+        "visual-discrimination"
+      ],
+      "clinicalReview": "pending",
+      "limitations": "اندازه صفحه، شکل و رنگ بر نتیجه اثر دارند.",
+      "settingsRef": "commonSettings",
+      "metrics": {
+        "selected": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "انتخاب درست",
+            "en": "Selected target"
+          },
+          "unit": "none",
+          "aggregation": "fraction",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "selectionMs": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 900000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "زمان انتخاب",
+            "en": "Selection time"
+          },
+          "unit": "ms",
+          "aggregation": "mean",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "dragMs": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 900000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "زمان کشیدن",
+            "en": "Drag time"
+          },
+          "unit": "ms",
+          "aggregation": "mean",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "length": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 900000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "طول نمونه‌برداری مسیر",
+            "en": "Sampled path length"
+          },
+          "unit": "canvas-unit",
+          "aggregation": "mean",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "meanDeviation": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 900000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "میانگین انحراف",
+            "en": "Mean deviation"
+          },
+          "unit": "canvas-unit",
+          "aggregation": "mean",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "dropError": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 900000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "خطای مرکز رهاسازی",
+            "en": "Drop center error"
+          },
+          "unit": "canvas-unit",
+          "aggregation": "mean",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "placementPct": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "دقت جای‌گذاری",
+            "en": "Placement accuracy"
+          },
+          "unit": "percent",
+          "aggregation": "mean",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "outside": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "خارج از سبدها",
+            "en": "Outside any basket"
+          },
+          "unit": "none",
+          "aggregation": "fraction",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "wrongBasket": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "سبد اشتباه",
+            "en": "Wrong basket"
+          },
+          "unit": "none",
+          "aggregation": "fraction",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "cancelled": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "لغو حرکت",
+            "en": "Cancelled drag"
+          },
+          "unit": "none",
+          "aggregation": "fraction",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        }
+      },
+      "upstreamDemoArtifactSha256": "44a104b3c6a4ad341a9683231c5e5251c1b3e511adc2f5c0c8ba9ecc14bc18bb"
+    },
+    {
+      "gameId": "trail",
+      "gameVersion": "1.1.0",
+      "historicalSampleVersion": "1.0.0",
+      "definitionVersion": "draft-1",
+      "status": "candidate",
+      "childArtifact": null,
+      "label": {
+        "fa": "مسیر جادویی",
+        "en": "Magic Trail"
+      },
+      "skills": [
+        "motor-planning",
+        "motor-control"
+      ],
+      "clinicalReview": "pending",
+      "limitations": "نرخ نمونه‌برداری و عرض مسیر بر خطا و سرعت اثر دارند.",
+      "settingsRef": "commonSettings",
+      "metrics": {
+        "durationMs": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 900000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "مدت کوشش",
+            "en": "Trial duration"
+          },
+          "unit": "ms",
+          "aggregation": "mean",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "exits": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "خروج از مسیر",
+            "en": "Path exits"
+          },
+          "unit": "count",
+          "aggregation": "sum",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "outMs": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 900000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "زمان خارج مسیر",
+            "en": "Outside time"
+          },
+          "unit": "ms",
+          "aggregation": "mean",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "meanDev": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 900000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "میانگین انحراف",
+            "en": "Mean deviation"
+          },
+          "unit": "canvas-unit",
+          "aggregation": "mean",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "maxDev": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 900000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "بیشترین انحراف",
+            "en": "Maximum deviation"
+          },
+          "unit": "canvas-unit",
+          "aggregation": "max",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "insidePct": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "درصد طول نمونه داخل مسیر",
+            "en": "Sampled inside length %"
+          },
+          "unit": "percent",
+          "aggregation": "mean",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "length": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 900000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "طول نمونه مسیر",
+            "en": "Sampled path length"
+          },
+          "unit": "canvas-unit",
+          "aggregation": "mean",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "speed": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 900000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "سرعت تماس",
+            "en": "Contact speed"
+          },
+          "unit": "canvas-unit/s",
+          "aggregation": "mean",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "speedSD": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 900000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "انحراف معیار سرعت قطعات",
+            "en": "Segment speed sample SD"
+          },
+          "unit": "canvas-unit/s",
+          "aggregation": "mean",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "stops": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "توقف تخمینی",
+            "en": "Estimated stops"
+          },
+          "unit": "count",
+          "aggregation": "sum",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "lifts": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "برداشتن انگشت",
+            "en": "Lifts"
+          },
+          "unit": "count",
+          "aggregation": "sum",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "progressPct": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "پیشروی ثبت‌شده",
+            "en": "Credited progress"
+          },
+          "unit": "percent",
+          "aggregation": "mean",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "missedStarts": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "شروع ناموفق",
+            "en": "Missed starts"
+          },
+          "unit": "count",
+          "aggregation": "sum",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        }
+      },
+      "upstreamDemoArtifactSha256": "a6b5b2e16bb7c313e510c4ae0e630571128714eb7946fa8a6142b5c580b9436f"
+    },
+    {
+      "gameId": "lights",
+      "gameVersion": "1.1.0",
+      "historicalSampleVersion": "1.0.0",
+      "definitionVersion": "draft-1",
+      "status": "candidate",
+      "childArtifact": null,
+      "label": {
+        "fa": "جزیره نورهای جادویی",
+        "en": "Magic Lights Island"
+      },
+      "skills": [
+        "visual-memory",
+        "attention",
+        "sequencing"
+      ],
+      "clinicalReview": "pending",
+      "limitations": "پاسخ غایب به معنای تشخیص فراموشی نیست.",
+      "settingsRef": "commonSettings",
+      "metrics": {
+        "length": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "طول توالی",
+            "en": "Sequence length"
+          },
+          "unit": "count",
+          "aggregation": "max",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "correct": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "تطابق جایگاه",
+            "en": "Exact positional matches"
+          },
+          "unit": "count",
+          "aggregation": "sum",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "wrongOrder": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "ترتیب اشتباه",
+            "en": "Out of order"
+          },
+          "unit": "count",
+          "aggregation": "sum",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "wrongChoice": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "انتخاب اشتباه",
+            "en": "Wrong choice"
+          },
+          "unit": "count",
+          "aggregation": "sum",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "missing": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "مجموعه باقی‌مانده",
+            "en": "Residual multiset"
+          },
+          "unit": "index",
+          "aggregation": "none",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "unanswered": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "جایگاه بی‌پاسخ",
+            "en": "Unanswered slots"
+          },
+          "unit": "count",
+          "aggregation": "sum",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "responseMs": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 900000
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "فاصله پاسخ‌ها",
+            "en": "Response intervals"
+          },
+          "unit": "ms",
+          "aggregation": "none",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        },
+        "early": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "fa": "لمس زودهنگام",
+            "en": "Early taps"
+          },
+          "unit": "count",
+          "aggregation": "sum",
+          "visibility": "clinician",
+          "missing": "null-or-absent",
+          "interpretationVersion": "draft-1"
+        }
+      },
+      "upstreamDemoArtifactSha256": "53ccac1c326a33a0e0dd94d3af8e950c831ea9fdc18c81734c57f33f8516cd38"
+    }
+  ],
+  "notes": "Clinical review and actual child-only artifact mandatory. Appearance is a candidate subset (music and voice disabled until local-only safety verification). Metrics are descriptive; aggregate rules are proposals.",
+  "commonMetricExtensions": {
+    "responseExpired": {
+      "schema": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "label": {
+        "fa": "انقضای مهلت پاسخ",
+        "en": "Response window expired"
+      },
+      "unit": "none",
+      "aggregation": "fraction",
+      "visibility": "clinician",
+      "missing": "null-or-absent",
+      "interpretationVersion": "draft-1"
+    }
+  }
+}

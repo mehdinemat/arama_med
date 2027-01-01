@@ -1,0 +1,13 @@
+{
+  "bridgeVersion": "1.0-draft",
+  "kind": "ready",
+  "messageId": "message-fixture",
+  "sessionId": "session-fixture",
+  "nonce": "nonce-fixture",
+  "sequence": 1,
+  "payload": {
+    "gameId": "garden",
+    "gameVersion": "1.1.0",
+    "artifactSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

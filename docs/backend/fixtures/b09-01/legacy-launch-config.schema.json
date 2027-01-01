@@ -1,0 +1,145 @@
+{
+  "type": "object",
+  "properties": {
+    "patientId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,80}$"
+    },
+    "therapistId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,80}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,80}$"
+    },
+    "sessionId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,80}$"
+    },
+    "gameId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+    },
+    "difficultyConfig": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "stimuli": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 5
+        },
+        "target": {
+          "type": "number",
+          "minimum": 0.8,
+          "maximum": 1.15
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0.6,
+          "maximum": 1.5
+        },
+        "complexity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "hints": {
+          "type": "boolean"
+        },
+        "sound": {
+          "type": "boolean"
+        },
+        "repetitions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "success": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "adaptive": {
+          "type": "boolean"
+        },
+        "autoAdvance": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "level",
+        "stimuli",
+        "target",
+        "speed",
+        "complexity",
+        "hints",
+        "sound",
+        "repetitions",
+        "success",
+        "adaptive",
+        "autoAdvance"
+      ],
+      "additionalProperties": false
+    },
+    "sessionDuration": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 900
+    },
+    "allowedLevels": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      }
+    },
+    "maxAttempts": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "language": {
+      "enum": [
+        "fa",
+        "en"
+      ]
+    },
+    "accessibilitySettings": {
+      "type": "object",
+      "properties": {
+        "reducedMotion": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "reducedMotion"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "patientId",
+    "therapistId",
+    "assignmentId",
+    "sessionId",
+    "gameId",
+    "difficultyConfig",
+    "sessionDuration",
+    "allowedLevels",
+    "maxAttempts",
+    "language",
+    "accessibilitySettings"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

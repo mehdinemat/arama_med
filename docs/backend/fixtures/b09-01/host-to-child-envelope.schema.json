@@ -1,0 +1,662 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "bridgeVersion": {
+          "const": "1.0-draft"
+        },
+        "kind": {
+          "const": "bootstrap"
+        },
+        "messageId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sessionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "expectedGameId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,39}$"
+            },
+            "expectedArtifactSha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "expectedGameId",
+            "expectedArtifactSha256"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "bridgeVersion",
+        "kind",
+        "messageId",
+        "sessionId",
+        "nonce",
+        "sequence",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "bridgeVersion": {
+          "const": "1.0-draft"
+        },
+        "kind": {
+          "const": "init"
+        },
+        "messageId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sessionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "config": {
+              "$ref": "#/$defs/config"
+            },
+            "runnerRules": {
+              "$ref": "#/$defs/runnerRules"
+            },
+            "configSha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "config",
+            "runnerRules",
+            "configSha256"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "bridgeVersion",
+        "kind",
+        "messageId",
+        "sessionId",
+        "nonce",
+        "sequence",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "bridgeVersion": {
+          "const": "1.0-draft"
+        },
+        "kind": {
+          "const": "command"
+        },
+        "messageId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sessionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "enum": [
+                "start",
+                "pause",
+                "resume",
+                "exit",
+                "revoke",
+                "expire"
+              ]
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "bridgeVersion",
+        "kind",
+        "messageId",
+        "sessionId",
+        "nonce",
+        "sequence",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "bridgeVersion": {
+          "const": "1.0-draft"
+        },
+        "kind": {
+          "const": "deliveryResult"
+        },
+        "messageId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sessionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "replyTo": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,80}$"
+            },
+            "result": {
+              "enum": [
+                "accepted",
+                "pending",
+                "rejected",
+                "quarantined"
+              ]
+            },
+            "ack": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "replyTo",
+            "result",
+            "ack"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "result": {
+                    "const": "accepted"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "ack": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,80}$"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "ack": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "bridgeVersion",
+        "kind",
+        "messageId",
+        "sessionId",
+        "nonce",
+        "sequence",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "config": {
+      "type": "object",
+      "properties": {
+        "patientId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "therapistId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "assignmentId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "sessionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+        },
+        "gameId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,39}$"
+        },
+        "difficultyConfig": {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "stimuli": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 5
+            },
+            "target": {
+              "type": "number",
+              "minimum": 0.8,
+              "maximum": 1.15
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.6,
+              "maximum": 1.5
+            },
+            "complexity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "hints": {
+              "type": "boolean"
+            },
+            "sound": {
+              "type": "boolean"
+            },
+            "repetitions": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "success": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "adaptive": {
+              "type": "boolean"
+            },
+            "autoAdvance": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "level",
+            "stimuli",
+            "target",
+            "speed",
+            "complexity",
+            "hints",
+            "sound",
+            "repetitions",
+            "success",
+            "adaptive",
+            "autoAdvance"
+          ],
+          "additionalProperties": false
+        },
+        "sessionDuration": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 900
+        },
+        "allowedLevels": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          }
+        },
+        "maxAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "language": {
+          "enum": [
+            "fa",
+            "en"
+          ]
+        },
+        "accessibilitySettings": {
+          "type": "object",
+          "properties": {
+            "reducedMotion": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "reducedMotion"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "patientId",
+        "therapistId",
+        "assignmentId",
+        "sessionId",
+        "gameId",
+        "difficultyConfig",
+        "sessionDuration",
+        "allowedLevels",
+        "maxAttempts",
+        "language",
+        "accessibilitySettings"
+      ],
+      "additionalProperties": false
+    },
+    "runnerRules": {
+      "type": "object",
+      "properties": {
+        "stages": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "minSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 900
+        },
+        "minimum": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "pass": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "response": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 900
+        },
+        "breaks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "breakSec": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        },
+        "down": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "overrides": {
+          "type": "object",
+          "properties": {
+            "1": {
+              "type": "object",
+              "properties": {
+                "speed": {
+                  "type": "number",
+                  "minimum": 0.6,
+                  "maximum": 1.5
+                },
+                "target": {
+                  "type": "number",
+                  "minimum": 0.8,
+                  "maximum": 1.15
+                },
+                "complexity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "stimuli": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 5
+                }
+              },
+              "additionalProperties": false
+            },
+            "2": {
+              "type": "object",
+              "properties": {
+                "speed": {
+                  "type": "number",
+                  "minimum": 0.6,
+                  "maximum": 1.5
+                },
+                "target": {
+                  "type": "number",
+                  "minimum": 0.8,
+                  "maximum": 1.15
+                },
+                "complexity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "stimuli": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 5
+                }
+              },
+              "additionalProperties": false
+            },
+            "3": {
+              "type": "object",
+              "properties": {
+                "speed": {
+                  "type": "number",
+                  "minimum": 0.6,
+                  "maximum": 1.5
+                },
+                "target": {
+                  "type": "number",
+                  "minimum": 0.8,
+                  "maximum": 1.15
+                },
+                "complexity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "stimuli": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 5
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "appearance": {
+          "type": "object",
+          "properties": {
+            "volume": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "music": {
+              "const": false
+            },
+            "voice": {
+              "const": false
+            },
+            "visual": {
+              "type": "boolean"
+            },
+            "feedback": {
+              "enum": [
+                "full",
+                "gentle",
+                "quiet"
+              ]
+            },
+            "hand": {
+              "enum": [
+                "left",
+                "right"
+              ]
+            },
+            "sensitivity": {
+              "type": "number",
+              "minimum": 0.8,
+              "maximum": 1.2
+            },
+            "tolerance": {
+              "type": "number",
+              "minimum": 0.8,
+              "maximum": 1.2
+            },
+            "showMs": {
+              "oneOf": [
+                {
+                  "const": 0
+                },
+                {
+                  "type": "integer",
+                  "minimum": 550,
+                  "maximum": 5000
+                }
+              ]
+            },
+            "theme": {
+              "enum": [
+                "default",
+                "soft",
+                "warm"
+              ]
+            },
+            "size": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 1.3
+            },
+            "distractions": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "rewards": {
+              "type": "boolean"
+            },
+            "choice": {
+              "type": "boolean"
+            },
+            "canPause": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "volume",
+            "music",
+            "voice",
+            "visual",
+            "feedback",
+            "hand",
+            "sensitivity",
+            "tolerance",
+            "showMs",
+            "theme",
+            "size",
+            "distractions",
+            "rewards",
+            "choice",
+            "canPause"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "stages",
+        "minSeconds",
+        "minimum",
+        "pass",
+        "response",
+        "breaks",
+        "breakSec",
+        "down",
+        "overrides",
+        "appearance"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$comment": "Design only; no credentials, user identifiers, URLs or arbitrary commands. Host checks message correlation, digest, grant and lifecycle. ACK accepted only from durable server response."
+}

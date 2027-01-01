@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "1.0-draft",
+  "sessionId": "session-fixture",
+  "gameId": "garden",
+  "gameVersion": "1.1.0",
+  "artifactSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "assignmentRevision": 1,
+  "effectiveSettingsSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "activeMs": 4000,
+  "pausedMs": 0,
+  "reason": "interrupted",
+  "trials": [
+    {
+      "index": 1,
+      "startMs": 0,
+      "endMs": 1000,
+      "status": "ok",
+      "level": 1,
+      "configSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "rtMs": 100,
+      "hints": 0,
+      "retry": false,
+      "metrics": {
+        "selected": true,
+        "placementPct": 90
+      }
+    },
+    {
+      "index": 2,
+      "startMs": 1200,
+      "endMs": 2500,
+      "status": "error",
+      "level": 1,
+      "configSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "rtMs": 200,
+      "hints": 0,
+      "retry": false,
+      "metrics": {
+        "selected": false,
+        "selectionMs": 200
+      }
+    },
+    {
+      "index": 3,
+      "startMs": 3000,
+      "endMs": 4000,
+      "status": "none",
+      "level": 1,
+      "configSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "rtMs": 300,
+      "hints": 0,
+      "retry": true,
+      "metrics": {}
+    }
+  ],
+  "comparisonContext": {
+    "viewportCssPx": [
+      360,
+      450
+    ],
+    "inputKind": "touch"
+  }
+}
