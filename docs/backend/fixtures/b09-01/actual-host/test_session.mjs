@@ -68,10 +68,12 @@ await deny('wrong metric type with recomputed digest',D,D,m=>m.payload.report.tr
 await deny('invalid percent with recomputed digest',D,D,m=>m.payload.report.trials[0].metrics.placementPct=101,{rehash:true});
 await deny('raw touch data rejected',D,D,m=>m.payload.report.trials[0].raw=[1,2],{rehash:true});
 await deny('impossible RT',D,D,m=>m.payload.report.trials[0].rtMs=900000,{rehash:true});
+await deny('completed checkpoint trial modified despite valid digest',D,D,m=>m.payload.report.trials[0].metrics.selectionMs+=1,{rehash:true});
+await deny('checkpoint attempt count regresses',D,D,m=>m.payload.report.trials=[],{rehash:true});
 await deny('unexpected terminal reason',D,D,m=>m.payload.report.reason='limit',{rehash:true});
 await deny('time moves backward',D,D,m=>m.payload.report.activeMs=0,{rehash:true});
 {
-  const s=await prep(D+1);s.simulateFixtureCommit();let m=structuredClone(events[D+1]);m.payload.report.trials[0].metrics.selectionMs+=1;m.payload.reportSha256=await digest(m.payload.report);
+  const s=await prep(D+1);s.simulateFixtureCommit();let m=structuredClone(events[D+1]);m.payload.report.comparisonContext.inputKind='pen';m.payload.reportSha256=await digest(m.payload.report);
   const r=await s.receive(m);check('conflicting retry quarantined without ACK',r.accepted&&r.response.payload.result==='quarantined'&&r.response.payload.ack===null&&s.state().phase==='closed'&&!s.state().stored);
 }
 {

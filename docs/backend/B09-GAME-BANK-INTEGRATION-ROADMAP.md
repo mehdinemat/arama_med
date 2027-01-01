@@ -149,4 +149,4 @@
 
 **تصمیم زمان‌بندی مالک — ۱ ژانویه ۲۰۲۷:** تنها جابه‌جایی زمان اجرای آزمون فیزیکی است، نه حذف آن. [B09-01B child fixture](B09-01B-CHILD-FIXTURE.md) مرجع جاری؛ سه خروجی actual browser CI #53154613505، ۳۸ پیام schema/hash PASS. شواهد تاریخچه بالا مربوط به زمان ثبت مستقل‌اند.
 
-**پیگیری جاری B09-01B:** [میزبان وب واقعی synthetic و state/report validator](B09-01B-ACTUAL-HOST.md)، ۴۶/۴۶ unit/replay و pin/launch schema؛ CI جدا برای actual browser. گیت‌های مستقل و B09-08 بدون تغییر.
+**پیگیری جاری B09-01B:** [میزبان وب واقعی synthetic و state/report validator](B09-01B-ACTUAL-HOST.md)، ۴۸/۴۸ unit/replay و pin/launch schema؛ CI نخست ۶/۶ actual browser PASS. گیت‌های مستقل و B09-08 بدون تغییر.

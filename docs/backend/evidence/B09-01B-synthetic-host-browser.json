@@ -1,0 +1,60 @@
+{
+  "sourceCommit": "cffcd181aa6c38c4eb1d105708b971b8e32fd8b3",
+  "status": "synthetic-only",
+  "cases": [
+    {
+      "game": "garden",
+      "mode": "exit",
+      "phase": "finished",
+      "accepted": 14,
+      "rejected": 1,
+      "transportRejected": 1,
+      "stored": true
+    },
+    {
+      "game": "trail",
+      "mode": "exit",
+      "phase": "finished",
+      "accepted": 14,
+      "rejected": 1,
+      "transportRejected": 1,
+      "stored": true
+    },
+    {
+      "game": "lights",
+      "mode": "exit",
+      "phase": "finished",
+      "accepted": 10,
+      "rejected": 1,
+      "transportRejected": 1,
+      "stored": true
+    },
+    {
+      "game": "lights",
+      "mode": "timeout",
+      "phase": "finished",
+      "accepted": 17,
+      "rejected": 1,
+      "transportRejected": 1,
+      "stored": true
+    },
+    {
+      "game": "trail",
+      "mode": "revoke",
+      "phase": "closed",
+      "accepted": 4,
+      "rejected": 1,
+      "transportRejected": 1,
+      "stored": false
+    },
+    {
+      "game": "garden",
+      "mode": "reload",
+      "phase": "closed",
+      "accepted": 4,
+      "rejected": 1,
+      "transportRejected": 4,
+      "stored": false
+    }
+  ]
+}

@@ -104,4 +104,4 @@
 
 **B09-01B شروع:** [سه خروجی synthetic](B09-01B-CHILD-FIXTURE.md)؛ هیچ GAT واقعی بسته نشده. DEV-01…08 و native acceptance در B09-08؛ contract/review پیش از B09-02.
 
-**B09-01B ادامه:** [synthetic host](B09-01B-ACTUAL-HOST.md) میزبان وب با ۴۶ unit/replay و CI جدا؛ صرفاً شاهد fixture، نه GAT واقعی یا RLS.
+**B09-01B ادامه:** [synthetic host](B09-01B-ACTUAL-HOST.md) میزبان وب با ۴۸ unit/replay و CI نخست ۶/۶ browser؛ صرفاً شاهد fixture، نه GAT واقعی یا RLS.

@@ -108,6 +108,14 @@ export class FixtureSession{
       if(r.reason==='limit')requireThat(r.trials.length===config.maxAttempts&&r.trials.every(t=>t.status!=='none'),'attempt-limit');
       if(r.reason==='timeout')requireThat(r.activeMs===config.sessionDuration*1000,'time-limit');
     }
+    requireThat(g.runnerRules.appearance.canPause||r.pausedMs===0,'pause-limit');
+    const prior=this.#checkpoint?.checkpoint;
+    if(prior){
+      requireThat(r.pausedMs>=prior.pausedMs&&r.trials.length>=prior.trials.length,'checkpoint-regression');
+      // Previously completed trials cannot change. A single trailing partial trial may evolve.
+      for(const [i,t] of prior.trials.entries())if(t.status!=='none')
+        requireThat(canonical(t)===canonical(r.trials[i]),'completed-trial-conflict');
+    }
     const cc=r.comparisonContext;
     requireThat(exact(cc,['viewportCssPx','inputKind'])&&Array.isArray(cc.viewportCssPx)&&cc.viewportCssPx.length===2&&cc.viewportCssPx.every(x=>int(x,1,16384))&&['touch','mouse','pen','mixed','unknown'].includes(cc.inputKind),'comparison');
     let end=0;
