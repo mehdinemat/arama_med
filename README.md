@@ -149,4 +149,6 @@ pnpm test
 
 [B08-06c / G05-R اصلاح وابستگی‌ها](docs/backend/B08-06c-G05-R-DEPENDENCY-REMEDIATION.md): patch و upgrade محدود؛ اسکن تازه رسمی npm: صفر advisory در ۸۸۵ نام/۱۰۷۰ جفت، در برابر ۷۱ مورد پیشین؛ رگرسیون سه اپ و PG پاس. review مستقل، SBOM/history، دستگاه و CI باز.
 
+[B08-06c شواهد محلی نهایی و گیت‌های بیرونی](docs/backend/B08-06c-LOCAL-FINAL-GATES.md): ۸۲/۸۲ و ۱۷۷/۱۷۷، ۳۴۸۰ درخواست paced، restore/WAL، source SBOM با ۱۰۷۰ component و ۴ APK تاریخی static/signature. G02…07 هنوز باز؛ انتشار تأیید نشده و شروع implementation B09 منوط به گیت و تایید مالک است.
+
 [B09 بانک بازی‌های کاردرمانی و توانبخشی دیجیتال](docs/backend/B09-GAME-BANK-INTEGRATION-ROADMAP.md): ادغام موتور مستقل arama_game با CARE/IAM آراما، ۸ مرحله اجرایی آینده، تجویز و گزارش بیمار و درمانگر، قرارداد نسخه‌دار، امنیت و پذیرش سرتاسری؛ فقط برنامه‌ریزی، اجرای بعد از B08-06c و تایید مالک. PSP واقعی مانع توسعه synthetic نیست.

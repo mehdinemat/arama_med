@@ -2029,9 +2029,14 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
         const okPrivate=ok(await get(realPractice,privateActor))
         const rounds=Number(process.env.ARAMA_B08_SOAK_ROUNDS??12)
         assert(Number.isInteger(rounds)&&rounds>=1&&rounds<=120,'Soak rounds must be 1–120')
+        // Optional bounded pacing is only for the synthetic local fixture, not production load.
+        const paceMs=Number(process.env.ARAMA_B08_SOAK_PACE_MS??0)
+        assert(Number.isInteger(paceMs)&&paceMs>=0&&paceMs<=5000,'Soak pace must be 0–5000 ms')
         handle.telemetry.drain()
-        const times=[],start=performance.now()
+        const times=[],start=performance.now(),rssStart=process.memoryUsage().rss
+        let rssPeak=rssStart,activeElapsed=0
         for(let round=0;round<rounds;round++){
+          const roundStart=performance.now()
           // Rotate request order to avoid always associating a connection with the same role.
           await Promise.all(checks.map((_,j)=>async()=>{
             const i=(j+round)%checks.length,[label,actor,path,expected]=checks[i]
@@ -2044,8 +2049,11 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
             stale().then(r=>{assert.equal(r.status,412);times.push(r.ms)}),
             foreign().then(r=>{assert.equal(r.status,404);times.push(r.ms)}),
           ]))
+          activeElapsed+=performance.now()-roundStart
+          rssPeak=Math.max(rssPeak,process.memoryUsage().rss)
+          if(paceMs&&round+1<rounds)await new Promise(resolve=>setTimeout(resolve,paceMs))
         }
-        const elapsed=performance.now()-start,report=handle.telemetry.drain()
+        const elapsed=performance.now()-start,report=handle.telemetry.drain(),rssEnd=process.memoryUsage().rss
         assert.equal(report.shed,0);assert.equal(report.activeHandlers,0)
         assert(Object.values(report.groups).every(g=>g.serverError===0&&g.aborted===0))
         assert.deepEqual(ok(await get('/me',ownAccount)),saved.body)
@@ -2057,7 +2065,7 @@ test('B06-03 real HTTP and PostgreSQL: OTP, session lifecycle, authorization and
         assert.equal((await single('GET',clinicRec,gActor)).status,404)
         assert.equal((await single('GET',fixtures[0].base+'/checkout',patient)).status,200)
         times.sort((a,b)=>a-b)
-        t.diagnostic('26 explicit read scenarios across P/G/T/R/M/F/O; '+rounds+' rounds, '+times.length+' requests; '+(times.length*1000/elapsed).toFixed(1)+' req/s; p95 '+times[Math.ceil(times.length*.95)-1].toFixed(1)+' ms; max '+times.at(-1).toFixed(1)+' ms; zero server errors/aborts/shed; synthetic local, not SLA or long soak')
+        t.diagnostic('26 explicit read scenarios across P/G/T/R/M/F/O; '+rounds+' rounds, '+times.length+' requests; '+(elapsed/1000).toFixed(1)+'s wall, '+paceMs+'ms inter-round pace; '+(times.length*1000/elapsed).toFixed(1)+' req/s wall, '+(times.length*1000/activeElapsed).toFixed(1)+' req/s active; p95 '+times[Math.ceil(times.length*.95)-1].toFixed(1)+' ms; max '+times.at(-1).toFixed(1)+' ms; zero server errors/aborts/shed; process RSS start/end/peak '+[rssStart,rssEnd,rssPeak].map(n=>(n/1048576).toFixed(1)).join('/')+' MiB (sampled, no leak conclusion); synthetic local, not SLA or long soak')
       })
       await assert.rejects(()=>identity.query("SELECT arama.b613_recover_scoped(NULL,NULL,'{}')"),e=>e.code==='42501')
       await assert.rejects(()=>tenant.query("SELECT arama.b613_recover_self(NULL,'{}')"),e=>e.code==='42501')

@@ -82,7 +82,7 @@ try{
     execFileSync(join(dir,'node_modules/.bin/tsc'),['-p',config],{cwd:dir,env,stdio:'inherit'})
   }
   const tests=(await readdir(join(backend,'tests'))).filter(f=>f.endsWith('.test.mjs')).sort().map(f=>join(backend,'tests',f))
-  execFileSync(process.execPath,['--test','--test-concurrency=1',...tests],{cwd:backend,env:{...env,ARAMA_TEST_BROWSER_BINARY:resolve(browser),ARAMA_B08_SOAK_ROUNDS:process.env.ARAMA_B08_SOAK_ROUNDS??'12',ARAMA_TEST_ADMIN_URL:uri('admin',p),ARAMA_TEST_MIGRATION_URL:uri('migrator',p),ARAMA_TEST_PROBE_URL:uri('probe',p)},stdio:'inherit'})
+  execFileSync(process.execPath,['--test','--test-concurrency=1',...tests],{cwd:backend,env:{...env,ARAMA_TEST_BROWSER_BINARY:resolve(browser),ARAMA_B08_SOAK_ROUNDS:process.env.ARAMA_B08_SOAK_ROUNDS??'12',ARAMA_B08_SOAK_PACE_MS:process.env.ARAMA_B08_SOAK_PACE_MS??'0',ARAMA_TEST_ADMIN_URL:uri('admin',p),ARAMA_TEST_MIGRATION_URL:uri('migrator',p),ARAMA_TEST_PROBE_URL:uri('probe',p)},stdio:'inherit'})
   const expected=await snapshot(p)
   const audit=await withClient('admin',p,c=>auditRuntimeCatalog(c))
   assert(expected.migrations.some(m=>m.name==='033_archived_obligations_and_settings'))

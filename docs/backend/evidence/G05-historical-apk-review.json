@@ -1,0 +1,252 @@
+{
+  "artifact_paths": 2,
+  "artifacts": [
+    {
+      "archive": {
+        "abis": [
+          "arm64-v8a"
+        ],
+        "ascii_high_confidence_rule_entry_counts": {
+          "aws-access-key": 0,
+          "github-token": 0,
+          "private-key": 0,
+          "slack-token": 0
+        },
+        "binary_members": 546,
+        "crc_checked": true,
+        "expanded_bytes": 25682065,
+        "members": 590,
+        "sensitive_path_matches": 0,
+        "text_or_no_nul_members": 44
+      },
+      "artifact_type": "apk",
+      "bytes": 10903365,
+      "git_blob": "049398b107de5e019a13d69b12b1917e8c9c3f6c",
+      "manifest": {
+        "allow_backup_declared": "false",
+        "android_permissions": [
+          "android.permission.RECORD_AUDIO"
+        ],
+        "cleartext_declared": "absent",
+        "component_declarations": {
+          "activity:true:no-component-permission": 1,
+          "provider:false:no-component-permission": 1,
+          "receiver:true:permission-declared": 1
+        },
+        "debuggable_declared": "absent",
+        "expected_patient_package": true,
+        "min_sdk": 24,
+        "network_security_config_declared": false,
+        "other_permission_count": 1,
+        "permission_count": 2,
+        "target_sdk": 36,
+        "version_code": 4,
+        "version_name": "0.3.1"
+      },
+      "review": "static-inspected",
+      "sha256": "f402ab67db31dbbdd50d7100f2595216be8e386455b2dc7cb230aec2b1b81d5f",
+      "signature": {
+        "debug_subject_pattern": false,
+        "errors": 0,
+        "schemes": {
+          "v1": false,
+          "v2": true,
+          "v3": true,
+          "v3.1": false,
+          "v4": false
+        },
+        "signers": 1,
+        "verifies": true,
+        "warnings": 0
+      }
+    },
+    {
+      "archive": {
+        "abis": [
+          "arm64-v8a"
+        ],
+        "ascii_high_confidence_rule_entry_counts": {
+          "aws-access-key": 0,
+          "github-token": 0,
+          "private-key": 0,
+          "slack-token": 0
+        },
+        "binary_members": 546,
+        "crc_checked": true,
+        "expanded_bytes": 25682757,
+        "members": 590,
+        "sensitive_path_matches": 0,
+        "text_or_no_nul_members": 44
+      },
+      "artifact_type": "apk",
+      "bytes": 10903365,
+      "git_blob": "7679edeaddc241e74686cfa00a2ada7ec11e343c",
+      "manifest": {
+        "allow_backup_declared": "false",
+        "android_permissions": [
+          "android.permission.RECORD_AUDIO"
+        ],
+        "cleartext_declared": "absent",
+        "component_declarations": {
+          "activity:true:no-component-permission": 1,
+          "provider:false:no-component-permission": 1,
+          "receiver:true:permission-declared": 1
+        },
+        "debuggable_declared": "absent",
+        "expected_patient_package": true,
+        "min_sdk": 24,
+        "network_security_config_declared": false,
+        "other_permission_count": 1,
+        "permission_count": 2,
+        "target_sdk": 36,
+        "version_code": 4,
+        "version_name": "0.3.1"
+      },
+      "review": "static-inspected",
+      "sha256": "a33b1e616c3494b75f43e5b00160ca3fc78adb3f050efa8840b6471a49821387",
+      "signature": {
+        "debug_subject_pattern": false,
+        "errors": 0,
+        "schemes": {
+          "v1": false,
+          "v2": true,
+          "v3": true,
+          "v3.1": false,
+          "v4": false
+        },
+        "signers": 1,
+        "verifies": true,
+        "warnings": 0
+      }
+    },
+    {
+      "archive": {
+        "abis": [
+          "arm64-v8a",
+          "armeabi-v7a",
+          "x86",
+          "x86_64"
+        ],
+        "ascii_high_confidence_rule_entry_counts": {
+          "aws-access-key": 0,
+          "github-token": 0,
+          "private-key": 0,
+          "slack-token": 0
+        },
+        "binary_members": 573,
+        "crc_checked": true,
+        "expanded_bytes": 55729161,
+        "members": 617,
+        "sensitive_path_matches": 0,
+        "text_or_no_nul_members": 44
+      },
+      "artifact_type": "apk",
+      "bytes": 22275871,
+      "git_blob": "7b9c0616cbb7602cafdcdb268ef7dea71dabe711",
+      "manifest": {
+        "allow_backup_declared": "false",
+        "android_permissions": [
+          "android.permission.RECORD_AUDIO"
+        ],
+        "cleartext_declared": "absent",
+        "component_declarations": {
+          "activity:true:no-component-permission": 1,
+          "provider:false:no-component-permission": 1,
+          "receiver:true:permission-declared": 1
+        },
+        "debuggable_declared": "absent",
+        "expected_patient_package": true,
+        "min_sdk": 24,
+        "network_security_config_declared": false,
+        "other_permission_count": 1,
+        "permission_count": 2,
+        "target_sdk": 36,
+        "version_code": 4,
+        "version_name": "0.3.1"
+      },
+      "review": "static-inspected",
+      "sha256": "68cc64f9ee5f76bbaabddea28ec1fa1b5ccb85e46afcadc748ba85f5a0c0f71d",
+      "signature": {
+        "debug_subject_pattern": false,
+        "errors": 0,
+        "schemes": {
+          "v1": false,
+          "v2": true,
+          "v3": true,
+          "v3.1": false,
+          "v4": false
+        },
+        "signers": 1,
+        "verifies": true,
+        "warnings": 0
+      }
+    },
+    {
+      "archive": {
+        "abis": [
+          "arm64-v8a",
+          "armeabi-v7a",
+          "x86",
+          "x86_64"
+        ],
+        "ascii_high_confidence_rule_entry_counts": {
+          "aws-access-key": 0,
+          "github-token": 0,
+          "private-key": 0,
+          "slack-token": 0
+        },
+        "binary_members": 573,
+        "crc_checked": true,
+        "expanded_bytes": 55729853,
+        "members": 617,
+        "sensitive_path_matches": 0,
+        "text_or_no_nul_members": 44
+      },
+      "artifact_type": "apk",
+      "bytes": 22279967,
+      "git_blob": "ad9fe5f10493fbab0c4d50a14b378c32ffb5409b",
+      "manifest": {
+        "allow_backup_declared": "false",
+        "android_permissions": [
+          "android.permission.RECORD_AUDIO"
+        ],
+        "cleartext_declared": "absent",
+        "component_declarations": {
+          "activity:true:no-component-permission": 1,
+          "provider:false:no-component-permission": 1,
+          "receiver:true:permission-declared": 1
+        },
+        "debuggable_declared": "absent",
+        "expected_patient_package": true,
+        "min_sdk": 24,
+        "network_security_config_declared": false,
+        "other_permission_count": 1,
+        "permission_count": 2,
+        "target_sdk": 36,
+        "version_code": 4,
+        "version_name": "0.3.1"
+      },
+      "review": "static-inspected",
+      "sha256": "fab51983d42138a61a0a7f2f750a8b9c2c1efe8e0258f21783c8e251b07046bc",
+      "signature": {
+        "debug_subject_pattern": false,
+        "errors": 0,
+        "schemes": {
+          "v1": false,
+          "v2": true,
+          "v3": true,
+          "v3.1": false,
+          "v4": false
+        },
+        "signers": 1,
+        "verifies": true,
+        "warnings": 0
+      }
+    }
+  ],
+  "commits": 73,
+  "distinct_parsed_signer_certificates": 1,
+  "incomplete": 0,
+  "scope": "reachable local Git refs only; static inspection, not trusted release provenance",
+  "unique_artifacts": 4
+}

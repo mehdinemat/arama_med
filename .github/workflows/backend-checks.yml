@@ -13,6 +13,10 @@ on:
       - "scripts/staging-secret-check.test.mjs"
       - "scripts/staging-dependency-audit*.mjs"
       - "scripts/staging-dependency-compat.test.mjs"
+      - "scripts/staging-source-sbom.mjs"
+      - "scripts/staging-history-apk-review.py"
+      - "scripts/test_staging_history_apk_review.py"
+      - "docs/backend/evidence/G05-source-lockfile-sbom.cdx.json"
       - "patches/**"
       - "apps/clinic/**"
       - "apps/patient-mobile/**"
@@ -37,6 +41,10 @@ on:
       - "scripts/staging-secret-check.test.mjs"
       - "scripts/staging-dependency-audit*.mjs"
       - "scripts/staging-dependency-compat.test.mjs"
+      - "scripts/staging-source-sbom.mjs"
+      - "scripts/staging-history-apk-review.py"
+      - "scripts/test_staging_history_apk_review.py"
+      - "docs/backend/evidence/G05-source-lockfile-sbom.cdx.json"
       - "patches/**"
       - "apps/clinic/**"
       - "apps/patient-mobile/**"
@@ -66,6 +74,8 @@ jobs:
       - run: node scripts/staging-secret-check.mjs --self-test && node --test scripts/staging-secret-check.test.mjs && node scripts/staging-secret-check.mjs
       - run: pnpm install --filter arama --filter @arama/backend --filter @arama/api-client... --filter @arama/patient... --filter @arama/therapist... --frozen-lockfile
       - run: node --test scripts/staging-dependency-audit.test.mjs
+      - run: node scripts/staging-source-sbom.mjs --check docs/backend/evidence/G05-source-lockfile-sbom.cdx.json
+      - run: python3 -m unittest discover -s scripts -p test_staging_history_apk_review.py
       - run: pnpm api:check
       - run: pnpm --filter @arama/api-client test
       - run: pnpm iam:check
