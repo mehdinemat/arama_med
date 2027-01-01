@@ -35,3 +35,5 @@ history-review job `164586254311` روی `cf27044`: full reachable history 76 co
 ## ۴. گیت و کار بعد
 
 G04: دسترسی و push و dispatch واقعی انجام شد؛ **OPEN** تا تعیین تکلیف history و بازبینی مستقل؛ regression و rehearsal اصلاح‌شده PASS، اما overall staging FAIL. G05 همچنان OPEN (اسکن npm و source SBOM سابق pass، history واقعی fail، review/native SBOM باز). G02/G03/G06/G07 هنوز باز؛ PSP/export مستقل. شواهد محلی پیشین [PITR](B08-06c-PITR-B09-FIXTURE-EVIDENCE.md) و [جدول گیت‌ها](B08-06c-LOCAL-FINAL-GATES.md) معتبر در محدوده commit و محیط ثبت‌شده خود هستند. هیچ B09-01B actual artifact/runtime یا B09-02 آغاز نشد. نتایج هر دو workflow ثبت شد. قدم بعد با تایید مالک: review مستقل، تعیین تکلیف provenance/history بدون rewrite، DEV evidence و سیاست‌های لازم؛ سپس re-run روی revision مورد تأیید، و ادامه B09-01B فقط پس از closure مرتبط.
+
+**پیگیری بعدی:** [G03/G05 evidence](B08-06c-G02-G03-G05-REVIEW-EVIDENCE.md)؛ دو APK final با release digest/size تطبیق، بدون waiver؛ اصلاح privacy native و regression جدید.

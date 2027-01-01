@@ -71,3 +71,5 @@ inventory آفلاین: **۸۸۵ نام عمومی و ۱۰۷۰ جفت نام/ن�
 ## ۴. شروط ادامه
 
 scan تازه پاس است؛ تا SBOM/review APK تاریخی، provenance/signing و تایید مستقل، G05 **باز** باقی می‌ماند. چهار استثنای عملی اصلی (Metro patch قدیمی، tar adapter، ارتقای خارج range Expo toolchain و CSS selector/XML parser) نیازمند بازبینی و برنامه خروج در ارتقاهای رسمی بعدی‌اند. بدون دستگاه واقعی DEV-01…08، CI remote، review مستقل، long soak و سیاست‌های applicable، خروج B08-06c و ورود B09 مجاز نیست؛ PSP واقعی مستقل/معوق است.
+
+**پیگیری G03/Codegen، ۱ ژانویه ۲۰۲۷:** [شواهد جدید](B08-06c-G02-G03-G05-REVIEW-EVIDENCE.md)؛ lock topology مستقل clinic با همان glob/minimatch/brace-expansion موجود اصلاح شد، ۱۹/۱۹ clean test و schema واقعی PASS؛ مجموعه نام/نسخه و componentهای SBOM بدون تغییر، فقط hash lockfile جدید. اسکن npm قبلی مربوط به مجموعه یکسان نام/نسخه است، نه scan جدید روی hash جدید؛ legacy review/native/artifact SBOM/history مستقل هنوز باز.

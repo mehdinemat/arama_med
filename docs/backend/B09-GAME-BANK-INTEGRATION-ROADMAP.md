@@ -144,3 +144,5 @@
 **پیگیری B09-01B (۱ ژانویه ۲۰۲۷، فقط آماده‌سازی):** مالک ادامه را تأیید کرد، اما گیت ورود مربوط B08 هنوز باز است. [شواهد PITR و fixture جداسازی مرورگر](B08-06c-PITR-B09-FIXTURE-EVIDENCE.md)؛ ۲۰/۲۰ check روی canary cross-origin/MessageChannel (same-origin trust limitation، ACK شبیه‌سازی)، ۸۲/۸۲ backend و ۱۷۷/۱۷۷، encrypted PITR محلی پاس. نه child-only artifact/runtime یا API، نه آزمون دستگاه/GAT. B09-01B و B09-02 همچنان مشروط به گیت و review؛ معیار پذیرش بدون تغییر.
 
 **پیگیری G04 remote (۱ ژانویه ۲۰۲۷):** [CI و اصلاح fixture امنیت نشست](B08-06c-G04-REMOTE-CI.md)؛ push/dispatch انجام شد، regression و rehearsal remote PASS، history دو finding و overall FAIL؛ هیچ waiver یا B09 runtime، معیارهای ورود و خروج بدون تغییر.
+
+**پیگیری B08-06c G03/G05:** [Android privacy و شواهد provenance](B08-06c-G02-G03-G05-REVIEW-EVIDENCE.md)؛ گیت مستقل/device هنوز باز، هیچ تغییر معیار B09 یا شروع runtime.

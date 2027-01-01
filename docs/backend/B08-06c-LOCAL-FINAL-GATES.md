@@ -48,9 +48,9 @@ node services/backend/scripts/rehearse-recovery.mjs
 |---|---|---|
 | G01 | PASS محلی | پس از تغییر مؤثر مجدداً regression اجرا شود. |
 | G02 | OPEN | بازبین مستقل IAM/CARE/IDOR، field projection، جداسازی و full P0؛ رفع یافته‌ها و retest. |
-| G03 | OPEN | دستگاه‌های هدف Android و UX/DEV-01…08، build/signature جدید و native/privacy isolation؛ دستگاه/SDK این محیط در دسترس نیست. |
+| G03 | OPEN، source/prebuild PASS | [privacy Android](B08-06c-G02-G03-G05-REVIEW-EVIDENCE.md)، merged CI و دستگاه‌های هدف Android و UX/DEV-01…08، build/signature جدید و native/privacy isolation؛ دستگاه/SDK این محیط در دسترس نیست. |
 | G04 | OPEN، push/dispatch انجام شد | [شواهد remote و اصلاح تست](B08-06c-G04-REMOTE-CI.md)؛ history FAIL دو finding؛ regression و rehearsal remote PASS (۴/۴ browser، ۸۲/۸۲ PG، ۳۴۸۰ burst، restore/PITR، ۵ HTTPS)؛ overall FAIL و review لازم است. |
-| G05 | OPEN، advisory و source SBOM محلی PASS | artifact/native/OS SBOM، بازبینی مستقل patch/bin، hash/version/signing provenance و تعیین تکلیف guard history. |
+| G05 | OPEN، advisory و source SBOM محلی PASS | artifact/native/OS SBOM، بازبینی مستقل patch/bin، hash/version/signing provenance و تعیین تکلیف guard history؛ [تطبیق دو APK final با release metadata](B08-06c-G02-G03-G05-REVIEW-EVIDENCE.md) نه تأیید signer. |
 | G06 | OPEN، paced محلی و burst/restore/WAL/PITR remote PASS | بار چندساعته نماینده؛ تعریف RPO/RTO و آزمون operational encrypted backup/PITR/storage/monitoring. |
 | G07 | OPEN | مالک + متخصصان مرتبط: رضایت/دسترسی والدین، retention/deletion، policy و provider/storage، سیاست‌های B02؛ این نوبت تصمیمی از طرف مالک ثبت نشد. |
 | G08 | مستقل/معوق | B07-03P (درگاه) و export P1 مطابق تصمیم مالک؛ مانع مستقلی برای کار synthetic B09 نیستند. |

@@ -158,3 +158,5 @@ pnpm test
 [B08-06c / B09-01B آماده‌سازی گیت](docs/backend/B08-06c-PITR-B09-FIXTURE-EVIDENCE.md): encrypted base+WAL PITR واقعی محلی و ۲۰/۲۰ browser canary؛ گیت عملیاتی/مستقل/device/CI همچنان باز، هیچ موتور واقعی یا API جدید اجرا نشد.
 
 [B08-06c / G04 CI واقعی](docs/backend/B08-06c-G04-REMOTE-CI.md): اصلاح fixture تست cross-tab؛ regression و rehearsal remote PASS، history guard FAIL و گیت باز و هیچ انتشار واقعی مجاز نیست.
+
+[B08-06c / G03-G05 Android privacy و provenance](docs/backend/B08-06c-G02-G03-G05-REVIEW-EVIDENCE.md): اصلاح backup/cleartext و مجوزهای کلینیک؛ شواهد منشأ APK تاریخی، هنوز نه release یا device acceptance.

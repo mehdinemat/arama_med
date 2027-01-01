@@ -19,6 +19,7 @@
 | B08-06c / G05-R | [اصلاح کنترل‌شده وابستگی‌ها](B08-06c-G05-R-DEPENDENCY-REMEDIATION.md) | اصلاح ۱۰ بسته، صفر match از ۷۱ advisory قبلی و اسکن تازه صفر advisory؛ review/SBOM/device/CI باز |
 | B09 | [بانک بازی‌های کاردرمانی و توانبخشی دیجیتال](B09-GAME-BANK-INTEGRATION-ROADMAP.md) | ۸ مرحله B09-01…08؛ طراحی B09-01A ثبت؛ runtime و خروج 01/B08 gates باز؛ درگاه مستقل |
 | B08-06c / B09-01B آماده‌سازی | [PITR و fixture مرورگر](B08-06c-PITR-B09-FIXTURE-EVIDENCE.md) | ۸۲/۸۲، ۱۷۷/۱۷۷، encrypted PITR واقعی محلی، ۲۰/۲۰ check canary؛ گیت‌ها و actual runtime باز |
+| B08-06c / G02/G03/G05 | [privacy و منشأ artifactها](B08-06c-G02-G03-G05-REVIEW-EVIDENCE.md) | ۱۹/۱۹ clinic (Codegen واقعی)، ۴/۴ source guard، Expo prebuild PASS؛ therapist merged PASS قبلی؛ دو APK final با published metadata match؛ CI جدید/device/review باز |
 | B08-06c / G04 remote | [CI و اصلاح fixture](B08-06c-G04-REMOTE-CI.md) | push و dispatch واقعی؛ regression remote PASS: ۸۲/۸۲ PG، ۴/۴ browser، ۶۳/۶۳ IAM؛ rehearsal PASS (۳۴۸۰ burst/PITR/۵ HTTPS)، history دو finding، overall FAIL؛ گیت باز |
 | B09-01A | [معماری و قرارداد و شواهد طراحی](B09-01-DESIGN-CONTRACT-RELEASE.md) | ۵/۵ demo build reproducible، ۹/۹ fixture؛ child-only/bridge/device/review و B09-01B باز |
 
