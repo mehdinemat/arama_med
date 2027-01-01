@@ -135,4 +135,4 @@
 
 **پیگیری ۱ ژانویه ۲۰۲۷:** G01 رگرسیون واقعی محلی PG/Chromium و restore/WAL در B08-06c پاس شده است؛ G05 dependency audit با ۳۳ high باز، G05-R و review/device/CI/long soak/policy همچنان نیازمند شواهد طبق [B08-06c بخش ۵](B08-06c-RELEASE-READINESS.md). ترتیب و شرط ورود B09 تغییر نکرد؛ هیچ مرحله B09 اجرا نشده است.
 
-**پیگیری G05-R:** [اصلاح وابستگی‌ها](B08-06c-G05-R-DEPENDENCY-REMEDIATION.md) انجام و recheck آفلاین صفر match از ۷۱ advisory قبلی شد؛ scan تازه، review مستقل، device و CI همچنان گیت باز هستند. جابه‌جایی مراحل B09 یا شروع پیاده‌سازی رخ نداده است.
+**پیگیری G05-R:** [اصلاح وابستگی‌ها](B08-06c-G05-R-DEPENDENCY-REMEDIATION.md) انجام و recheck آفلاین صفر match از ۷۱ advisory قبلی شد؛ scan تازه npm سپس با تایید مالک صفر advisory و exit=0 شد؛ review مستقل، SBOM/history، device و CI همچنان گیت باز هستند. جابه‌جایی مراحل B09 یا شروع پیاده‌سازی رخ نداده است.

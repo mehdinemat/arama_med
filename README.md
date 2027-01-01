@@ -147,6 +147,6 @@ pnpm test
 
 [B08-06c آمادگی انتشار](docs/backend/B08-06c-RELEASE-READINESS.md): بخش محلی synthetic، hardening نشست وب، مسیر USB debug گوشی واقعی و history guard، ۶۳/۶۳ IAM، دو اجرای ۸۲/۸۲ backend با PG17/Chromium و ۱۷۷/۱۷۷ wire، چهار smoke مرورگر و restore/WAL پاس؛ سه web و سه Android JS bundle؛ audit وابستگی ۳۳ high، رفع یافته‌ها و تایید دستگاه/CI remote/review/تاریخچه APK و long soak باز. PSP واقعی مستقل و معوق.
 
-[B08-06c / G05-R اصلاح وابستگی‌ها](docs/backend/B08-06c-G05-R-DEPENDENCY-REMEDIATION.md): patch و upgrade محدود، صفر match از ۷۱ advisory قبلی (آفلاین)، رگرسیون سه اپ و PG پاس؛ scan تازه، review مستقل، دستگاه و CI باز.
+[B08-06c / G05-R اصلاح وابستگی‌ها](docs/backend/B08-06c-G05-R-DEPENDENCY-REMEDIATION.md): patch و upgrade محدود؛ اسکن تازه رسمی npm: صفر advisory در ۸۸۵ نام/۱۰۷۰ جفت، در برابر ۷۱ مورد پیشین؛ رگرسیون سه اپ و PG پاس. review مستقل، SBOM/history، دستگاه و CI باز.
 
 [B09 بانک بازی‌های کاردرمانی و توانبخشی دیجیتال](docs/backend/B09-GAME-BANK-INTEGRATION-ROADMAP.md): ادغام موتور مستقل arama_game با CARE/IAM آراما، ۸ مرحله اجرایی آینده، تجویز و گزارش بیمار و درمانگر، قرارداد نسخه‌دار، امنیت و پذیرش سرتاسری؛ فقط برنامه‌ریزی، اجرای بعد از B08-06c و تایید مالک. PSP واقعی مانع توسعه synthetic نیست.

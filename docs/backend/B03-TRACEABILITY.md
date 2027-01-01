@@ -88,4 +88,4 @@
 
 **B08-06c:** [ماتریس DEV-01…08 و گیت خروج](B08-06c-RELEASE-READINESS.md)، regression محلی نشست و build ثبت شدند؛ پیگیری ۱ ژانویه: G01 با PG/HTTP/Chromium واقعی ۸۲/۸۲ و ۱۷۷/۱۷۷ و بازیابی WAL پاس؛ G05 audit ۳۳ high هنوز باز؛ شواهد دستگاه/CI و independent review و long soak باز، هیچ AT تاریخی با تست محلی به تنهایی بسته فرض نشود.
 
-**G05-R:** [شواهد اصلاح وابستگی](B08-06c-G05-R-DEPENDENCY-REMEDIATION.md)؛ ۵/۵ workspace، ۱۷/۱۷ کلینیک، ۸۲/۸۲ backend و ۱۷۷/۱۷۷ wire. صفر match از advisoryهای قبلی در recheck آفلاین، نه اسکن تازه یا بازبینی مستقل. AT/device/CI/production مستقل طبق گیت‌ها.
+**G05-R:** [شواهد اصلاح وابستگی](B08-06c-G05-R-DEPENDENCY-REMEDIATION.md)؛ ۵/۵ workspace، ۱۷/۱۷ کلینیک، ۸۲/۸۲ backend و ۱۷۷/۱۷۷ wire. صفر match از advisoryهای قبلی در recheck آفلاین، سپس اسکن تازه واقعی npm (تایید مالک) صفر match و exit=0؛ نه بازبینی مستقل یا SBOM native. AT/device/CI/production مستقل طبق گیت‌ها.

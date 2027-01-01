@@ -173,4 +173,4 @@ No schema or contract changes. The fixture launcher smoke now publishes a privat
 
 For the explicit public-npm-only dependency advisory workflow, see B08-06c section 5.2. `node scripts/staging-dependency-audit.mjs --inventory` is offline when run from the repository root. High/critical matches fail the audit; no network or dependency updates occur by default.
 
-[G05-R dependency remediation and regression evidence](../../docs/backend/B08-06c-G05-R-DEPENDENCY-REMEDIATION.md): separate workspace and clinic lockfiles, compatibility patches, older-advisory offline recheck with no matches. This is not a fresh registry scan or independent security review; all applicable external/production gates still apply.
+[G05-R dependency remediation and regression evidence](../../docs/backend/B08-06c-G05-R-DEPENDENCY-REMEDIATION.md): separate workspace and clinic lockfiles, compatibility patches, older-advisory offline recheck and subsequent owner-approved live npm bulk scan both with no matches (885 names, 1070 exact name/version pairs). This is not independent security review or mobile artifact SBOM; all applicable external/production gates still apply.

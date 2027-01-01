@@ -31,7 +31,31 @@ Lockfileهای جدید SHA-256:
 - pnpm: `a4a49fde53ff62846f9e2c71fcce0a54ca8f70e249fe17de2160ec1da9dd037f`
 - clinic npm: `d63aae5932bff3911fe6bf5f3cdf7e6952a943c19348355537acccba0ed04c23`
 
-inventory آفلاین: **۸۸۵ نام عمومی و ۱۰۷۰ جفت نام/نسخه**. با `--read-response` پاسخ واقعی قبلی npm به‌صورت آفلاین با lockfileهای جدید تطبیق داده شد: **۰ match از ۷۱ advisory قبلی (۰ high/moderate/low/critical)**. خروجی script به‌صراحت `source=offline-response` و inventory SHA-256 `11eff89efd000b3378777757ab2d62555f950ff96dacb313db9e6ed6e28bfc50` دارد. این نتیجه فقط رفع rangeهای شناخته‌شده در پاسخ قبلی است؛ معادل scan جدید کامل یا اثبات نبود آسیب‌پذیری نیست. ارسال جدید صرفاً پس از تایید صریح مالک و مرور inventory همان نوبت انجام می‌شود. تا شواهد scan جدید، وضعیت G05 dependency gate باز است، حتی اگر recheck آفلاین PASS باشد.
+inventory آفلاین: **۸۸۵ نام عمومی و ۱۰۷۰ جفت نام/نسخه**. با `--read-response` پاسخ واقعی قبلی npm به‌صورت آفلاین با lockfileهای جدید تطبیق داده شد: **۰ match از ۷۱ advisory قبلی (۰ high/moderate/low/critical)**. خروجی script به‌صراحت `source=offline-response` و inventory SHA-256 `11eff89efd000b3378777757ab2d62555f950ff96dacb313db9e6ed6e28bfc50` دارد. این نتیجه فقط رفع rangeهای شناخته‌شده در پاسخ قبلی است؛ معادل scan جدید کامل یا اثبات نبود آسیب‌پذیری نیست. ارسال جدید صرفاً پس از تایید صریح مالک و مرور inventory همان نوبت انجام می‌شود. این محدودیت در پیگیری بعدی زیر با اجرای scan تازه رفع شد؛ قاعده تایید صریح برای هر نوبت جدید پابرجاست.
+
+### ۲.۱. اسکن مجدد واقعی — ۱ ژانویه ۲۰۲۷ (PASS)
+
+مبنا `630f9e8`، همان دو SHA-256 ثبت‌شده بالا. مالک در پاسخ مستقیم به درخواست ارسال مجدد فقط نام/نسخه عمومی بسته‌ها، اجرای این نوبت را تأیید کرد. inventory و hash پیش از ارسال مجدداً بررسی و با نسخه اصلاح‌شده قبلی تطبیق داده شد. دستور `node scripts/staging-dependency-audit.mjs --audit-public-npm` فقط map نام/نسخه‌ها را از طریق HTTPS به سرویس رسمی npm bulk advisory ارسال کرد؛ بدون quick-audit fallback، نام پروژه خصوصی، lockfile کامل، credential یا داده بیمار. پاسخ موفق با semver و inventory تطبیق داده شد؛ exit=0.
+
+خروجی خلاصه واقعی:
+```json
+{
+  "names": 885,
+  "versions": 1070,
+  "inventorySha256": "11eff89efd000b3378777757ab2d62555f950ff96dacb313db9e6ed6e28bfc50",
+  "source": "live-npm-bulk",
+  "severity": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0,
+    "info": 0
+  },
+  "findings": []
+}
+```
+
+**نتیجه: صفر advisory منطبق در اسکن تازه** (در برابر ۷۱ یافته قبلی؛ ۳۳ high، ۲۷ moderate، ۱۱ low، صفر critical). رگرسیون کد و build به همان commit و lockfileهای بند ۳ مربوط است؛ فایل اجرایی یا وابستگی در این پیگیری تغییر نکرد و تکرار آزمون کامل لازم نبود. محدود به دیتابیس advisory سرویس npm و inventory دو lockfile در تاریخ اسکن؛ نه تضمین نبود آسیب‌پذیری، نه review مستقل و نه SBOM/اسکن artifact موبایل یا OS. **G05-R / dependency advisory PASS؛ G05 کلی هنوز باز** برای review APK تاریخی و provenance/signing، SBOM native و review مستقل patchها. ارسال آتی همچنان منوط به تایید صریح همان نوبت است.
 
 ## ۳. رگرسیون
 
@@ -46,4 +70,4 @@ inventory آفلاین: **۸۸۵ نام عمومی و ۱۰۷۰ جفت نام/ن�
 
 ## ۴. شروط ادامه
 
-تا scan تازه، SBOM/review APK تاریخی و provenance/signing و تایید مستقل، G05 **باز** باقی می‌ماند. چهار استثنای عملی اصلی (Metro patch قدیمی، tar adapter، ارتقای خارج range Expo toolchain و CSS selector/XML parser) نیازمند بازبینی و برنامه خروج در ارتقاهای رسمی بعدی‌اند. بدون دستگاه واقعی DEV-01…08، CI remote، review مستقل، long soak و سیاست‌های applicable، خروج B08-06c و ورود B09 مجاز نیست؛ PSP واقعی مستقل/معوق است.
+scan تازه پاس است؛ تا SBOM/review APK تاریخی، provenance/signing و تایید مستقل، G05 **باز** باقی می‌ماند. چهار استثنای عملی اصلی (Metro patch قدیمی، tar adapter، ارتقای خارج range Expo toolchain و CSS selector/XML parser) نیازمند بازبینی و برنامه خروج در ارتقاهای رسمی بعدی‌اند. بدون دستگاه واقعی DEV-01…08، CI remote، review مستقل، long soak و سیاست‌های applicable، خروج B08-06c و ورود B09 مجاز نیست؛ PSP واقعی مستقل/معوق است.
