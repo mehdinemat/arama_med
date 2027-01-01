@@ -11,6 +11,9 @@ on:
       - "scripts/iam-bundle.mjs"
       - "scripts/staging-secret-check.mjs"
       - "scripts/staging-secret-check.test.mjs"
+      - "scripts/staging-dependency-audit*.mjs"
+      - "scripts/staging-dependency-compat.test.mjs"
+      - "patches/**"
       - "apps/clinic/**"
       - "apps/patient-mobile/**"
       - "apps/therapist-mobile/**"
@@ -32,6 +35,9 @@ on:
       - "scripts/iam-bundle.mjs"
       - "scripts/staging-secret-check.mjs"
       - "scripts/staging-secret-check.test.mjs"
+      - "scripts/staging-dependency-audit*.mjs"
+      - "scripts/staging-dependency-compat.test.mjs"
+      - "patches/**"
       - "apps/clinic/**"
       - "apps/patient-mobile/**"
       - "apps/therapist-mobile/**"
@@ -59,6 +65,7 @@ jobs:
       - uses: pnpm/action-setup@v4
       - run: node scripts/staging-secret-check.mjs --self-test && node --test scripts/staging-secret-check.test.mjs && node scripts/staging-secret-check.mjs
       - run: pnpm install --filter arama --filter @arama/backend --filter @arama/api-client... --filter @arama/patient... --filter @arama/therapist... --frozen-lockfile
+      - run: node --test scripts/staging-dependency-audit.test.mjs
       - run: pnpm api:check
       - run: pnpm --filter @arama/api-client test
       - run: pnpm iam:check

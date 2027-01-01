@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { createHash } from 'node:crypto'
 const require = createRequire(import.meta.url)
 // Reuse already locked workspace tooling. Do not fetch/install tools automatically.
 const yaml = require('../node_modules/.pnpm/node_modules/yaml')
@@ -36,7 +37,7 @@ for (const [path, entry] of Object.entries(npm.packages)) {
 }
 const payload = Object.fromEntries([...names].sort(([a],[b]) => a.localeCompare(b)).map(([name, versions]) => [name, [...versions.keys()].sort()]))
 const args = process.argv.slice(2)
-const inventory = { names: names.size, versions: Object.values(payload).reduce((n, versions) => n + versions.length, 0) }
+const inventory = { names: names.size, versions: Object.values(payload).reduce((n, versions) => n + versions.length, 0), inventorySha256: createHash('sha256').update(JSON.stringify(payload)).digest('hex') }
 if (!args.length || (args.length === 1 && args[0] === '--inventory')) {
   console.log(JSON.stringify(inventory))
 } else if (args.length === 1 && args[0] === '--inventory-json') {
@@ -63,7 +64,7 @@ if (!args.length || (args.length === 1 && args[0] === '--inventory')) {
       findings.push({ id: advisory.id, name, severity: advisory.severity, versions: affected.map(([version,sources]) => ({ version, sources: [...sources].sort() })) })
     }
   }
-  console.log(JSON.stringify({ ...inventory, severity, findings }, null, 2))
+  console.log(JSON.stringify({ ...inventory, source: args[0] === '--read-response' ? 'offline-response' : 'live-npm-bulk', severity, findings }, null, 2))
   // Matches are findings to triage, not proof of exploitability. High/critical fail this gate.
   if (severity.high || severity.critical) process.exitCode = 1
 }

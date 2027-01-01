@@ -51,6 +51,7 @@ jobs:
       - uses: pnpm/action-setup@v4
       - run: node scripts/staging-secret-check.mjs --self-test && node --test scripts/staging-secret-check.test.mjs && node scripts/staging-secret-check.mjs
       - run: pnpm install --filter arama --filter @arama/backend --filter @arama/api-client... --filter @arama/patient... --filter @arama/therapist... --filter @arama/patient-mobile... --filter @arama/therapist-mobile... --frozen-lockfile
+      - run: node --test scripts/staging-dependency-audit.test.mjs scripts/staging-dependency-compat.test.mjs
       - name: Use PostgreSQL 17 and Chromium on this disposable runner
         shell: bash
         run: |
