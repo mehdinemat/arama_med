@@ -26,4 +26,4 @@
 
 B09-01B باز: browser CI/evidence بالا PASS؛ بررسی مستقل source+bridge/permission/threat model و metricهای تخصصی، adapter واقعی native/web در محیط synthetic مجاز و بسته provenance (پذیرش فیزیکی در B09-08). سپس و تنها پس از گیت‌های مستقل مرتبط B08، B09-02 registry/CARE prescription/authorization با migration و RLS و flag خاموش. بعد B09-03 schedule/session، B09-04 report API، B09-05 ابزار درمانگر، B09-06 اپ بیمار، B09-07 longitudinal، B09-08 GAT/security/release+DEV. هیچ بازی مستقل یا گزارش از این fixture وارد پرونده بیمار نمی‌شود.
 
-**ادامهٔ مرحله:** [میزبان وب واقعی synthetic و CI](B09-01B-ACTUAL-HOST.md)؛ ۴۸/۴۸ Node check، CI نخست ۶/۶ browser و validation source pin/launch، بدون release یا B09-02.
+**ادامهٔ مرحله:** [میزبان وب واقعی synthetic و CI](B09-01B-ACTUAL-HOST.md)؛ ۴۸/۴۸ Node check، CI نهایی #53156686580: ۶/۶ browser و validation source pin/launch، بدون release یا B09-02.
