@@ -192,3 +192,8 @@ Official documentation reviewed in this turn (for design, not legal/store approv
 - actual build ۵/۵ demo reproducible against pinned tracked files. Independent clinical validation، child-only artifact/release and signing، real native/browser origin & security PoC, IAM/CARE/backend authorization, full metric schemas adapter current and clinical fixtures, real devices & remote CI: **NOT RUN / OPEN**.
 - B08 G02…07 همچنان باز؛ PSP/export جدا. B09-01A design evidence قابل بازخوانی تکمیل شد؛ B09-01B و خروج کل B09-01 مشروط. در next task ابتدا گیت‌های مربوطه واقعی، تایید مالک، revalidate head and contract; سپس child-only build و bridge POC مستقل بدون داده و آزمون کامل GAT-08/09 related، هیچ B09-02 یا migration قبل از acceptance.
 - برای بازتولید این نوبت از ریشه آراما: `python3 docs/backend/fixtures/b09-01/check_design.py ../repo-arama-game`. دستور baseline build: دو بار `git -C ../repo-arama-game archive 00e5b72 | tar -x -C TEMP_DIR` و `(cd TEMP_DIR && python3 build.py)` سپس cmp با خروجی قبلی و tracked dist. فایل‌های fixture هرگز import در apps/services/production نکنید.
+
+
+## ۱۰. پیگیری آماده‌سازی B09-01B (۱ ژانویه ۲۰۲۷)
+
+[fixture Chromium و گیت G06](B08-06c-PITR-B09-FIXTURE-EVIDENCE.md): ۲۰/۲۰ check مرورگر loopback/MessageChannel، CSP و حالت lifecycle/replay، ACK صرفاً شبیه‌سازی. **مشاهده محدودیت**: هم-origin sibling به test object کودک دسترسی داشت، بنابراین origin trusted اختصاصی بدون محتوای غیرقابل اعتماد/سایر فریم‌ها یک پیش‌شرط حیاتی است. هیچ موتور یا child-only artifact و endpoint واقعی پیاده نشد. G02…07 و actual native device/CI/root signing/clinical review باز؛ وضعیت خروج B09-01B بدون تغییر. بخش G06 بازیابی رمزنگاری‌شده local target پاس، operational همچنان باز.

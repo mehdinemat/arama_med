@@ -57,3 +57,6 @@ node services/backend/scripts/rehearse-recovery.mjs
 | G09 | ممنوع | پایلوت/داده واقعی/انتشار تولیدی بدون گیت و مجوز صریح. |
 
 **شمارش رودمپ:** یک مرحله باز B08-06c + هشت B09-01…08 = ۹ مرحله در دامنه اصلی و بازی؛ شش گروه گیت G02…07 هنوز کامل بسته نشده‌اند. درگاه و export جدا. برای ادامه، مالک باید دسترسی GitHub و امکان دستگاه هدف و بازبینی مستقل را فراهم کند و تصمیم‌های سیاستی/عملیاتی را تعیین کند. در چارچوب [B09](B09-GAME-BANK-INTEGRATION-ROADMAP.md)، صرف بررسی طراحی/fixture بدون داده می‌تواند با تأیید صریح مالک به موازات گیت‌ها انجام شود؛ implementation/تغییر API و runtime بازی قبل از گیت قابل اعمال و تأیید مالک شروع نشود. هیچ گیت امنیت/جداسازی/دسترسی دستگاه waive نشده است.
+
+
+**آخرین تکمیل شواهد محلی G06 (۱ ژانویه ۲۰۲۷):** [گزارش PITR و fixture](B08-06c-PITR-B09-FIXTURE-EVIDENCE.md)؛ encrypted base+archive WAL AES-256-GCM، tamper reject، named restore point با promotion و حفظ pre-target/عدم post-target، pg_verifybackup و fingerprint/ACL/no-op واقعی پاس. Operational backup/KMS/offsite/RPO/RTO و long soak همچنان OPEN. B09-01B فقط آماده‌سازی fixture بدون داده، نه runtime. جدول سایر گیت‌ها بدون تغییر.

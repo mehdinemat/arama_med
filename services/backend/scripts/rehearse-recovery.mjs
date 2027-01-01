@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 import { auditRuntimeCatalog } from '../tests/support/security-gate.mjs'
+import { rehearseEncryptedPitr } from './pitr-fixture.mjs'
 
 const backend=fileURLToPath(new URL('../',import.meta.url))
 const bin=process.env.ARAMA_PG_BIN
@@ -143,7 +144,15 @@ try{
   assert.deepEqual(await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:uri('migrator',p2)}),[])
   await withClient('probe',p2,c=>assert.rejects(()=>c.query('SELECT * FROM arama.patient_record'),e=>e.code==='42501'))
   console.log('B08-06c immediate shutdown/WAL recovery PASS: durable commit retained, uncommitted transaction rolled back, domain fingerprints, ACL and migration no-op verified; '+((performance.now()-crashStart)/1000).toFixed(2)+'s local recovery (not an RTO).')
-  stop(restored)
+  if(process.env.ARAMA_B08_PITR==='1'){
+    const result=await rehearseEncryptedPitr({root,source:restored,sourcePort:p2,pgBin:resolve(bin),env,adminName:users.admin,adminPassword:secrets.admin,port,start,stop,withClient,pgCommand})
+    assert.deepEqual(await snapshot(result.port),expected,'PITR domain snapshot differs')
+    assert.deepEqual(await withClient('admin',result.port,c=>auditRuntimeCatalog(c)),audit,'PITR effective ACL differs')
+    assert.deepEqual(await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:uri('migrator',result.port)}),[])
+    await withClient('probe',result.port,c=>assert.rejects(()=>c.query('SELECT * FROM arama.patient_record'),e=>e.code==='42501'))
+    console.log('B08-06c encrypted base+WAL PITR PASS: pg_verifybackup before/after; tampered AEAD rejected; named restore point promoted, pre-target retained, post-target absent; domain fingerprints, ACL and migration no-op verified; '+(result.elapsedMs/1000).toFixed(2)+'s local decrypt/restore/promotion (not an RTO).')
+    stop(result.dir)
+  }else stop(restored)
 } catch(error){
   // pg errors and command arguments may include ephemeral credentials. Do not print them.
   console.error('B08-01 rehearsal failed ('+(error?.code??error?.name??'unknown')+'). Check the test output above; no recovery success recorded.')

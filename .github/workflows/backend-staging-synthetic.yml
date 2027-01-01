@@ -90,7 +90,9 @@ jobs:
           pnpm --filter @arama/therapist-mobile typecheck
           pnpm --filter @arama/therapist-mobile bundle:android
       - run: pnpm iam:browser
-      - name: Disposable PostgreSQL 17 security, mixed-load, and cold recovery rehearsal
+      - name: Disposable PostgreSQL 17 security, mixed-load, cold recovery and encrypted PITR rehearsal
+        env:
+          ARAMA_B08_PITR: "1"
         run: pnpm backend:rehearse
       - name: Real HTTPS browser and operator flows using a separate disposable database
         run: pnpm backend:fixture --smoke

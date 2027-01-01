@@ -84,3 +84,6 @@
 
 
 **B09-01A (۱ ژانویه ۲۰۲۷):** [ADR-B09-01 طراحی پیشنهادی](B09-01-DESIGN-CONTRACT-RELEASE.md) با تأیید مالک برای طراحی بی‌داده موازی؛ تصمیم‌های مصوب D تغییر نکرده‌اند. انتخاب پیشنهادی packaged WebView / isolated web origin و backend authoritative، pending review، BG-P01…06 باز؛ هیچ waiver یا مجوز اجرای واقعی/production صادر نشده.
+
+
+**B09-01B آماده‌سازی (۱ ژانویه ۲۰۲۷):** مالک ادامه را تایید کرد؛ [گزارش شواهد گیت](B08-06c-PITR-B09-FIXTURE-EVIDENCE.md). هیچ تصمیم D تغییر نکرد، گیت امنیت/دستگاه/دسترسی waive نشد؛ BG-P01…06 باز. fixture و encrypted PITR فقط synthetic.

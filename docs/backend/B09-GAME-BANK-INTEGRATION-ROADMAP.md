@@ -139,3 +139,6 @@
 
 
 **پیگیری B09-01A (۱ ژانویه ۲۰۲۷):** [سند طراحی و قرارداد](B09-01-DESIGN-CONTRACT-RELEASE.md) و [fixture طراحی](fixtures/b09-01/check_design.py)، تایید مالک برای کار بی‌داده موازی. ۵ demo build reproducible و ۹/۹ تست محدود قرارداد/validation/summary پاس. برای شفافیت، 01 به دو بخش داخلی تقسیم شد: **A طراحی ثبت‌شده**، **B child-only artifact/adapter + PoC native/web + release provenance + review امنیتی/بالینی و آزمون دستگاه/CI واقعی**؛ معیار خروج اصلی B09-01 بدون تغییر. B09-02 فقط بعد از بسته‌شدن گیت مرتبط و خروج 01 و تایید مالک. هیچ GAT واقعی، migration، API یا release تکمیل نشده؛ G02…07 و PSP/export مستقل مطابق وضعیت قبلی.
+
+
+**پیگیری B09-01B (۱ ژانویه ۲۰۲۷، فقط آماده‌سازی):** مالک ادامه را تأیید کرد، اما گیت ورود مربوط B08 هنوز باز است. [شواهد PITR و fixture جداسازی مرورگر](B08-06c-PITR-B09-FIXTURE-EVIDENCE.md)؛ ۲۰/۲۰ check روی canary cross-origin/MessageChannel (same-origin trust limitation، ACK شبیه‌سازی)، ۸۲/۸۲ backend و ۱۷۷/۱۷۷، encrypted PITR محلی پاس. نه child-only artifact/runtime یا API، نه آزمون دستگاه/GAT. B09-01B و B09-02 همچنان مشروط به گیت و review؛ معیار پذیرش بدون تغییر.

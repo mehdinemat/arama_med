@@ -94,3 +94,6 @@
 
 
 **B09-01A:** [معماری/ماتریس TH-01…08 و evidence](B09-01-DESIGN-CONTRACT-RELEASE.md)؛ ردیابی GAT-01…10 همچنان در رودمپ مصوب؛ ۹/۹ fixture design و ۵/۵ demo reproducible، نه GAT واقعی، ACL، bridge یا release acceptance. candidate permissions default deny و B09-01B باز.
+
+
+**B09-01B آماده‌سازی گیت / B08-06c G06:** [شواهد](B08-06c-PITR-B09-FIXTURE-EVIDENCE.md)؛ real PG PITR/ACL و ۲۰/۲۰ browser canary، نه GAT-08/09 واقعی، native یا full authorization. خروج مرحله باز.

@@ -167,3 +167,7 @@ B09-01 هنوز شروع نشود؛ گام محلی بعد G05-R با اولوی
 ## ۷. آخرین جمع‌بندی شواهد محلی — ۱ ژانویه ۲۰۲۷
 
 [گزارش دقیق و ماتریس جاری G01…09](B08-06c-LOCAL-FINAL-GATES.md): G01 محلی PASS، G05-R advisory صفر، CycloneDX source SBOM schema و چهار APK تاریخی static PASS بدون تأیید provenance؛ history guard، independent review و native SBOM باز. paced ۳۴۸۰ درخواست ۱۳۱٫۵s، backend ۸۲/۸۲ و wire ۱۷۷/۱۷۷، cold restore/WAL PASS؛ G06 عملیاتی و multi-hour باز. G02…07 همچنان OPEN؛ هیچ release/پایلوت یا اجرای B09 تأیید نشده است. G08 مستقل معوق. این آخرین ماتریس جای وضعیت جاری جدول‌های تاریخی بالاتر را می‌گیرد.
+
+
+## ۸. پیگیری G06 و fixture طراحی (۱ ژانویه ۲۰۲۷)
+[شواهد جدید](B08-06c-PITR-B09-FIXTURE-EVIDENCE.md)؛ ۸۲/۸۲ backend، ۱۷۷/۱۷۷ wire، encrypted base+WAL PITR محلی PASS همراه tamper test و named target. G06 operational/multi-hour باز؛ G02…07 باز. B09-01B فقط آماده‌سازی fixture cross-origin؛ نه native یا actual game integration.

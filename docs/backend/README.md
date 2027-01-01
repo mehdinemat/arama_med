@@ -18,6 +18,7 @@
 | B08-06c / شواهد محلی نهایی | [جمع‌بندی و گیت‌های بیرونی](B08-06c-LOCAL-FINAL-GATES.md) | paced ۳۴۸۰ درخواست، ۸۲/۸۲، ۱۷۷/۱۷۷، SBOM منبع ۱۰۷۰ و ۴ APK تاریخی؛ G02…07 هنوز OPEN |
 | B08-06c / G05-R | [اصلاح کنترل‌شده وابستگی‌ها](B08-06c-G05-R-DEPENDENCY-REMEDIATION.md) | اصلاح ۱۰ بسته، صفر match از ۷۱ advisory قبلی و اسکن تازه صفر advisory؛ review/SBOM/device/CI باز |
 | B09 | [بانک بازی‌های کاردرمانی و توانبخشی دیجیتال](B09-GAME-BANK-INTEGRATION-ROADMAP.md) | ۸ مرحله B09-01…08؛ طراحی B09-01A ثبت؛ runtime و خروج 01/B08 gates باز؛ درگاه مستقل |
+| B08-06c / B09-01B آماده‌سازی | [PITR و fixture مرورگر](B08-06c-PITR-B09-FIXTURE-EVIDENCE.md) | ۸۲/۸۲، ۱۷۷/۱۷۷، encrypted PITR واقعی محلی، ۲۰/۲۰ check canary؛ گیت‌ها و actual runtime باز |
 | B09-01A | [معماری و قرارداد و شواهد طراحی](B09-01-DESIGN-CONTRACT-RELEASE.md) | ۵/۵ demo build reproducible، ۹/۹ fixture؛ child-only/bridge/device/review و B09-01B باز |
 
 **مبنای B02:** شاخهٔ `main`، کامیت `54ee33997a3ccbfdf94860baee6c6c1b28c1708d` (شامل `apps/clinic`، `apps/patient`، `apps/patient-mobile`، `apps/therapist` و `apps/therapist-mobile`). قرارداد [پیشنهادی قبلی API](../API_SPEC.md) به عنوان منبع تاریخی بررسی شده؛ پیش‌نویس جدید هنگام B05 جایگزین/گسترش داده خواهد شد. مالک محصول پس از B02 پیش‌فرض‌های پیشنهادی را به عنوان مبنای B03 تایید کرد. جزئیات باز Dها به‌ویژه سیاست مالی، رضایت/هویت و انتشار واقعی همچنان نیازمند تایید اختصاصی‌اند؛ این تایید کلی مجوز عرضهٔ بالینی نیست. مبنای B03: `main@0b2427219640155c917312323821d4efae3469a0`.
