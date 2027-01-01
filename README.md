@@ -156,3 +156,5 @@ pnpm test
 [B09-01A طراحی معماری و قرارداد بانک بازی](docs/backend/B09-01-DESIGN-CONTRACT-RELEASE.md): با تأیید مالک طراحی بی‌داده موازی، مدل CARE/registry/ACL، bridge و release، ۵ demo build قابل بازسازی و ۹/۹ fixture آفلاین؛ B09-01B و گیت‌های مرتبط B08 باز. هیچ runtime، migration یا API جدید اجرا نشده است.
 
 [B08-06c / B09-01B آماده‌سازی گیت](docs/backend/B08-06c-PITR-B09-FIXTURE-EVIDENCE.md): encrypted base+WAL PITR واقعی محلی و ۲۰/۲۰ browser canary؛ گیت عملیاتی/مستقل/device/CI همچنان باز، هیچ موتور واقعی یا API جدید اجرا نشد.
+
+[B08-06c / G04 CI واقعی](docs/backend/B08-06c-G04-REMOTE-CI.md): اصلاح fixture تست cross-tab؛ regression و rehearsal remote PASS، history guard FAIL و گیت باز و هیچ انتشار واقعی مجاز نیست.

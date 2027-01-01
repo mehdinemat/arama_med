@@ -171,3 +171,5 @@ B09-01 هنوز شروع نشود؛ گام محلی بعد G05-R با اولوی
 
 ## ۸. پیگیری G06 و fixture طراحی (۱ ژانویه ۲۰۲۷)
 [شواهد جدید](B08-06c-PITR-B09-FIXTURE-EVIDENCE.md)؛ ۸۲/۸۲ backend، ۱۷۷/۱۷۷ wire، encrypted base+WAL PITR محلی PASS همراه tamper test و named target. G06 operational/multi-hour باز؛ G02…07 باز. B09-01B فقط آماده‌سازی fixture cross-origin؛ نه native یا actual game integration.
+
+**آخرین پیگیری G04:** [اجرای واقعی remote و اصلاح fixture آزمون نشست](B08-06c-G04-REMOTE-CI.md)؛ push/dispatch و regression/rehearsal remote PASS، history دو finding و overall FAIL، G04/G05 خروج باز. هیچ waiver و release.

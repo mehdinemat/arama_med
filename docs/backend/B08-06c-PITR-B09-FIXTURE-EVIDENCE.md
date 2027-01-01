@@ -60,3 +60,5 @@ python3 docs/backend/fixtures/b09-01/check_browser_isolation.py
 | G09 | ممنوع: هیچ پایلوت یا انتشار واقعی |
 
 برای خروج B09-01B فراهم‌کردن review مستقل، دستگاه هدف (و SDK/toolchain/CI) و read/write GitHub + ثبت شواهد مربوط لازم است. owner approval این نوبت ثبت شد ولی بلوکرها هنوز جایگزین یا حذف نشده‌اند. پس از گیت‌ها: بسته child-only واقعی سه بازی از repo مستقل، حذف planner/mock/samples/storage و generic adapter pinned، CI/release provenance و test کامل web/native واقعی، review contract و acceptance؛ سپس B09-02 با تأیید مالک. تا آن زمان فقط fixture/design synthetic؛ درگاه واقعی مستقل، هیچ ورود به پیاده‌سازی بازی‌ها.
+
+**پیگیری بعدی G04 remote:** [شواهد واقعی GitHub Actions و اصلاح fixture](B08-06c-G04-REMOTE-CI.md)؛ دسترسی و push برقرار شد، regression و rehearsal remote با PITR PASS، history دو finding و خروج گیت باز؛ هیچ ادعای تکمیل B09 runtime.

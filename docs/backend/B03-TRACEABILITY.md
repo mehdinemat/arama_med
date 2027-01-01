@@ -97,3 +97,5 @@
 
 
 **B09-01B آماده‌سازی گیت / B08-06c G06:** [شواهد](B08-06c-PITR-B09-FIXTURE-EVIDENCE.md)؛ real PG PITR/ACL و ۲۰/۲۰ browser canary، نه GAT-08/09 واقعی، native یا full authorization. خروج مرحله باز.
+
+**B08-06c / G04:** [remote CI و اصلاح fixture](B08-06c-G04-REMOTE-CI.md)؛ cross-tab logout test حفظ شد؛ regression و rehearsal remote PASS، history guard همچنان FAIL، G02…07 باز. عدم تغییر مدل/ACL/contract.
