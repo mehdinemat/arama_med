@@ -145,6 +145,6 @@ pnpm test
 
 [B08-06b گیت امنیت و staging](docs/backend/B08-06b-SECURITY-STAGING-GATE.md): ممیزی مجوز مؤثر PostgreSQL، ماتریس هفت نقش، بار ترکیبی و بازیابی سرد، CI دستی بدون deployment و چک‌لیست دستگاه/production. بررسی مستقل، دستگاه واقعی، CI remote و سیاست‌ها باز؛ PSP واقعی معوق.
 
-[B08-06c آمادگی انتشار](docs/backend/B08-06c-RELEASE-READINESS.md): بخش محلی synthetic، hardening نشست وب، مسیر USB debug گوشی واقعی و history guard، ۶۳/۶۳ IAM، ۳۵/۳۸ backend unit با ۳ skip PG، سه web و سه Android JS bundle؛ تایید دستگاه/PG/CI remote/review و تاریخچه APK همچنان باز. PSP واقعی مستقل و معوق.
+[B08-06c آمادگی انتشار](docs/backend/B08-06c-RELEASE-READINESS.md): بخش محلی synthetic، hardening نشست وب، مسیر USB debug گوشی واقعی و history guard، ۶۳/۶۳ IAM، دو اجرای ۸۲/۸۲ backend با PG17/Chromium و ۱۷۷/۱۷۷ wire، چهار smoke مرورگر و restore/WAL پاس؛ سه web و سه Android JS bundle؛ audit وابستگی ۳۳ high، رفع یافته‌ها و تایید دستگاه/CI remote/review/تاریخچه APK و long soak باز. PSP واقعی مستقل و معوق.
 
 [B09 بانک بازی‌های کاردرمانی و توانبخشی دیجیتال](docs/backend/B09-GAME-BANK-INTEGRATION-ROADMAP.md): ادغام موتور مستقل arama_game با CARE/IAM آراما، ۸ مرحله اجرایی آینده، تجویز و گزارش بیمار و درمانگر، قرارداد نسخه‌دار، امنیت و پذیرش سرتاسری؛ فقط برنامه‌ریزی، اجرای بعد از B08-06c و تایید مالک. PSP واقعی مانع توسعه synthetic نیست.

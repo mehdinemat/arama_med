@@ -169,4 +169,6 @@ No schema or contract changes. The fixture launcher smoke now publishes a privat
 
 ### B08-06c release readiness (local / synthetic)
 
-[Evidence and physical-device debug fixture, DEV-01…08](../../docs/backend/B08-06c-RELEASE-READINESS.md). Android physical fixture uses explicit USB reverse and loopback only. No schema/API change. PostgreSQL/browser/actual-device and independent CI/review gates remain open; historical APK path findings require review. No production deployment.
+[Evidence and physical-device debug fixture, DEV-01…08](../../docs/backend/B08-06c-RELEASE-READINESS.md). Android physical fixture uses explicit USB reverse and loopback only. No schema/API change. Local PostgreSQL/Chromium regression, cold restore and immediate-shutdown WAL recovery passed January 1, 2027; physical-device and independent CI/review gates remain open; historical APK path findings require review. No production deployment.
+
+For the explicit public-npm-only dependency advisory workflow, see B08-06c section 5.2. `node scripts/staging-dependency-audit.mjs --inventory` is offline when run from the repository root. High/critical matches fail the audit; no network or dependency updates occur by default.

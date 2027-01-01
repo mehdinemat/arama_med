@@ -73,3 +73,5 @@
 
 
 **B08-06c:** [آمادگی انتشار](B08-06c-RELEASE-READINESS.md)؛ رفع اشکال امنیتی نشست و USB debug synthetic و history guard، بدون تغییر Dها یا شرایط تولید. سیاست consent/retention/provider/offline و تایید مستقـل و PSP/export طبق گیت‌های پیشین باز یا معوق‌اند.
+
+**پیگیری B08-06c (۱ ژانویه ۲۰۲۷):** اجازه موردی مالک فقط برای نام/نسخه عمومی npm در bulk advisory G05 ثبت شد؛ هیچ مجوز ارسال داده یا lockfile کامل، policy جدید یا تغییر Dها نیست. ۳۳ high در [سند مرحله](B08-06c-RELEASE-READINESS.md) باز است؛ G01 regression محلی پاس؛ device/CI/review/long soak و سایر گیت‌های واقعی برقرارند.

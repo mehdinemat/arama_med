@@ -1,6 +1,6 @@
 # B08-06c — بازبینی گیت‌های انتشار، رفع اشکال نشست و آمادگی آزمون دستگاه
 
-**وضعیت: بخش محلی اجرا و مستند شده؛ گیت خروج B08-06c باز است.** تایید مالک برای اجرای مرحله، ۳۱ دسامبر ۲۰۲۶. مبنا: B08-06b (`39e2929`) و الحاقیه رودمپ B09 (`b651158`). فقط synthetic؛ هیچ migration، API operation، policy، grant، PSP، استقرار، APK/IPA جدید یا داده واقعی اضافه نشده است. حفظ M033 و ۱۷۷ route. این بازبینی داخلی است، نه تایید بازبین مستقل. B09 هنوز فقط رودمپ است.
+**وضعیت: رگرسیون محلی کامل PG/HTTP/Browser و بازیابی بحران پاس (۱ ژانویه ۲۰۲۷)؛ گیت خروج B08-06c باز است.** بخش‌های ۱–۴ شواهد اولیه ۳۱ دسامبر و بخش ۵ وضعیت جدیدتر و حاکم بر آن‌هاست. تایید مالک برای اجرای مرحله، ۳۱ دسامبر ۲۰۲۶. مبنا: B08-06b (`39e2929`) و الحاقیه رودمپ B09 (`b651158`). فقط synthetic؛ هیچ migration، API operation، policy، grant، PSP، استقرار، APK/IPA جدید یا داده واقعی اضافه نشده است. حفظ M033 و ۱۷۷ route. این بازبینی داخلی است، نه تایید بازبین مستقل. B09 هنوز فقط رودمپ است.
 
 ## ۱. رفع blockerهای قابل بازتولید در این محیط
 
@@ -78,3 +78,79 @@ adb -s DEVICE shell am start -n org.arama.therapist/.MainActivity --ez aramaSynt
 | G09 | ممنوع | هیچ پایلوت/انتشار واقعی قبل از بسته‌شدن گیت‌های قابل اعمال و تایید صریح مالک. |
 
 **کار بعدی همچنان تکمیل B08-06c است، نه B09-01.** گیت B09 طبق [رودمپ بازی](B09-GAME-BANK-INTEGRATION-ROADMAP.md) نیازمند baseline و closure مربوط به B08-06c (خصوصاً IAM/CARE/واقعی دستگاه و CI)، مالک و گیت‌های صریح است. پس از دسترسی خارجی، شواهد missing را به همین سند اضافه کنید؛ اگر نتیجه fail یا blocked بود، issue و اصلاح/تست بعدی ثبت شود. اجرای صرفاً محلی و باز بودن gate صراحتاً در HANDOFF و تصمیمات باقی می‌ماند.
+
+
+## ۵. پیگیری گیت‌ها — ۱ ژانویه ۲۰۲۷
+
+مالک ادامه مرحله را تأیید کرد و به‌طور جداگانه اجازه ارسال **فقط نام و نسخه وابستگی‌های عمومی npm** را برای بررسی G05 در همین نوبت داد. مبنا: `c93a32a` (چهار commit محلی پس از `a996e6c`). بدون تغییر در policy، migration M033، ۱۷۷ route، داده واقعی، درگاه پرداخت یا پیاده‌سازی B09.
+
+### ۵.۱. G01 — اجرای واقعی محلی: PASS
+
+با index و بسته‌های امضاشده Debian trixie، در مسیر موقت disposable، PostgreSQL **17.12** و Chromium headless shell **156.0.8078.79** فراهم شدند؛ CDN مرورگر Playwright در دسترس نبود، بنابراین executable واقعی Chromium صریحاً تعیین شد. هیچ بسته‌ای در repo یا سیستم نصب سراسری نشد. Expo web کلینیک تازه export شد؛ خروجی وب دو اپ دیگر همان build مبناست (بدون تغییر UI).
+
+| آزمون | نتیجه ۱ ژانویه |
+|---|---|
+| `rehearse-recovery.mjs` با PG17 و Chromium | دو اجرای کامل: هر بار ۸۲/۸۲ backend، صفر fail و skip؛ تمام ۱۷۷/۱۷۷ operation با پاسخ wire موفق. بررسی‌های effective ACL، RLS، isolation، cookie/CSRF و migration no-op نیز پاس. |
+| بار ترکیبی | هر بار ۱۲۰ دور، ۳۴۸۰ درخواست در هفت نقش P/G/T/R/M/F/O؛ اجرای پس از افزودن crash test: ۵۲۰٫۸ req/s، p95=56.8ms، max=131.7ms، صفر خطای سرور/abort/shed. این اندازه‌گیری محلی synthetic است، نه بار چندساعته یا SLA. |
+| مرورگر واقعی و transport آزمایشی | ۴/۴ P/T/R/M، از جمله logout بین تب‌ها، offline lock، role filtering و command؛ transport این چهار smoke از نوع mock است و جایگزین آزمون server-backed نیست. |
+| `dev-fixture.mjs --smoke` | HTTPS واقعی + PG: پنج جریان O، T، P خصوصی، P کلینیک و کلینیک پاس؛ native loopback HTTP login و دو context درمانگر پاس (HTTP fixture، نه گوشی واقعی). شش check موفق. |
+| بازیابی سرد | ۳۳ migration، ۹۱ جدول، ۲۰۶۱ سطر synthetic، fingerprints داده دقیقاً برابر؛ ACL/RLS/role و probe deny حفظ؛ ۲٫۵۹ ثانیه محلی، نه RTO. |
+| خاموشی فوری و WAL recovery (تست افزوده) | فقط کلاستر restored موقت: marker با commit تأییدشده و synchronous_commit روشن حفظ شد؛ marker تراکنش باز rollback شد، fingerprint تمام جداول دامنه، ACL، migration no-op و probe deny پس از restart حفظ شدند؛ ۱٫۰۲ ثانیه (نه RTO). |
+| دستگاه، CI و مستقل | آزمون محلی واقعی مرورگر و دیتابیس به معنی APK/IPA یا گوشی واقعی، remote Actions یا review مستقل نیست. این موارد باز باقی می‌مانند. |
+
+تکرار آزمون (مقادیر مسیر، مسیر ابزارهای محلی مورد اعتماد باشند):
+```sh
+ARAMA_PG_BIN=/path/to/pg17/bin ARAMA_TEST_BROWSER_BINARY=/path/to/chromium \
+  ARAMA_B08_SOAK_ROUNDS=120 node services/backend/scripts/rehearse-recovery.mjs
+ARAMA_TEST_BROWSER_BINARY=/path/to/chromium node packages/iam-session/tests/browser-smoke.mjs
+ARAMA_PG_BIN=/path/to/pg17/bin ARAMA_TEST_BROWSER_BINARY=/path/to/chromium \
+  ARAMA_TEST_CLINIC_WEB_DIR=/path/to/clinic-web-export node services/backend/scripts/dev-fixture.mjs --smoke
+```
+
+### ۵.۲. G05 — بررسی وابستگی عمومی انجام شد؛ **FAIL / باز برای رفع یافته‌ها**
+
+Lockfileهای بررسی‌شده: ۸۶۳ package entry در pnpm workspace و ۶۶۸ node در npm مستقل کلینیک (بدون root)، پس از حذف تکرار **۸۸۳ نام عمومی، ۱۰۸۹ جفت نام/نسخه**. Hash SHA-256:
+- `pnpm-lock.yaml`: `6a4dacefa8c768c7031b5629e5047133ffa8e942ba74a8d8d149fbfa91fb1c4c`
+- `apps/clinic/package-lock.json`: `75cd6aeaf15de7f61a268dca9c821b52a390f5889582f866055881f07ea4058b`
+
+فقط map نام عمومی/نسخه دقیق به [npm bulk advisory](https://registry.npmjs.org/-/npm/v1/security/advisories/bulk) از طریق HTTPS POST ارسال شد؛ هیچ lockfile کامل، dependency tree، نام یا نسخه پروژه خصوصی، credential، فایل یا داده بیمار ارسال نشد. Quick audit fallback انجام نشد. پاسخ موفق با semver و inventory تطبیق داده شد. نتیجه **۷۱ شناسه advisory متمایز در ۱۰ بسته: ۰ critical، ۳۳ high، ۲۷ moderate و ۱۱ low**. advisory match به معنای exploit قطعی یا حضور در artifact تولیدی نیست؛ پوشش دیتابیس سرویس هم اثبات نبود آسیب‌پذیری نیست. دامنه شامل dev/build و هر دو lockfile است، نه SBOM امضاشده APK یا OS/Gradle.
+
+| بسته و نسخه متأثر | دامنه | High | Moderate | Low | مسیر نزدیک / اقدام |
+|---|---|---:|---:|---:|---|
+| domutils 3.2.2 | clinic | 2 | 4 | 0 | css-select؛ ارتقای سازگار parent، بررسی پردازش محتوای خارجی |
+| image-size 1.2.1 | workspace + clinic | 2 | 0 | 0 | Metro هر دو؛ بررسی نسخه Metro/RN/Expo هماهنگ؛ ورودی تصویر در build و runtime جدا بررسی شود |
+| node-forge 1.4.5 / 1.4.6 | workspace / clinic | 6 | 4 | 4 | selfsigned در workspace، expo/cli و expo/code-signing-certificates در clinic؛ بررسی chain و تست TLS/signing |
+| postcss 8.4.49 | clinic | 2 | 2 | 0 | expo/metro-config؛ workspace 8.5.35 در پاسخ فعلی match ندارد؛ ارتقای هماهنگ Expo |
+| tar 7.5.24 | clinic | 21 | 8 | 4 | expo/cli؛ ارتقای parent و بررسی استخراج archive و build supply chain |
+| css-what 6.2.2 | clinic | 0 | 3 | 0 | triage و retest |
+| fast-xml-parser 4.5.7 | workspace | 0 | 1 | 1 | triage و retest |
+| glob 13.0.7 | clinic | 0 | 2 | 1 | triage و retest |
+| minimatch 9.0.9 / 10.2.6 | clinic | 0 | 2 | 0 | triage و retest |
+| turbo 2.8.20 | workspace | 0 | 1 | 1 | triage و retest |
+
+شناسه‌های npm advisory به تفکیک ۵ بسته high:
+- domutils: 1254456, 1254538
+- image-size: 1239765, 1239766
+- node-forge: 1254937, 1254938, 1255152, 1255155, 1255156, 1255157
+- postcss: 1124252, 1139510
+- tar: 1251052, 1251110, 1251111, 1251112, 1251114, 1251100, 1251101, 1251102, 1251103, 1251104, 1251105, 1251106, 1251107, 1251115, 1251116, 1251117, 1251319, 1251320, 1251785, 1251786, 1253684
+
+اسکریپت تکرارپذیر `scripts/staging-dependency-audit.mjs`: رفتار پیش‌فرض کاملاً آفلاین، اعتبارسنجی دو lockfile و exact version، alias واقعی رجیستری، عدم ارسال root؛ `--inventory-json` برای مرور دستی عمومی بودن بسته‌ها پیش از **هر** ارسال. فقط با رضایت صریح آن نوبت و تأیید inventory، `--audit-public-npm`؛ بدون fallback یا نصب جدید. `--read-response FILE` برای بازتحلیل آفلاین پاسخ در همان inventory؛ exit 1 برای high/critical یا خرابی، نه pass. خروجی raw پاسخ و payload commit نشدند. payload بازتولیدشده دقیقاً با جفت‌های ارسالی برابر بود و شمارش مستقل تکرار شد. دو آزمون جدید audit آفلاین (inventory، match/exit severity و پاسخ نامعتبر) و دو آزمون history guard باهم ۴/۴ پاس شدند؛ هیچ تماس شبکه‌ای در این unit tests نبود.
+
+**گام امنیتی بعد:** dependency remediation جداگانه در B08-06c (G05-R): تعیین reachability برای server/clients/native/build، بررسی نسخه امن موجود و سازگاری parent، تغییر کنترل‌شده دو lockfile مستقل بدون merge یا `audit fix --force`؛ بسیاری از rangeهای high از major فعلی parent عبور می‌کنند (مثلاً tar <8.0.2 و image-size <=2.0.2 و domutils <=4.0.2)، پس override کور خطر شکستن Expo/Metro/RN دارد. build و آزمون سه اپ، PG، HTTP، browser و device دوباره؛ scan پس از اجازه همان نوبت، SBOM/provenance/signing native + review history APK با reviewer مستقل. اگر fix ممکن نبود، ثبت محدودیت، ممانعت انتشار و تصمیم امنیتی مستند مالک/بازبین لازم است؛ «صرفاً build dependency» دلیل پذیرش خودکار نیست. در این پیگیری هیچ dependency upgrade و رفع advisory ادعا نشده است.
+
+### ۵.۳. وضعیت جاری گیت‌ها
+
+| گیت | وضعیت |
+|---|---|
+| G01 | PASS محلی کامل از مبنای فعلی؛ اجرای مجدد پس از هر تغییر lockfile یا کد. |
+| G02 | OPEN — تکمیل بازبینی مستقل P0 و یافته‌ها؛ داخلی جایگزین نیست. |
+| G03 | OPEN — DEV-01…08 روی دستگاه واقعی / UX / native debug-release، بدون APK واقعی در این نوبت. |
+| G04 | OPEN — GitHub push و workflow هر دو job باید تأیید شوند. |
+| G05 | OPEN / dependency audit FAIL — G05-R، review APK، SBOM و provenance. |
+| G06 | OPEN — cold restore و WAL restart محلی پاس؛ long soak نماینده چندساعته و operational monitoring/PITR/RPO/RTO هنوز باز. |
+| G07 | OPEN — consent/retention/provider و سیاست‌های واقعی طبق Dها. |
+| G08 | مستقل/معوق — PSP و export. |
+| G09 | ممنوع — استقرار یا داده واقعی. |
+
+B09-01 هنوز شروع نشود؛ گام محلی بعد G05-R با اولویت رفع high و ثبت شواهد است، همزمان کارهای وابسته به دسترسی خارجی G02/G03/G04 و G06 حفظ شوند. درگاه واقعی مانع مستقلی برای توسعه synthetic بانک بازی‌ها نیست، اما گیت IAM/CARE/امنیت و B08 طبق رودمپ پابرجاست.

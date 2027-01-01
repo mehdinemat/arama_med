@@ -38,8 +38,9 @@ function start(dir,p){
   active.add(dir)
   pgCommand('pg_ctl',['-D',dir,'-l',join(root,'postgres.log'),'-o','-h 127.0.0.1 -p '+p+' -c unix_socket_directories=','-w','start'])
 }
-function stop(dir){
-  pgCommand('pg_ctl',['-D',dir,'-m','fast','-w','stop'])
+function stop(dir,mode='fast'){
+  assert(['fast','immediate'].includes(mode))
+  pgCommand('pg_ctl',['-D',dir,'-m',mode,'-w','stop'])
   active.delete(dir)
 }
 async function withClient(role,p,fn,db){
@@ -117,6 +118,31 @@ try{
     }
   })
   console.log('B08-01 cold restore PASS: '+actual.migrations.length+' migrations, '+Object.keys(actual.tables).length+' tables, '+Object.values(actual.tables).reduce((n,r)=>n+r.count,0)+' synthetic rows fingerprinted; RLS, roles, migration no-op and restricted access verified; '+((performance.now()-recoveryStart)/1000).toFixed(2)+'s local recovery (not an RTO).')
+  // Only the generated restored cluster is eligible for this deliberate crash.
+  // An acknowledged commit must survive WAL replay; an open transaction must not.
+  await withClient('admin',p2,async c=>{
+    await c.query('CREATE SCHEMA rehearsal_probe; REVOKE ALL ON SCHEMA rehearsal_probe FROM PUBLIC; CREATE TABLE rehearsal_probe.markers (marker text PRIMARY KEY)')
+    await c.query("BEGIN; SET LOCAL synchronous_commit=on; INSERT INTO rehearsal_probe.markers VALUES ('durable'); COMMIT")
+  })
+  const pending=new pg.Client({connectionString:uri('admin',p2),connectionTimeoutMillis:3000,statement_timeout:30000})
+  let crashStart
+  pending.on('error',()=>{}) // The deliberate shutdown can emit an asynchronous connection error.
+  try{
+    await pending.connect()
+    await pending.query("BEGIN; INSERT INTO rehearsal_probe.markers VALUES ('uncommitted')")
+    crashStart=performance.now()
+    stop(restored,'immediate')
+  }finally{await pending.end()}
+  start(restored,p2)
+  await withClient('admin',p2,async c=>{
+    assert.deepEqual((await c.query('SELECT marker FROM rehearsal_probe.markers ORDER BY marker')).rows,[{marker:'durable'}])
+    await c.query('DROP SCHEMA rehearsal_probe CASCADE')
+  })
+  assert.deepEqual(await snapshot(p2),expected,'Domain data changed after crash recovery')
+  assert.deepEqual(await withClient('admin',p2,c=>auditRuntimeCatalog(c)),audit,'ACL drift after crash recovery')
+  assert.deepEqual(await runMigrations({ARAMA_ENV:'test',ARAMA_MIGRATION_URL:uri('migrator',p2)}),[])
+  await withClient('probe',p2,c=>assert.rejects(()=>c.query('SELECT * FROM arama.patient_record'),e=>e.code==='42501'))
+  console.log('B08-06c immediate shutdown/WAL recovery PASS: durable commit retained, uncommitted transaction rolled back, domain fingerprints, ACL and migration no-op verified; '+((performance.now()-crashStart)/1000).toFixed(2)+'s local recovery (not an RTO).')
   stop(restored)
 } catch(error){
   // pg errors and command arguments may include ephemeral credentials. Do not print them.
