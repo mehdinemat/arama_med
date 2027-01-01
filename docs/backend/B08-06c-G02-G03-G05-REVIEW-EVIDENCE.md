@@ -39,3 +39,5 @@ clean `npm ci --no-audit --no-fund` با lock جدید در پوشه موقت م
 ## ۴. نتیجه گیت
 
 G01 regression روی `2ea8c8c` PASS و run جدید در جریان؛ G02 مستقل باز؛ G03 source/prebuild و Codegen PASS، merged therapist قبلی PASS، بیمار/کلینیک CI جدید و device باز؛ G04 سابق regression/rehearsal PASS و history FAIL؛ G05 منشأ metadata دقیق‌تر، history guard و مستقل review باز؛ G06 long soak و عملیاتی باز؛ G07 سیاست‌های مصوب بیرونی باز؛ G08 PSP/export مستقل و معوق؛ G09 انتشار حقیقی ممنوع. B09-01B آماده‌سازی design-only سابق؛ runtime/B09-02 قبل closure مربوط و تایید مالک آغاز نشود.
+
+**آخرین CI:** #53152968731 backend regression SUCCESS؛ #53152974830 Android merged checks SUCCESS (clinic, patient-mobile, therapist-mobile). تصمیم صریح مالک: DEV-01…08 و تست native واقعی در B09-08؛ G03 باز تا پذیرش فیزیکی و review، سایر گیت‌ها مستقل. [B09-01B](B09-01B-CHILD-FIXTURE.md).

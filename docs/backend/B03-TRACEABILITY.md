@@ -101,3 +101,5 @@
 **B08-06c / G04:** [remote CI و اصلاح fixture](B08-06c-G04-REMOTE-CI.md)؛ cross-tab logout test حفظ شد؛ regression و rehearsal remote PASS، history guard همچنان FAIL، G02…07 باز. عدم تغییر مدل/ACL/contract.
 
 **B08-06c G02/G03/G05:** [privacy و review evidence](B08-06c-G02-G03-G05-REVIEW-EVIDENCE.md)؛ deny backup/cleartext release صریح؛ بدون تغییر ACL/route/مدل، مستقل review/device باز.
+
+**B09-01B شروع:** [سه خروجی synthetic](B09-01B-CHILD-FIXTURE.md)؛ هیچ GAT واقعی بسته نشده. DEV-01…08 و native acceptance در B09-08؛ contract/review پیش از B09-02.

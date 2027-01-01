@@ -1,0 +1,1031 @@
+[
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "ready",
+    "messageId": "child-1",
+    "sessionId": "fixture-session-garden",
+    "nonce": "fixture-nonce-garden",
+    "sequence": 1,
+    "payload": {
+      "gameId": "garden",
+      "gameVersion": "1.1.0",
+      "artifactSha256": "802251703c43fdcea22c07f8f117b0d4597ecc0254addd83a8cbe0fbe75f9df6"
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "initAccepted",
+    "messageId": "child-2",
+    "sessionId": "fixture-session-garden",
+    "nonce": "fixture-nonce-garden",
+    "sequence": 2,
+    "payload": {
+      "configSha256": "53ce16e506ee372cc2fcf8a8fd71d8d794b9f3a97850282f17355ed30a903bd7"
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-3",
+    "sessionId": "fixture-session-garden",
+    "nonce": "fixture-nonce-garden",
+    "sequence": 3,
+    "payload": {
+      "name": "sessionStarted",
+      "activeMs": 2
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "checkpoint",
+    "messageId": "child-4",
+    "sessionId": "fixture-session-garden",
+    "nonce": "fixture-nonce-garden",
+    "sequence": 4,
+    "payload": {
+      "checkpointSha256": "744efc98feafa81fd5d39933d1bcc9dc9e46530b74eb081b4d1d149284dfd1c5",
+      "checkpoint": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-garden",
+        "gameId": "garden",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "802251703c43fdcea22c07f8f117b0d4597ecc0254addd83a8cbe0fbe75f9df6",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "53ce16e506ee372cc2fcf8a8fd71d8d794b9f3a97850282f17355ed30a903bd7",
+        "activeMs": 3,
+        "pausedMs": 0,
+        "reason": "interrupted",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 2,
+            "endMs": 3,
+            "status": "none",
+            "level": 1,
+            "configSha256": "53ce16e506ee372cc2fcf8a8fd71d8d794b9f3a97850282f17355ed30a903bd7",
+            "rtMs": null,
+            "hints": 0,
+            "retry": false,
+            "metrics": {}
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "unknown"
+        }
+      }
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-5",
+    "sessionId": "fixture-session-garden",
+    "nonce": "fixture-nonce-garden",
+    "sequence": 5,
+    "payload": {
+      "name": "sessionPaused",
+      "activeMs": 55
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "checkpoint",
+    "messageId": "child-6",
+    "sessionId": "fixture-session-garden",
+    "nonce": "fixture-nonce-garden",
+    "sequence": 6,
+    "payload": {
+      "checkpointSha256": "97220169861052f3aa9797d92c84bd7896c0ce55959601341f3d7c9b2a75334a",
+      "checkpoint": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-garden",
+        "gameId": "garden",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "802251703c43fdcea22c07f8f117b0d4597ecc0254addd83a8cbe0fbe75f9df6",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "53ce16e506ee372cc2fcf8a8fd71d8d794b9f3a97850282f17355ed30a903bd7",
+        "activeMs": 55,
+        "pausedMs": 0,
+        "reason": "interrupted",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 2,
+            "endMs": 55,
+            "status": "none",
+            "level": 1,
+            "configSha256": "53ce16e506ee372cc2fcf8a8fd71d8d794b9f3a97850282f17355ed30a903bd7",
+            "rtMs": null,
+            "hints": 0,
+            "retry": false,
+            "metrics": {}
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "unknown"
+        }
+      }
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-7",
+    "sessionId": "fixture-session-garden",
+    "nonce": "fixture-nonce-garden",
+    "sequence": 7,
+    "payload": {
+      "name": "sessionResumed",
+      "activeMs": 55
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "checkpoint",
+    "messageId": "child-8",
+    "sessionId": "fixture-session-garden",
+    "nonce": "fixture-nonce-garden",
+    "sequence": 8,
+    "payload": {
+      "checkpointSha256": "68575d4a7fa529d2d1639c89d4d9e7f89328ff03aae1138ef21a2b112e76b190",
+      "checkpoint": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-garden",
+        "gameId": "garden",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "802251703c43fdcea22c07f8f117b0d4597ecc0254addd83a8cbe0fbe75f9df6",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "53ce16e506ee372cc2fcf8a8fd71d8d794b9f3a97850282f17355ed30a903bd7",
+        "activeMs": 56,
+        "pausedMs": 50,
+        "reason": "interrupted",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 2,
+            "endMs": 56,
+            "status": "none",
+            "level": 1,
+            "configSha256": "53ce16e506ee372cc2fcf8a8fd71d8d794b9f3a97850282f17355ed30a903bd7",
+            "rtMs": null,
+            "hints": 0,
+            "retry": false,
+            "metrics": {}
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "unknown"
+        }
+      }
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-9",
+    "sessionId": "fixture-session-garden",
+    "nonce": "fixture-nonce-garden",
+    "sequence": 9,
+    "payload": {
+      "name": "trialCompleted",
+      "activeMs": 102
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "checkpoint",
+    "messageId": "child-10",
+    "sessionId": "fixture-session-garden",
+    "nonce": "fixture-nonce-garden",
+    "sequence": 10,
+    "payload": {
+      "checkpointSha256": "b92a2212ee24c27ae8f6c642a9f597b2a8c3654b37f403163da19b8703bfd8d4",
+      "checkpoint": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-garden",
+        "gameId": "garden",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "802251703c43fdcea22c07f8f117b0d4597ecc0254addd83a8cbe0fbe75f9df6",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "53ce16e506ee372cc2fcf8a8fd71d8d794b9f3a97850282f17355ed30a903bd7",
+        "activeMs": 102,
+        "pausedMs": 50,
+        "reason": "interrupted",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 2,
+            "endMs": 102,
+            "status": "error",
+            "level": 1,
+            "configSha256": "53ce16e506ee372cc2fcf8a8fd71d8d794b9f3a97850282f17355ed30a903bd7",
+            "rtMs": 99,
+            "hints": 0,
+            "retry": false,
+            "metrics": {
+              "selected": false,
+              "selectionMs": 99
+            }
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "touch"
+        }
+      }
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-11",
+    "sessionId": "fixture-session-garden",
+    "nonce": "fixture-nonce-garden",
+    "sequence": 11,
+    "payload": {
+      "name": "exitRequested",
+      "activeMs": 322
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-12",
+    "sessionId": "fixture-session-garden",
+    "nonce": "fixture-nonce-garden",
+    "sequence": 12,
+    "payload": {
+      "name": "sessionAbandoned",
+      "activeMs": 323
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "deliver",
+    "messageId": "child-13",
+    "sessionId": "fixture-session-garden",
+    "nonce": "fixture-nonce-garden",
+    "sequence": 13,
+    "payload": {
+      "reportSha256": "c6dd8b1f0c3705b2c7b898fac86ddd822e69106ce69e892bbb171391ce913a9f",
+      "report": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-garden",
+        "gameId": "garden",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "802251703c43fdcea22c07f8f117b0d4597ecc0254addd83a8cbe0fbe75f9df6",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "53ce16e506ee372cc2fcf8a8fd71d8d794b9f3a97850282f17355ed30a903bd7",
+        "activeMs": 323,
+        "pausedMs": 50,
+        "reason": "exit",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 2,
+            "endMs": 102,
+            "status": "error",
+            "level": 1,
+            "configSha256": "53ce16e506ee372cc2fcf8a8fd71d8d794b9f3a97850282f17355ed30a903bd7",
+            "rtMs": 99,
+            "hints": 0,
+            "retry": false,
+            "metrics": {
+              "selected": false,
+              "selectionMs": 99
+            }
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "touch"
+        }
+      }
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "deliver",
+    "messageId": "child-14",
+    "sessionId": "fixture-session-garden",
+    "nonce": "fixture-nonce-garden",
+    "sequence": 14,
+    "payload": {
+      "reportSha256": "c6dd8b1f0c3705b2c7b898fac86ddd822e69106ce69e892bbb171391ce913a9f",
+      "report": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-garden",
+        "gameId": "garden",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "802251703c43fdcea22c07f8f117b0d4597ecc0254addd83a8cbe0fbe75f9df6",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "53ce16e506ee372cc2fcf8a8fd71d8d794b9f3a97850282f17355ed30a903bd7",
+        "activeMs": 323,
+        "pausedMs": 50,
+        "reason": "exit",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 2,
+            "endMs": 102,
+            "status": "error",
+            "level": 1,
+            "configSha256": "53ce16e506ee372cc2fcf8a8fd71d8d794b9f3a97850282f17355ed30a903bd7",
+            "rtMs": 99,
+            "hints": 0,
+            "retry": false,
+            "metrics": {
+              "selected": false,
+              "selectionMs": 99
+            }
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "touch"
+        }
+      }
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "ready",
+    "messageId": "child-1",
+    "sessionId": "fixture-session-trail",
+    "nonce": "fixture-nonce-trail",
+    "sequence": 1,
+    "payload": {
+      "gameId": "trail",
+      "gameVersion": "1.1.0",
+      "artifactSha256": "5cf7190817d2237112d242874e00d0721bb62716f713e8a7114d5e5d1e55e187"
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "initAccepted",
+    "messageId": "child-2",
+    "sessionId": "fixture-session-trail",
+    "nonce": "fixture-nonce-trail",
+    "sequence": 2,
+    "payload": {
+      "configSha256": "54dce2e47bc8f31e7590b4c09262af21039439e02c8d7b45bb95dcb35d85a6b3"
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-3",
+    "sessionId": "fixture-session-trail",
+    "nonce": "fixture-nonce-trail",
+    "sequence": 3,
+    "payload": {
+      "name": "sessionStarted",
+      "activeMs": 1
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "checkpoint",
+    "messageId": "child-4",
+    "sessionId": "fixture-session-trail",
+    "nonce": "fixture-nonce-trail",
+    "sequence": 4,
+    "payload": {
+      "checkpointSha256": "bc9a5bd34120116767db53e91213e860df9f58dda3d2b42281f2e2b41cb055c1",
+      "checkpoint": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-trail",
+        "gameId": "trail",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "5cf7190817d2237112d242874e00d0721bb62716f713e8a7114d5e5d1e55e187",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "54dce2e47bc8f31e7590b4c09262af21039439e02c8d7b45bb95dcb35d85a6b3",
+        "activeMs": 1,
+        "pausedMs": 0,
+        "reason": "interrupted",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 1,
+            "endMs": 1,
+            "status": "none",
+            "level": 1,
+            "configSha256": "54dce2e47bc8f31e7590b4c09262af21039439e02c8d7b45bb95dcb35d85a6b3",
+            "rtMs": null,
+            "hints": 0,
+            "retry": false,
+            "metrics": {}
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "unknown"
+        }
+      }
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-5",
+    "sessionId": "fixture-session-trail",
+    "nonce": "fixture-nonce-trail",
+    "sequence": 5,
+    "payload": {
+      "name": "sessionPaused",
+      "activeMs": 65
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "checkpoint",
+    "messageId": "child-6",
+    "sessionId": "fixture-session-trail",
+    "nonce": "fixture-nonce-trail",
+    "sequence": 6,
+    "payload": {
+      "checkpointSha256": "450698d925bff3dc731535c35fde1d95d837415325024ceaf3d1d899138ff454",
+      "checkpoint": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-trail",
+        "gameId": "trail",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "5cf7190817d2237112d242874e00d0721bb62716f713e8a7114d5e5d1e55e187",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "54dce2e47bc8f31e7590b4c09262af21039439e02c8d7b45bb95dcb35d85a6b3",
+        "activeMs": 65,
+        "pausedMs": 0,
+        "reason": "interrupted",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 1,
+            "endMs": 65,
+            "status": "none",
+            "level": 1,
+            "configSha256": "54dce2e47bc8f31e7590b4c09262af21039439e02c8d7b45bb95dcb35d85a6b3",
+            "rtMs": null,
+            "hints": 0,
+            "retry": false,
+            "metrics": {}
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "unknown"
+        }
+      }
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-7",
+    "sessionId": "fixture-session-trail",
+    "nonce": "fixture-nonce-trail",
+    "sequence": 7,
+    "payload": {
+      "name": "sessionResumed",
+      "activeMs": 65
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "checkpoint",
+    "messageId": "child-8",
+    "sessionId": "fixture-session-trail",
+    "nonce": "fixture-nonce-trail",
+    "sequence": 8,
+    "payload": {
+      "checkpointSha256": "849efc50393062c7484a2941e642317011d8092dca612e8eb9879775d50ec97f",
+      "checkpoint": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-trail",
+        "gameId": "trail",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "5cf7190817d2237112d242874e00d0721bb62716f713e8a7114d5e5d1e55e187",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "54dce2e47bc8f31e7590b4c09262af21039439e02c8d7b45bb95dcb35d85a6b3",
+        "activeMs": 65,
+        "pausedMs": 33,
+        "reason": "interrupted",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 1,
+            "endMs": 65,
+            "status": "none",
+            "level": 1,
+            "configSha256": "54dce2e47bc8f31e7590b4c09262af21039439e02c8d7b45bb95dcb35d85a6b3",
+            "rtMs": null,
+            "hints": 0,
+            "retry": false,
+            "metrics": {}
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "unknown"
+        }
+      }
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "checkpoint",
+    "messageId": "child-9",
+    "sessionId": "fixture-session-trail",
+    "nonce": "fixture-nonce-trail",
+    "sequence": 9,
+    "payload": {
+      "checkpointSha256": "088a444cdf61fe920a8f28a6f27bacc63f0de5fa60938b742656a057e7f4b78e",
+      "checkpoint": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-trail",
+        "gameId": "trail",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "5cf7190817d2237112d242874e00d0721bb62716f713e8a7114d5e5d1e55e187",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "54dce2e47bc8f31e7590b4c09262af21039439e02c8d7b45bb95dcb35d85a6b3",
+        "activeMs": 110,
+        "pausedMs": 33,
+        "reason": "interrupted",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 1,
+            "endMs": 110,
+            "status": "none",
+            "level": 1,
+            "configSha256": "54dce2e47bc8f31e7590b4c09262af21039439e02c8d7b45bb95dcb35d85a6b3",
+            "rtMs": null,
+            "hints": 0,
+            "retry": false,
+            "metrics": {}
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "touch"
+        }
+      }
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-10",
+    "sessionId": "fixture-session-trail",
+    "nonce": "fixture-nonce-trail",
+    "sequence": 10,
+    "payload": {
+      "name": "exitRequested",
+      "activeMs": 315
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-11",
+    "sessionId": "fixture-session-trail",
+    "nonce": "fixture-nonce-trail",
+    "sequence": 11,
+    "payload": {
+      "name": "trialCompleted",
+      "activeMs": 315
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-12",
+    "sessionId": "fixture-session-trail",
+    "nonce": "fixture-nonce-trail",
+    "sequence": 12,
+    "payload": {
+      "name": "sessionAbandoned",
+      "activeMs": 315
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "deliver",
+    "messageId": "child-13",
+    "sessionId": "fixture-session-trail",
+    "nonce": "fixture-nonce-trail",
+    "sequence": 13,
+    "payload": {
+      "reportSha256": "50bbe714b82bbde45a33aefa8e56c257b181038956ae3dda472860e590efc1ec",
+      "report": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-trail",
+        "gameId": "trail",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "5cf7190817d2237112d242874e00d0721bb62716f713e8a7114d5e5d1e55e187",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "54dce2e47bc8f31e7590b4c09262af21039439e02c8d7b45bb95dcb35d85a6b3",
+        "activeMs": 315,
+        "pausedMs": 33,
+        "reason": "exit",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 1,
+            "endMs": 315,
+            "status": "none",
+            "level": 1,
+            "configSha256": "54dce2e47bc8f31e7590b4c09262af21039439e02c8d7b45bb95dcb35d85a6b3",
+            "rtMs": null,
+            "hints": 0,
+            "retry": false,
+            "metrics": {
+              "durationMs": 314,
+              "exits": 0,
+              "outMs": 0,
+              "meanDev": null,
+              "maxDev": null,
+              "insidePct": null,
+              "length": 0,
+              "speed": null,
+              "speedSD": null,
+              "stops": 0,
+              "lifts": 0,
+              "progressPct": 0,
+              "missedStarts": 1
+            }
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "touch"
+        }
+      }
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "deliver",
+    "messageId": "child-14",
+    "sessionId": "fixture-session-trail",
+    "nonce": "fixture-nonce-trail",
+    "sequence": 14,
+    "payload": {
+      "reportSha256": "50bbe714b82bbde45a33aefa8e56c257b181038956ae3dda472860e590efc1ec",
+      "report": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-trail",
+        "gameId": "trail",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "5cf7190817d2237112d242874e00d0721bb62716f713e8a7114d5e5d1e55e187",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "54dce2e47bc8f31e7590b4c09262af21039439e02c8d7b45bb95dcb35d85a6b3",
+        "activeMs": 315,
+        "pausedMs": 33,
+        "reason": "exit",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 1,
+            "endMs": 315,
+            "status": "none",
+            "level": 1,
+            "configSha256": "54dce2e47bc8f31e7590b4c09262af21039439e02c8d7b45bb95dcb35d85a6b3",
+            "rtMs": null,
+            "hints": 0,
+            "retry": false,
+            "metrics": {
+              "durationMs": 314,
+              "exits": 0,
+              "outMs": 0,
+              "meanDev": null,
+              "maxDev": null,
+              "insidePct": null,
+              "length": 0,
+              "speed": null,
+              "speedSD": null,
+              "stops": 0,
+              "lifts": 0,
+              "progressPct": 0,
+              "missedStarts": 1
+            }
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "touch"
+        }
+      }
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "ready",
+    "messageId": "child-1",
+    "sessionId": "fixture-session-lights",
+    "nonce": "fixture-nonce-lights",
+    "sequence": 1,
+    "payload": {
+      "gameId": "lights",
+      "gameVersion": "1.1.0",
+      "artifactSha256": "9d4ac24c4cec6741955d76aeb12234fd8b32ec22827d63432b9398c45632159c"
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "initAccepted",
+    "messageId": "child-2",
+    "sessionId": "fixture-session-lights",
+    "nonce": "fixture-nonce-lights",
+    "sequence": 2,
+    "payload": {
+      "configSha256": "11f1c943e956d55f76f3589992489e501829e13f99dc1091ec62dfbf034d09e8"
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-3",
+    "sessionId": "fixture-session-lights",
+    "nonce": "fixture-nonce-lights",
+    "sequence": 3,
+    "payload": {
+      "name": "sessionStarted",
+      "activeMs": 1
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "checkpoint",
+    "messageId": "child-4",
+    "sessionId": "fixture-session-lights",
+    "nonce": "fixture-nonce-lights",
+    "sequence": 4,
+    "payload": {
+      "checkpointSha256": "09c0813ff981e8b24f7217f7ce60de777a7f92618adf97c093d071d4fd8f5be0",
+      "checkpoint": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-lights",
+        "gameId": "lights",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "9d4ac24c4cec6741955d76aeb12234fd8b32ec22827d63432b9398c45632159c",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "11f1c943e956d55f76f3589992489e501829e13f99dc1091ec62dfbf034d09e8",
+        "activeMs": 2,
+        "pausedMs": 0,
+        "reason": "interrupted",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 1,
+            "endMs": 2,
+            "status": "none",
+            "level": 1,
+            "configSha256": "11f1c943e956d55f76f3589992489e501829e13f99dc1091ec62dfbf034d09e8",
+            "rtMs": null,
+            "hints": 0,
+            "retry": false,
+            "metrics": {}
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "unknown"
+        }
+      }
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "checkpoint",
+    "messageId": "child-5",
+    "sessionId": "fixture-session-lights",
+    "nonce": "fixture-nonce-lights",
+    "sequence": 5,
+    "payload": {
+      "checkpointSha256": "e7dbd8031c36ae4ca248b7bb58d178cc3336e04a3ca85bb30abdd41c39a90904",
+      "checkpoint": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-lights",
+        "gameId": "lights",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "9d4ac24c4cec6741955d76aeb12234fd8b32ec22827d63432b9398c45632159c",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "11f1c943e956d55f76f3589992489e501829e13f99dc1091ec62dfbf034d09e8",
+        "activeMs": 220,
+        "pausedMs": 0,
+        "reason": "interrupted",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 1,
+            "endMs": 220,
+            "status": "none",
+            "level": 1,
+            "configSha256": "11f1c943e956d55f76f3589992489e501829e13f99dc1091ec62dfbf034d09e8",
+            "rtMs": null,
+            "hints": 0,
+            "retry": false,
+            "metrics": {}
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "touch"
+        }
+      }
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-6",
+    "sessionId": "fixture-session-lights",
+    "nonce": "fixture-nonce-lights",
+    "sequence": 6,
+    "payload": {
+      "name": "exitRequested",
+      "activeMs": 442
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-7",
+    "sessionId": "fixture-session-lights",
+    "nonce": "fixture-nonce-lights",
+    "sequence": 7,
+    "payload": {
+      "name": "trialCompleted",
+      "activeMs": 442
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "event",
+    "messageId": "child-8",
+    "sessionId": "fixture-session-lights",
+    "nonce": "fixture-nonce-lights",
+    "sequence": 8,
+    "payload": {
+      "name": "sessionAbandoned",
+      "activeMs": 442
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "deliver",
+    "messageId": "child-9",
+    "sessionId": "fixture-session-lights",
+    "nonce": "fixture-nonce-lights",
+    "sequence": 9,
+    "payload": {
+      "reportSha256": "eceb88240339f6a3409a0e8f9946e7e2754147a1af2cb9253566e8d22f649e5a",
+      "report": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-lights",
+        "gameId": "lights",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "9d4ac24c4cec6741955d76aeb12234fd8b32ec22827d63432b9398c45632159c",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "11f1c943e956d55f76f3589992489e501829e13f99dc1091ec62dfbf034d09e8",
+        "activeMs": 442,
+        "pausedMs": 0,
+        "reason": "exit",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 1,
+            "endMs": 442,
+            "status": "none",
+            "level": 1,
+            "configSha256": "11f1c943e956d55f76f3589992489e501829e13f99dc1091ec62dfbf034d09e8",
+            "rtMs": null,
+            "hints": 0,
+            "retry": false,
+            "metrics": {
+              "length": 2,
+              "correct": 0,
+              "wrongOrder": 0,
+              "wrongChoice": 0,
+              "missing": [
+                1,
+                0
+              ],
+              "unanswered": 2,
+              "responseMs": [],
+              "early": 1
+            }
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "touch"
+        }
+      }
+    }
+  },
+  {
+    "bridgeVersion": "1.0-draft",
+    "kind": "deliver",
+    "messageId": "child-10",
+    "sessionId": "fixture-session-lights",
+    "nonce": "fixture-nonce-lights",
+    "sequence": 10,
+    "payload": {
+      "reportSha256": "eceb88240339f6a3409a0e8f9946e7e2754147a1af2cb9253566e8d22f649e5a",
+      "report": {
+        "schemaVersion": "1.0-draft",
+        "sessionId": "fixture-session-lights",
+        "gameId": "lights",
+        "gameVersion": "1.1.0",
+        "artifactSha256": "9d4ac24c4cec6741955d76aeb12234fd8b32ec22827d63432b9398c45632159c",
+        "assignmentRevision": 1,
+        "effectiveSettingsSha256": "11f1c943e956d55f76f3589992489e501829e13f99dc1091ec62dfbf034d09e8",
+        "activeMs": 442,
+        "pausedMs": 0,
+        "reason": "exit",
+        "trials": [
+          {
+            "index": 1,
+            "startMs": 1,
+            "endMs": 442,
+            "status": "none",
+            "level": 1,
+            "configSha256": "11f1c943e956d55f76f3589992489e501829e13f99dc1091ec62dfbf034d09e8",
+            "rtMs": null,
+            "hints": 0,
+            "retry": false,
+            "metrics": {
+              "length": 2,
+              "correct": 0,
+              "wrongOrder": 0,
+              "wrongChoice": 0,
+              "missing": [
+                1,
+                0
+              ],
+              "unanswered": 2,
+              "responseMs": [],
+              "early": 1
+            }
+          }
+        ],
+        "comparisonContext": {
+          "viewportCssPx": [
+            370,
+            740
+          ],
+          "inputKind": "touch"
+        }
+      }
+    }
+  }
+]

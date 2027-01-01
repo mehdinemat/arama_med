@@ -197,3 +197,7 @@ Official documentation reviewed in this turn (for design, not legal/store approv
 ## ۱۰. پیگیری آماده‌سازی B09-01B (۱ ژانویه ۲۰۲۷)
 
 [fixture Chromium و گیت G06](B08-06c-PITR-B09-FIXTURE-EVIDENCE.md): ۲۰/۲۰ check مرورگر loopback/MessageChannel، CSP و حالت lifecycle/replay، ACK صرفاً شبیه‌سازی. **مشاهده محدودیت**: هم-origin sibling به test object کودک دسترسی داشت، بنابراین origin trusted اختصاصی بدون محتوای غیرقابل اعتماد/سایر فریم‌ها یک پیش‌شرط حیاتی است. هیچ موتور یا child-only artifact و endpoint واقعی پیاده نشد. G02…07 و actual native device/CI/root signing/clinical review باز؛ وضعیت خروج B09-01B بدون تغییر. بخش G06 بازیابی رمزنگاری‌شده local target پاس، operational همچنان باز.
+
+## ۱۱. تصمیم مالک و شروع synthetic B09-01B
+
+[B09-01B: خروجی سه موتور و شواهد](B09-01B-CHILD-FIXTURE.md)؛ 01A بدون تغییر تاریخی، draft init اکنون assignmentRevision اجباری. آزمون واقعی دستگاه در B09-08؛ review و گیت‌های امنیت/قرارداد مرتبط پیش از routes همچنان مستقل. هیچ candidate approved و release واقعی.

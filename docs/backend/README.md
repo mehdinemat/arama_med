@@ -17,7 +17,7 @@
 | B08-06c | [آمادگی انتشار و گیت‌های باقی‌مانده](B08-06c-RELEASE-READINESS.md) | G01 محلی PG/Browser/restore/WAL پاس؛ G05-R اسکن تازه ۰ advisory؛ G05 کلی، device/CI/review/long soak/policy باز |
 | B08-06c / شواهد محلی نهایی | [جمع‌بندی و گیت‌های بیرونی](B08-06c-LOCAL-FINAL-GATES.md) | paced ۳۴۸۰ درخواست، ۸۲/۸۲، ۱۷۷/۱۷۷، SBOM منبع ۱۰۷۰ و ۴ APK تاریخی؛ G02…07 هنوز OPEN |
 | B08-06c / G05-R | [اصلاح کنترل‌شده وابستگی‌ها](B08-06c-G05-R-DEPENDENCY-REMEDIATION.md) | اصلاح ۱۰ بسته، صفر match از ۷۱ advisory قبلی و اسکن تازه صفر advisory؛ review/SBOM/device/CI باز |
-| B09 | [بانک بازی‌های کاردرمانی و توانبخشی دیجیتال](B09-GAME-BANK-INTEGRATION-ROADMAP.md) | ۸ مرحله B09-01…08؛ طراحی B09-01A ثبت؛ runtime و خروج 01/B08 gates باز؛ درگاه مستقل |
+| B09 | [بانک بازی‌های کاردرمانی و توانبخشی دیجیتال](B09-GAME-BANK-INTEGRATION-ROADMAP.md) | ۸ مرحله؛ 01A ثبت، 01B synthetic آغاز؛ دستگاه واقعی در 08؛ گیت‌های امنیتی مرتبط باز؛ درگاه مستقل |
 | B08-06c / B09-01B آماده‌سازی | [PITR و fixture مرورگر](B08-06c-PITR-B09-FIXTURE-EVIDENCE.md) | ۸۲/۸۲، ۱۷۷/۱۷۷، encrypted PITR واقعی محلی، ۲۰/۲۰ check canary؛ گیت‌ها و actual runtime باز |
 | B08-06c / G02/G03/G05 | [privacy و منشأ artifactها](B08-06c-G02-G03-G05-REVIEW-EVIDENCE.md) | ۱۹/۱۹ clinic (Codegen واقعی)، ۴/۴ source guard، Expo prebuild PASS؛ therapist merged PASS قبلی؛ دو APK final با published metadata match؛ CI جدید/device/review باز |
 | B08-06c / G04 remote | [CI و اصلاح fixture](B08-06c-G04-REMOTE-CI.md) | push و dispatch واقعی؛ regression remote PASS: ۸۲/۸۲ PG، ۴/۴ browser، ۶۳/۶۳ IAM؛ rehearsal PASS (۳۴۸۰ burst/PITR/۵ HTTPS)، history دو finding، overall FAIL؛ گیت باز |
@@ -46,3 +46,5 @@
 [B08-06a4 تعهدهای بایگانی و تنظیمات](B08-06a4-ARCHIVED-OBLIGATIONS-SETTINGS.md): M033، ۱۷۷ operation، تاریخچه صفحه‌بندی‌شده و انصراف/رد محدود، account/organization settings و goal assessment؛ B08-06b پیشنهادی، PSP/export و گیت production باز.
 
 [B08-06b گیت امنیت و staging](B08-06b-SECURITY-STAGING-GATE.md): بخش محلی synthetic، ماتریس P/G/T/R/M/F/O، ممیزی effective ACL، بار ترکیبی و restore؛ workflow دستی و چک‌لیست گیت‌ها. B08-06c پیشنهادی برای بستن device/CI و blockerهای P0؛ PSP واقعی معوق.
+
+[B09-01B — سه child fixture و تصمیم دستگاه](B09-01B-CHILD-FIXTURE.md): وضعیت جاری؛ خروج 01B باز.

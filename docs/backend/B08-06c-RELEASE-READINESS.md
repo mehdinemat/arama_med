@@ -175,3 +175,5 @@ B09-01 هنوز شروع نشود؛ گام محلی بعد G05-R با اولوی
 **آخرین پیگیری G04:** [اجرای واقعی remote و اصلاح fixture آزمون نشست](B08-06c-G04-REMOTE-CI.md)؛ push/dispatch و regression/rehearsal remote PASS، history دو finding و overall FAIL، G04/G05 خروج باز. هیچ waiver و release.
 
 **پیگیری G03/G05:** [اصلاح حریم خصوصی Android و شواهد provenance](B08-06c-G02-G03-G05-REVIEW-EVIDENCE.md)؛ source/Expo prebuild PASS، merged و device مستقل باز؛ history بدون waiver.
+
+**به‌روزرسانی مالک:** DEV-01…08 و UX physical-device در B09-08 پس از توسعه بازی‌ها انجام می‌شوند، پیش از همه release/pilot gates؛ G03 باز و سایر گیت‌ها بدون تغییر. [B09-01B](B09-01B-CHILD-FIXTURE.md).

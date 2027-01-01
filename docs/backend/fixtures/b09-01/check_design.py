@@ -117,6 +117,8 @@ class Checks(unittest.TestCase):
         self.assertTrue(HS.is_valid(INIT))
         for mutate in (
             lambda e:e['payload'].update(token='synthetic'),
+            lambda e:e['payload'].pop('assignmentRevision'),
+            lambda e:e['payload'].update(assignmentRevision=0),
             lambda e:e['payload']['config'].update(patientName='synthetic'),
             lambda e:e['payload']['runnerRules']['appearance'].update(music=True),
             lambda e:e['payload']['runnerRules']['appearance'].update(voice=True),
